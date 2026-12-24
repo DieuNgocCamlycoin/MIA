@@ -57,9 +57,147 @@ test("Account form stays closed until configured", async ({ page }) => {
 	} else {
 		await expect(page.locator("input[type=email]")).toBeVisible();
 		await page.getByRole("button", { name: "Tạo tài khoản" }).click();
-		await expect(page.locator("input[type=password]")).toHaveAttribute(
+		await expect(page.locator("input[name=password]")).toHaveAttribute(
 			"minlength",
 			"10",
 		);
 	}
+});
+
+test.describe("Email authentication", () => {
+	const email = "mia@example.test",
+		password = "example-only-123";
+	const user = {
+		id: "11111111-1111-4111-8111-111111111111",
+		email,
+		user_metadata: {},
+		app_metadata: {},
+	};
+	test.beforeEach(async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 800 });
+		await page.route(
+			"https://yihylnovezzfutboqyah.supabase.co/**",
+			async (route) => {
+				const req = route.request(),
+					url = new URL(req.url());
+				const ok = (json: unknown) => route.fulfill({ json });
+				if (url.pathname.endsWith("/profiles")) return ok([]);
+				if (url.pathname.endsWith("/signup")) return ok(user);
+				if (url.pathname.endsWith("/logout"))
+					return route.fulfill({ status: 204 });
+				if (url.pathname.endsWith("/token")) {
+					const body = req.postDataJSON();
+					if (body.password === "unconfirmed")
+						return route.fulfill({
+							status: 400,
+							json: {
+								error_code: "email_not_confirmed",
+								message: "Confirm email",
+							},
+						});
+					if (body.password !== password && !body.code_verifier)
+						return route.fulfill({
+							status: 400,
+							json: { error_code: "invalid_credentials", message: "Invalid" },
+						});
+					return ok({
+						user,
+						access_token: "test-access",
+						refresh_token: "test-refresh",
+						token_type: "bearer",
+						expires_in: 3600,
+					});
+				}
+				if (url.pathname.endsWith("/user")) return ok(user);
+				if (/\/(recover|resend)$/.test(url.pathname)) return ok({});
+				return route.abort();
+			},
+		);
+		await page.goto("/login/");
+		test.skip(
+			await page
+				.getByText("Tính năng tài khoản hiện chưa khả dụng.")
+				.isVisible(),
+			"No public key configured",
+		);
+	});
+	test("registration validates confirmation and handles unconfirmed accounts", async ({
+		page,
+	}) => {
+		const box = page.locator(".account");
+		await box.getByText("Tạo tài khoản").click();
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill(password);
+		await box.locator("#confirm").fill(password + "x");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("chưa khớp");
+		await box.locator("#confirm").fill(password);
+		await box.locator(".primary").click();
+		await expect(box.locator(".primary")).toBeDisabled();
+		await expect(box.getByRole("status")).toContainText("hộp thư");
+		await page.reload();
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill("unconfirmed");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("cần xác nhận");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("thư rác");
+		await page.goto("/login/?code=confirmation");
+		await expect(box.getByText(email)).toBeVisible();
+	});
+	test("English recovery uses PKCE, updates password and supports logout and login", async ({
+		page,
+	}) => {
+		await page.goto("/en/login/");
+		const box = page.locator(".account");
+		await box.getByText("Forgot password?").click();
+		await box.getByLabel("Email").fill(email);
+		const request = page.waitForRequest(
+			(r) => r.url().includes("/recover") && r.method() === "POST",
+		);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("Check spam");
+		const redirect = new URL((await request).url()).searchParams.get(
+			"redirect_to",
+		);
+		expect(redirect).toContain("/en/login/");
+		const link = new URL(redirect!);
+		link.searchParams.set("code", "test-code");
+		await page.goto(link.href);
+		await expect(box.locator("h2")).toHaveText("Set a new password");
+		expect(page.url()).not.toContain("test-code");
+		await box.locator("#password").fill(password);
+		await box.locator("#confirm").fill(password);
+		const update = page.waitForRequest(
+			(r) => r.method() === "PUT" && r.url().endsWith("/user"),
+		);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("Password updated");
+		expect((await update).postDataJSON().password).toBe(password);
+		await box.getByText("Sign out").click();
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill("wrong");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("Incorrect");
+		await box.locator("#password").fill(password);
+		await box.locator(".primary").click();
+		await expect(box.getByText(email)).toBeVisible();
+		await page.reload();
+		await expect(box.getByText(email)).toBeVisible();
+	});
+	test("expired and unmatched links are cleared without opening reset", async ({
+		page,
+	}) => {
+		for (const link of [
+			"/#error=access_denied&error_code=otp_expired",
+			"/login/?code=unmatched",
+		]) {
+			await page.goto(link);
+			await expect(page.locator(".account [role=status]")).toContainText(
+				"hết hạn",
+			);
+			await expect(page).toHaveURL(/\/login\/$/);
+			await expect(page.locator("#confirm")).toHaveCount(0);
+		}
+	});
 });

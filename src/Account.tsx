@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { projectUrl, validateKey } from "./backend";
@@ -5,9 +6,51 @@ const key = validateKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 let pending: Promise<SupabaseClient> | undefined;
 function connect(publicKey: string) {
 	pending ??= import("@supabase/supabase-js").then(({ createClient }) =>
-		createClient(projectUrl, publicKey, { auth: { flowType: "pkce" } }),
+		createClient(projectUrl, publicKey, {
+			auth: { flowType: "pkce", detectSessionInUrl: false },
+		}),
 	);
 	return pending;
+}
+type Mode = "login" | "signup" | "forgot" | "confirm" | "reset";
+function Password({
+	label,
+	name,
+	en,
+	fresh,
+}: {
+	label: string;
+	name: string;
+	en: boolean;
+	fresh: boolean;
+}) {
+	const [visible, show] = useState(false);
+	return (
+		<div className="password">
+			<label htmlFor={name}>{label}</label>
+			<div>
+				<input
+					id={name}
+					name={name}
+					type={visible ? "text" : "password"}
+					required
+					minLength={fresh ? 10 : 1}
+					maxLength={256}
+					autoComplete={fresh ? "new-password" : "current-password"}
+				/>
+				<button
+					type="button"
+					aria-label={
+						(visible ? (en ? "Hide " : "Ẩn ") : en ? "Show " : "Hiện ") +
+						label.toLowerCase()
+					}
+					onClick={() => show(!visible)}
+				>
+					{visible ? <EyeOff size={19} /> : <Eye size={19} />}
+				</button>
+			</div>
+		</div>
+	);
 }
 export function Account({ en }: { en: boolean }) {
 	const t = (vi: string, english: string) => (en ? english : vi);
@@ -45,7 +88,22 @@ export function Account({ en }: { en: boolean }) {
 			active = false;
 		};
 	}, [client, uid, en]);
-	const [register, setRegister] = useState(false);
+	const [mode, setMode] = useState<Mode>("login");
+	const [email, setEmail] = useState("");
+	const [cooldown, setCooldown] = useState(0);
+	useEffect(() => {
+		if (!cooldown) return;
+		const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+		return () => clearTimeout(timer);
+	}, [cooldown]);
+	function go(next: Mode, notice = "") {
+		setMode(next);
+		setMessage(notice);
+	}
+	const invalid = t(
+		"Liên kết đã hết hạn hoặc không hợp lệ. Hãy yêu cầu thư mới và mở trong cùng trình duyệt.",
+		"Invalid or expired link. Request a new email and open it in the same browser.",
+	);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const [failed, setFailed] = useState(false);
@@ -53,22 +111,56 @@ export function Account({ en }: { en: boolean }) {
 		if (!key) return;
 		let live = true;
 		let stop: (() => void) | undefined;
+		const params = new URLSearchParams(location.search);
+		const hash = new URLSearchParams(location.hash.slice(1));
+		const code = params.get("code");
+		const bad = [params, hash].some(
+			(p) => p.has("error") || p.has("error_code") || p.has("access_token"),
+		);
+		if (code || bad) history.replaceState(null, "", location.pathname);
 		connect(key)
-			.then((client) => {
+			.then(async (client) => {
 				if (!live) return;
-				const { data } = client.auth.onAuthStateChange((_event, session) => {
+				let exchanging = !!code && !bad;
+				let activeId: string | undefined;
+				const { data } = client.auth.onAuthStateChange((event, session) => {
 					if (!live) return;
 					setUser(session?.user ?? null);
-					setClient(client);
+					if (event === "PASSWORD_RECOVERY") {
+						setMode("reset");
+						setMessage("");
+					} else if (event === "SIGNED_IN" && session?.user.id !== activeId) {
+						setMode("login");
+						setMessage("");
+					}
+					activeId = session?.user.id;
+					if (event === "SIGNED_OUT") {
+						setMode("login");
+						setMessage("");
+						setEmail("");
+						setCooldown(0);
+					}
+					if (!exchanging) setClient(client);
 				});
 				stop = () => data.subscription.unsubscribe();
+				if (exchanging && code) {
+					const flowId = params.get("sb_flow_id");
+					const { error } = await client.auth.exchangeCodeForSession(
+						code,
+						flowId ? { flowId } : undefined,
+					);
+					if (!live) return;
+					exchanging = false;
+					if (error) setMessage(invalid);
+					setClient(client);
+				} else if (bad) setMessage(invalid);
 			})
 			.catch(() => setFailed(true));
 		return () => {
 			live = false;
 			stop?.();
 		};
-	}, []);
+	}, [invalid]);
 	if (!key || failed)
 		return (
 			<p role="status">
@@ -99,13 +191,38 @@ export function Account({ en }: { en: boolean }) {
 		setBusy(true);
 		setMessage("");
 		try {
-			if (user) {
-				if (action === "logout") {
-					const { error } = await auth.signOut({ scope: "local" });
-					if (error) throw error;
-					setRegister(false);
+			const password = String(fields.get("password") ?? "");
+			if (action === "logout") {
+				const { error } = await auth.signOut({ scope: "local" });
+				if (error) throw error;
+				return;
+			}
+			if ((mode === "signup" && !user) || (mode === "reset" && user)) {
+				if (password.length < 10 || password.length > 256) {
+					setMessage(hint);
 					return;
 				}
+				if (password !== fields.get("confirm")) {
+					setMessage(
+						t("Mật khẩu nhập lại chưa khớp.", "Passwords do not match."),
+					);
+					form.querySelector<HTMLInputElement>("#confirm")?.focus();
+					return;
+				}
+			}
+			if (user && mode === "reset") {
+				const { error } = await auth.updateUser({ password });
+				if (error) throw error;
+				go(
+					"login",
+					t(
+						"Đã cập nhật mật khẩu. Bạn đang đăng nhập.",
+						"Password updated. You are signed in.",
+					),
+				);
+				return;
+			}
+			if (user) {
 				const name = String(fields.get("displayName") ?? "").trim();
 				if (!name || name.length > 80) {
 					setMessage(
@@ -124,60 +241,118 @@ export function Account({ en }: { en: boolean }) {
 					.select("id")
 					.single();
 				if (error) throw error;
-				setMessage(t("Đã lưu tên hiển thị.", "Display name saved."));
+				setProfile({ id: user.id, name, lang });
+				setMessage(t("Đã lưu thay đổi.", "Changes saved."));
 				return;
 			}
-			const email = String(fields.get("email")).trim();
-			const password = String(fields.get("password"));
-			if (register) {
+			const address = email.trim();
+			const redirectTo = location.origin + (en ? "/en/login/" : "/login/");
+			const options = { emailRedirectTo: redirectTo };
+			if (mode === "forgot" || mode === "confirm") {
+				if (cooldown) return;
+				const { error } =
+					mode === "forgot"
+						? await auth.resetPasswordForEmail(address, { redirectTo })
+						: await auth.resend({ type: "signup", email: address, options });
+				if (error) throw error;
+				setCooldown(60);
+				setMessage(
+					t(
+						"Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được email. Kiểm tra cả thư rác và mở liên kết trong trình duyệt này.",
+						"If eligible, you’ll receive an email. Check spam too and open the link in this browser.",
+					),
+				);
+			} else if (mode === "signup") {
 				const { data, error } = await auth.signUp({
-					email,
+					email: address,
 					password,
-					options: {
-						emailRedirectTo:
-							window.location.origin + (en ? "/en/login/" : "/login/"),
-					},
+					options,
 				});
 				if (error) throw error;
 				if (!data.session) {
-					setRegister(false);
-					setMessage(
-						t(
-							"Hãy kiểm tra email để xác nhận tài khoản hoặc đăng nhập nếu đã đăng ký.",
-							"Check your email to confirm your account, or sign in if already registered.",
-						),
-					);
+					setCooldown(60);
+					go("confirm", checkEmail);
 				}
 			} else {
-				const { error } = await auth.signInWithPassword({ email, password });
-				if (error) {
-					setMessage(
-						error.status === 400
-							? t(
-									"Kiểm tra email, mật khẩu và trạng thái xác nhận email.",
-									"Check your email, password and email confirmation status.",
-								)
-							: unavailable,
-					);
-					return;
-				}
+				const { error } = await auth.signInWithPassword({
+					email: address,
+					password,
+				});
+				if (error) throw error;
 			}
-			form.reset();
-		} catch {
-			setMessage(unavailable);
+		} catch (error) {
+			const { status, code } = error as { status?: number; code?: string };
+			if (code === "email_not_confirmed")
+				go(
+					"confirm",
+					t(
+						"Bạn cần xác nhận email trước khi đăng nhập.",
+						"Confirm your email before signing in.",
+					),
+				);
+			else if (status === 429)
+				setMessage(
+					t(
+						"Có quá nhiều yêu cầu. Hãy đợi một lúc rồi thử lại.",
+						"Too many requests. Wait a little before retrying.",
+					),
+				);
+			else if (code === "weak_password" || code === "same_password")
+				setMessage(
+					t(
+						"Hãy chọn mật khẩu mạnh hơn và khác mật khẩu cũ.",
+						"Choose a stronger password different from your old one.",
+					),
+				);
+			else if (code === "user_already_exists" || code === "email_exists")
+				go("confirm", checkEmail);
+			else if (
+				code === "invalid_credentials" ||
+				(!user && mode === "login" && status === 400)
+			)
+				setMessage(
+					t("Email hoặc mật khẩu chưa đúng.", "Incorrect email or password."),
+				);
+			else if (status === 401 || code === "session_not_found")
+				setMessage(
+					t(
+						"Phiên đã hết hạn. Hãy đăng nhập hoặc yêu cầu liên kết mới.",
+						"Session expired. Sign in or request another link.",
+					),
+				);
+			else setMessage(unavailable);
 		} finally {
 			setBusy(false);
 		}
 	}
-
+	const checkEmail = t(
+		"Kiểm tra hộp thư và thư rác. Mở liên kết trong trình duyệt này hoặc đăng nhập nếu đã có tài khoản.",
+		"Check your inbox and spam. Open the link in this browser or sign in if already registered.",
+	);
+	const hint = t("Dùng từ 10 đến 256 ký tự.", "Use 10–256 characters.");
 	const login = t("Đăng nhập", "Sign in");
 	const signup = t("Tạo tài khoản", "Create account");
+	const sending = mode === "forgot" || mode === "confirm";
+	const reset = user && mode === "reset";
+	const fresh = !!reset || mode === "signup";
+	const title = user
+		? reset
+			? t("Đặt mật khẩu mới", "Set a new password")
+			: t("Hồ sơ của bạn", "Your profile")
+		: mode === "forgot"
+			? t("Khôi phục mật khẩu", "Reset password")
+			: mode === "confirm"
+				? t("Xác nhận email", "Confirm email")
+				: mode === "signup"
+					? signup
+					: login;
 	return (
 		<div className="account">
-			<form key={user?.id ?? String(register)} onSubmit={submit}>
-				{user ? (
+			<h2>{title}</h2>
+			{user && <div className="identity">{user.email}</div>}
+			<form method="post" key={(user?.id ?? "guest") + mode} onSubmit={submit}>
+				{user && !reset ? (
 					<>
-						<p>{user.email}</p>
 						{profile === null ? (
 							<p>
 								{t(
@@ -211,58 +386,128 @@ export function Account({ en }: { en: boolean }) {
 								</button>
 							</>
 						)}
+						<button type="button" disabled={busy} onClick={() => go("reset")}>
+							{t("Đổi mật khẩu", "Change password")}
+						</button>
+					</>
+				) : (
+					<>
+						{sending && (
+							<small>
+								{mode === "forgot"
+									? t(
+											"Nhập email đăng ký để nhận liên kết đặt lại mật khẩu.",
+											"Enter your account email to receive a reset link.",
+										)
+									: t(
+											"Chưa nhận được thư? Kiểm tra địa chỉ rồi gửi lại.",
+											"No email yet? Check your address and resend.",
+										)}
+							</small>
+						)}
+						{!user && (
+							<label>
+								Email
+								<input
+									type="email"
+									name="email"
+									required
+									maxLength={254}
+									autoComplete="email"
+									value={email}
+									onChange={(e) => {
+										setEmail(e.target.value);
+										setMessage("");
+									}}
+								/>
+							</label>
+						)}
+						{!sending && (
+							<>
+								<Password
+									en={en}
+									fresh={fresh}
+									name="password"
+									label={
+										reset
+											? t("Mật khẩu mới", "New password")
+											: t("Mật khẩu", "Password")
+									}
+								/>
+								{fresh && (
+									<>
+										<small>{hint}</small>
+										<Password
+											en={en}
+											fresh
+											name="confirm"
+											label={t("Nhập lại mật khẩu", "Confirm password")}
+										/>
+									</>
+								)}
+							</>
+						)}
+						{!user && mode === "login" && (
+							<button
+								type="button"
+								className="forgot"
+								disabled={busy}
+								onClick={() => go("forgot")}
+							>
+								{t("Quên mật khẩu?", "Forgot password?")}
+							</button>
+						)}
+						<button
+							className="btn primary"
+							type="submit"
+							disabled={busy || (sending && cooldown > 0)}
+						>
+							{reset
+								? t("Lưu mật khẩu", "Save password")
+								: mode === "forgot"
+									? t("Gửi liên kết đặt lại", "Send reset link")
+									: mode === "confirm"
+										? t("Gửi lại thư xác nhận", "Resend confirmation")
+										: title}
+							{sending && cooldown > 0 ? ` (${cooldown}s)` : ""}
+						</button>
+					</>
+				)}
+				<div role="status">{busy ? t("Đang xử lý…", "Working…") : message}</div>
+				{user ? (
+					<>
+						{reset && (
+							<button type="button" disabled={busy} onClick={() => go("login")}>
+								{t("Về hồ sơ", "Back to profile")}
+							</button>
+						)}
 						<button type="submit" value="logout" formNoValidate disabled={busy}>
 							{t("Đăng xuất", "Sign out")}
 						</button>
 					</>
 				) : (
-					<>
-						<label>
-							Email
-							<input
-								name="email"
-								type="email"
-								required
-								maxLength={254}
-								autoComplete="email"
-							/>
-						</label>
-						<label>
-							{t("Mật khẩu", "Password")}
-							<input
-								name="password"
-								type="password"
-								required
-								minLength={register ? 10 : 1}
-								maxLength={256}
-								autoComplete={register ? "new-password" : "current-password"}
-							/>
-						</label>
-						{register && (
-							<small>
-								{t(
-									"Dùng ít nhất 10 ký tự. Supabase Auth quản lý thông tin tài khoản.",
-									"Use at least 10 characters. Supabase Auth manages your account.",
-								)}
-							</small>
-						)}
-						<button type="submit" disabled={busy} className="btn primary">
-							{register ? signup : login}
-						</button>
+					<div className="switchAuth">
 						<button
 							type="button"
 							disabled={busy}
-							onClick={() => {
-								setRegister(!register);
-								setMessage("");
-							}}
+							onClick={() => go(mode === "login" ? "signup" : "login")}
 						>
-							{register ? login : signup}
+							{mode === "login"
+								? signup
+								: t("Quay lại đăng nhập", "Back to sign in")}
 						</button>
-					</>
+						{mode === "login" && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => go("confirm")}
+							>
+								{t("Gửi lại thư xác nhận", "Resend confirmation")}
+							</button>
+						)}
+					</div>
 				)}
 			</form>
-			<div role="status">{busy ? t("Đang xử lý…", "Working…") : message}</div>
 		</div>
 	);
 }

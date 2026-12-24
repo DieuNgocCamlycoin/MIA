@@ -17,3 +17,9 @@ MIA dùng dự án `yihylnovezzfutboqyah`. Chỉ cấu hình `VITE_SUPABASE_PUBL
 2. Dùng Node 24, chạy `npm run check:supabase` với biến môi trường trên. Lệnh chỉ đọc cấu hình Auth, không tạo người dùng. Sau khi cập nhật biến cần build lại.
 3. Kiểm tra /login/ và /settings/. Với PKCE, mở email xác nhận trên cùng trình duyệt đã đăng ký. Kiểm tra đăng xuất, tải lại và đăng nhập ở cả hai ngôn ngữ.
 4. Bảng public.profiles lưu tên và ngôn ngữ ưu tiên theo auth.users.id. RLS giới hạn đọc và ghi theo auth.uid(). Migration và kiểm thử trong supabase/. Chạy kiểm thử SQL trong môi trường thử nghiệm có transaction và rollback. Khi thiếu khóa, biểu mẫu tài khoản sẽ ẩn.
+
+### Kiểm tra xác thực email
+
+Tại `/login/` và `/en/login/`, kiểm tra đăng ký, xác nhận email, gửi lại thư, đăng nhập và quên mật khẩu. Mở thư mới nhất trong cùng trình duyệt và cùng hồ sơ trình duyệt đã gửi yêu cầu để Supabase kiểm tra PKCE. Khi đổi mật khẩu thành công, phiên vẫn hoạt động. Đăng xuất và đăng nhập lại bằng mật khẩu mới để kiểm tra. Nếu có người dùng ngoài nhóm dự án, cấu hình SMTP riêng trong Supabase Auth và kiểm tra việc nhận thư thực tế.
+
+Các bài Playwright Email authentication dùng API mô phỏng, không gửi email. Cần build với khóa công khai để chạy các bài này. Khi không cấu hình khóa, bộ kiểm thử chỉ kiểm tra trạng thái ẩn biểu mẫu.

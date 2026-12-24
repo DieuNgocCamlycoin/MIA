@@ -511,10 +511,11 @@ button:hover {
 	box-shadow: 0 9px 23px #9b5d002b;
 }
 .account {
-	max-width: 410px;
+	max-width: 450px;
 	margin: 32px auto;
-	padding: 28px;
-	background: white;
+	padding: clamp(18px, 4vw, 34px);
+	box-shadow: 0 14px 44px #95550912;
+	background: linear-gradient(160deg, white 60%, #fff9e8);
 	border: 1px solid #eadab9;
 	border-radius: 24px;
 	overflow-wrap: anywhere;
@@ -530,7 +531,7 @@ button:hover {
 .account select,
 .account input {
 	display: block;
-	border: 1px solid #8f9eb2;
+	border: 1px solid #c4ac84;
 	width: 100%;
 	padding: 12px;
 	border-radius: 10px;
@@ -540,9 +541,6 @@ button:hover {
 .account button:disabled {
 	opacity: 0.6;
 	cursor: wait;
-}
-.account [role="status"]:not(:empty) {
-	margin-top: 14px;
 }
 
 /* Clip the reflections to live text so accents, line breaks and selection remain native. */
@@ -608,4 +606,86 @@ button:hover {
 	.primary {
 		border: 1px solid ButtonText;
 	}
+}
+.block .account h2 {
+	font-size: 28px;
+	margin-bottom: 20px;
+}
+.account .identity {
+	margin-bottom: 18px;
+}
+.account form {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+.account input,
+.account select {
+	font-size: 16px;
+	background: white;
+	color: var(--ink);
+}
+.password {
+	text-align: left;
+}
+.password div {
+	position: relative;
+}
+.password input {
+	padding-right: 46px;
+}
+.account .password button {
+	position: absolute;
+	right: 0;
+	top: 0;
+	height: 100%;
+	width: 46px;
+	display: grid;
+	place-items: center;
+	color: #835720;
+}
+.account button:not(.btn, .password button) {
+	font-size: 15px;
+	font-weight: 600;
+	color: #794908;
+	min-height: 32px;
+}
+.account button:not(.btn, .password button):hover {
+	text-decoration: underline;
+}
+.account .forgot {
+	justify-self: end;
+	margin-top: -10px;
+}
+.account small,
+.account [role="status"] {
+	font-size: 14px;
+	line-height: 1.55;
+	color: #644420;
+}
+.account small {
+	text-align: left;
+}
+.password + small {
+	margin-top: -10px;
+}
+.account [role="status"]:empty {
+	display: none;
+}
+.account [role="status"]:not(:empty) {
+	margin: 0;
+	background: #fff4d3;
+	padding: 12px;
+	border-radius: 10px;
+}
+.switchAuth {
+	border-top: 1px solid #ecdab7;
+	padding-top: 14px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-evenly;
+	gap: 4px 12px;
+}
+.account :focus-visible {
+	outline: 2px solid #966514;
+	outline-offset: 2px;
 }
