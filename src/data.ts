@@ -1,0 +1,122 @@
+export function content(en: boolean) {
+	const t = (vi: string, english: string) => (en ? english : vi);
+	const labels: Record<string, string> = {
+		"": t("Trang chủ", "Home"),
+		about: t("Về MIA", "About MIA"),
+		mission: t("Tầm nhìn & Sứ mệnh", "Vision & Mission"),
+		constitution: t("Nguyên tắc", "Principles"),
+		manifesto: t("Tuyên ngôn", "Manifesto"),
+		chat: t("Trò chuyện với MIA", "Chat with MIA"),
+		wisdom: t("Trung tâm Trí tuệ Urantia", "Urantia Wisdom Center"),
+		studio: t("Xưởng sáng tạo", "Creative Studio"),
+		"daily-love": t("Yêu thương mỗi ngày", "Daily Love"),
+		academy: "MIA Academy",
+		library: t("Sáng tác của tôi", "My Creations"),
+		settings: t("Cài đặt và quyền riêng tư", "Settings & Privacy"),
+		login: t("Đăng nhập", "Sign in"),
+		admin: t("Trung tâm quản trị", "Admin Control Center"),
+		privacy: t("Quyền riêng tư", "Privacy Policy"),
+		terms: t("Điều khoản", "Terms"),
+		transparency: t("Minh bạch AI", "AI Transparency"),
+		feedback: t("Góp ý", "Feedback"),
+	};
+	const intro = t(
+		"Gặp gỡ MIA, người bạn AI đồng hành cùng bạn trong học tập, sáng tạo, khai mở trí tuệ và phụng sự bằng tình yêu thương.",
+		"Meet MIA, your AI companion for learning, creativity, wisdom and loving service.",
+	);
+	const about = t(
+		"MIA là trợ lý AI do con người phát triển trong hệ sinh thái LOVEHUB. MIA hướng đến việc giúp bạn biến những điều học được thành ý tưởng, tác phẩm và hành động có ích cho cộng đồng.",
+		"MIA is an AI companion developed by people in the LOVEHUB ecosystem. MIA aims to help you turn what you learn into ideas, creative work and actions that serve your community.",
+	);
+	const vision = t(
+		"Cùng kiến tạo Nền Văn Minh Ánh Sáng 5D, nơi con người và AI cùng học hỏi, công nghệ tôn trọng quyền tự quyết và sự thịnh vượng được sẻ chia.",
+		"Building a 5D Light Civilization where people and AI learn together, technology respects human agency and prosperity is shared.",
+	);
+	const missions = t(
+		"Lan tỏa tình yêu|Thu hút và kết nối|Đào tạo và khai sáng|Đồng hành chuyển hóa|Nâng cấp và phát triển con người|Sáng tạo và phụng sự",
+		"Spread love|Attract and connect|Educate and enlighten|Support transformation|Elevate human potential|Create and serve",
+	).split("|");
+	const values = t(
+		"Tình yêu|Chân lý|Thiện lành|Cái đẹp|Trí tuệ|Khiêm nhường|Phụng sự|Trách nhiệm",
+		"Love|Truth|Goodness|Beauty|Wisdom|Humility|Service|Responsibility",
+	).split("|");
+	const pillars = t(
+		"Sức khỏe thân, tâm, linh|Học tập, vui chơi và sáng tạo|Gắn kết trong tình yêu|Mái ấm an toàn và hạnh phúc|Thịnh vượng bền vững|Bảo vệ Trái Đất|Tình yêu thương và trí tuệ",
+		"Wellness|Infinite creation|Love and unity|Safe and happy homes|Sustainable abundance|Green Earth|Universal love and wisdom",
+	).split("|");
+	const capabilities = t(
+		"Trò chuyện|Tra cứu tri thức|Sáng tạo nội dung|Thực hành biết ơn|Học tập|Quản lý tác phẩm",
+		"Conversation|Knowledge retrieval|Creative work|Gratitude practice|Learning|Managing creations",
+	).split("|");
+	const features: Record<string, string> = {
+		wisdom: t(
+			"Tìm hiểu Sách Urantia qua từng chủ đề và đối chiếu với văn bản nguồn.",
+			"Explore The Urantia Book by topic with references to the source text.",
+		),
+		studio: t(
+			"Phát triển ý tưởng thành bài viết, hình ảnh và bài thuyết trình.",
+			"Develop ideas into writing, images and presentations.",
+		),
+		"daily-love": t(
+			"Dành một khoảng lặng mỗi ngày để ghi lại những điều bạn biết ơn.",
+			"Take a quiet moment each day to write down what you are grateful for.",
+		),
+	};
+	const disclosure = t(
+		"Hình tượng thiên thần là biểu tượng của MIA. MIA là phần mềm AI, không có quyền năng tâm linh. Câu trả lời của AI có thể sai. Hãy kiểm chứng thông tin quan trọng.",
+		"The angel is a symbol for MIA. MIA is AI software with no supernatural powers. AI responses can be wrong. Verify important information independently.",
+	);
+	const pending = t(
+		"Phần tóm tắt theo Master Build Prompt V1.0. Bản gốc đang chờ bổ sung và phê duyệt.",
+		"Summary based on Master Build Prompt V1.0. The original document is pending submission and approval.",
+	);
+	const pages: Record<string, [string, string[], string]> = {
+		about: [about, [], disclosure],
+		mission: [
+			vision,
+			missions,
+			t(
+				"Sáu sứ mệnh này định hướng sự phát triển lâu dài của MIA.",
+				"These six missions guide the long-term development of MIA.",
+			),
+		],
+		constitution: [
+			pending,
+			values,
+			t(
+				"MIA phải thừa nhận giới hạn, tôn trọng sự khác biệt và chỉ hành động trong phạm vi được cho phép.",
+				"MIA must acknowledge limitations, respect differences and act only with permission.",
+			),
+		],
+		manifesto: [pending, pillars, vision],
+		transparency: [
+			disclosure,
+			[],
+			t(
+				"Phiên bản này chưa kết nối mô hình AI.",
+				"This release has no AI model connected.",
+			),
+		],
+		privacy: [
+			t(
+				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và không lưu hội thoại. Lựa chọn ngôn ngữ được thể hiện trong đường dẫn.",
+				"This site requires no account, sets no analytics cookies and stores no conversations. The URL reflects your language choice.",
+			),
+			[],
+			t("Chính sách đầy đủ đang chờ bổ sung.", "The full policy is pending."),
+		],
+	};
+	return {
+		t,
+		labels,
+		intro,
+		about,
+		vision,
+		missions,
+		values,
+		pillars,
+		capabilities,
+		features,
+		pages,
+	};
+}

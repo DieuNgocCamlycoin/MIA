@@ -1,0 +1,428 @@
+@import "tailwindcss";
+:root {
+	--ink: #123969;
+	--gold: #926619;
+	--serif: Georgia, "Times New Roman", serif;
+	font-family: "Inter Variable", sans-serif;
+	color: #24354c;
+	background: #fffdf8;
+}
+html {
+	scroll-behavior: smooth;
+}
+button,
+a {
+	cursor: pointer;
+	transition:
+		color 0.2s,
+		box-shadow 0.2s,
+		transform 0.2s;
+}
+:focus-visible {
+	outline: 3px solid #946719;
+	outline-offset: 4px;
+}
+header {
+	background: white;
+	position: relative;
+	z-index: 3;
+	border-bottom: 1px solid #eddcb6;
+}
+.bar {
+	width: 91%;
+	max-width: 1580px;
+	height: 84px;
+	margin: auto;
+	font-size: 15px;
+	font-weight: 500;
+}
+.brand {
+	font: bold 36px var(--serif);
+	letter-spacing: 3px;
+	color: var(--ink);
+	gap: 9px;
+}
+nav {
+	display: flex;
+	gap: clamp(18px, 2.35vw, 46px);
+}
+nav a {
+	position: relative;
+	padding: 12px 0;
+}
+nav a[aria-current]:after {
+	content: "";
+	position: absolute;
+	bottom: 2px;
+	left: 0;
+	right: 0;
+	background: linear-gradient(90deg, #e9cb86, #b58224, #e9cb86);
+	height: 2px;
+}
+.langs,
+nav.open {
+	position: absolute;
+	top: calc(100% + 12px);
+	right: 0;
+	box-shadow: 0 12px 35px #12396920;
+	border: 1px solid #efdfbc;
+	background: white;
+	padding: 10px 20px;
+	border-radius: 14px;
+	white-space: nowrap;
+}
+.langs a {
+	display: block;
+	padding: 10px 0;
+}
+.hamb {
+	display: none;
+}
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	border-radius: 40px;
+	padding: 0 26px;
+	min-height: 53px;
+	font-size: 16px;
+	font-weight: 550;
+}
+.primary {
+	background: linear-gradient(115deg, #1b59a0, #103d7c);
+	color: white;
+	box-shadow: 0 5px 14px #133f8026;
+}
+.secondary {
+	background: #ffffffbf;
+	border: 1px solid #c59b48;
+	color: #815714;
+}
+header .btn {
+	min-height: 44px;
+	padding: 0 21px;
+	font-size: 14px;
+}
+.hero {
+	background: url(/brand/wings.webp) center / 100% 100% no-repeat;
+	display: flex;
+	align-items: center;
+	min-height: clamp(565px, 43.7vw, 900px);
+	border-bottom: 1px solid #ecdcb9;
+	text-align: center;
+}
+.copy {
+	width: 48%;
+	margin-left: 0;
+	padding: 38px 0 48px;
+}
+.copy h1 {
+	font: normal clamp(106px, 9.2vw, 186px) / 0.98 var(--serif);
+	letter-spacing: 0.1em;
+	padding-left: 0.1em;
+	color: #133e75;
+}
+.copy h2 {
+	font: 500 clamp(18px, 1.74vw, 38px) / 1.42 var(--serif);
+	text-transform: uppercase;
+	letter-spacing: 0.052em;
+	color: var(--ink);
+	margin-top: 12px;
+}
+.orn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	color: #c39745;
+	font: 24px / 1 var(--serif);
+	margin: 14px 0;
+}
+.orn i {
+	height: 1px;
+	width: 82px;
+	background: linear-gradient(90deg, transparent, #c99b43);
+	position: relative;
+}
+.orn i:after {
+	position: absolute;
+	right: 0;
+	top: -2px;
+	width: 5px;
+	height: 5px;
+	background: #c99b43;
+	transform: rotate(45deg);
+	content: "";
+}
+.orn i:last-child {
+	transform: rotate(180deg);
+}
+.motto {
+	font: italic clamp(23px, 1.8vw, 35px) / 1.32 var(--serif);
+	color: #895c17;
+}
+.intro {
+	font-size: clamp(16px, 1.19vw, 23px);
+	line-height: 1.7;
+	max-width: 29em;
+	width: 86%;
+	margin: 17px auto 27px;
+	color: #415571;
+	text-wrap: balance;
+}
+.block {
+	max-width: 1190px;
+	width: 90%;
+	padding: 52px 0 72px;
+	margin: auto;
+	text-align: center;
+}
+.block .orn {
+	margin: 0 0 12px;
+}
+.block h2,
+article.block h1 {
+	font: normal clamp(34px, 3.3vw, 68px) / 1.21 var(--serif);
+	color: var(--ink);
+}
+.cards {
+	gap: 24px;
+	margin-top: 34px;
+}
+.card {
+	border-radius: 22px;
+	border: 1px solid #ecdbb9;
+	background: linear-gradient(140deg, #fff6e2, #fff 60%);
+	padding: 32px 24px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	color: #926619;
+}
+.card:nth-child(2) {
+	background: linear-gradient(140deg, #e7f4ff, #fff 60%);
+	border-color: #cfdff2;
+	color: #245997;
+}
+.card:nth-child(3) {
+	background: linear-gradient(140deg, #f1eaff, #fff 60%);
+	border-color: #e4dbf5;
+	color: #70569d;
+}
+.block h3 {
+	font: normal 27px var(--serif);
+	color: var(--ink);
+	margin: 24px auto 9px;
+}
+.card h3 {
+	margin-top: 15px;
+}
+.card span,
+.more {
+	font-weight: 550;
+	font-size: 14px;
+	padding-top: 20px;
+}
+.block p {
+	color: #435872;
+	line-height: 1.8;
+	max-width: 750px;
+	margin: 20px auto;
+}
+.card p {
+	margin: 0 auto auto;
+	font-size: 15px;
+}
+.wash,
+article {
+	background: linear-gradient(130deg, #ecf6ff, #fff 52%, #fff5df);
+}
+ul {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 13px;
+	max-width: 860px;
+	margin: 32px auto;
+}
+li {
+	padding: 11px 19px;
+	border: 1px solid #eadab9;
+	border-radius: 24px;
+	background: #ffffffbd;
+}
+.more {
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	color: var(--gold);
+}
+article.block {
+	max-width: none;
+	width: 100%;
+	padding: 95px 6%;
+	min-height: 72vh;
+}
+article .btn {
+	margin-top: 26px;
+}
+footer {
+	text-align: center;
+	background: #123969;
+	color: white;
+	font-size: 14px;
+	padding: 42px 16px;
+}
+footer strong {
+	font: 24px var(--serif);
+	letter-spacing: 0.1em;
+	color: #f2d899;
+}
+.shell footer p {
+	margin: 12px auto 24px;
+	font-size: 12px;
+	letter-spacing: 0.12em;
+}
+footer a:hover,
+.more:hover {
+	text-decoration: underline;
+}
+@media (max-width: 1130px) {
+	.bar {
+		width: 95%;
+		font-size: 14px;
+	}
+	.brand {
+		font-size: 30px;
+	}
+	.brand img {
+		width: 46px;
+	}
+	.btn {
+		font-size: 14px;
+		padding: 0 19px;
+	}
+}
+@media (max-width: 1020px) {
+	nav {
+		display: none;
+	}
+	nav.open {
+		display: flex;
+		flex-direction: column;
+		gap: 0;
+		top: 100%;
+		right: 2%;
+	}
+	.hamb {
+		display: block;
+	}
+	.copy {
+		margin-left: 0;
+		width: 52%;
+	}
+	.copy h2 {
+		font-size: 1.98vw;
+	}
+	.actions {
+		gap: 8px;
+	}
+	.hero {
+		background-image:
+			linear-gradient(90deg, #fffdf8bb 25%, transparent 59%),
+			url(/brand/wings.webp);
+	}
+}
+@media (max-width: 800px) {
+	.bar {
+		height: 68px;
+		width: 91%;
+	}
+	:where(header) .btn {
+		display: none;
+	}
+	.hero {
+		display: block;
+		background:
+			linear-gradient(
+				0deg,
+				#fffdf8 calc(100% - 64vw),
+				transparent calc(100% - 43vw)
+			),
+			url(/brand/wings.webp) 100% top / 172% auto no-repeat;
+		padding-top: 59vw;
+	}
+	.copy {
+		width: 100%;
+		padding: 0 12px 42px;
+	}
+	.copy h1 {
+		font-size: 84px;
+	}
+	.copy h2 {
+		font-size: clamp(16px, 4.3vw, 23px);
+		letter-spacing: 0.025em;
+		margin-top: 7px;
+	}
+	.motto {
+		font-size: 21px;
+	}
+	.intro {
+		font-size: 15px;
+		width: 96%;
+		margin: 14px auto 21px;
+	}
+	.btn {
+		padding: 0 15px;
+		min-height: 48px;
+		font-size: 14px;
+		gap: 6px;
+	}
+	.block {
+		padding: 40px 0;
+	}
+	.cards {
+		gap: 15px;
+	}
+	.card {
+		padding: 24px 14px;
+	}
+	article.block {
+		padding: 65px 6%;
+	}
+}
+@media (max-width: 460px) {
+	.actions {
+		flex-direction: column;
+		max-width: 265px;
+		margin: auto;
+		gap: 12px;
+	}
+	.copy h2 {
+		font-size: 4vw;
+	}
+	.orn {
+		margin: 10px 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	button,
+	a {
+		transition: none;
+	}
+}
+nav a[aria-current],
+nav a:hover,
+.langs a:hover,
+button:hover {
+	color: var(--gold);
+}
+.btn:hover,
+.card:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 9px 23px #21437523;
+}

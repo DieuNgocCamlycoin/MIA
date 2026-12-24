@@ -1,0 +1,1 @@
+Dùng tạm star.svg và wings.webp. Chờ mia-logo.png, mia-avatar.webp, mia-hero.webp, mia-favicon.png được duyệt. Khi thay hãy cập nhật index.html, src/App.tsx và src/style.css và kiểm tra cắt ảnh ở màn hình nhỏ.
