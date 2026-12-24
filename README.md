@@ -7,4 +7,4 @@ Nội dung trong src/data.ts và src/App.tsx. Các tính năng AI hiện ở tr�
 
 ## Cloudflare Pages
 
-Dự án `mia` dùng GitHub Integration. Khi có thay đổi trên `main`, Cloudflare chạy `npm run build` với Node.js 24 và xuất bản thư mục `dist` tại https://mia-6xe.pages.dev. Các nhánh khác tạo bản xem trước.
+Dự án `mia999` dùng GitHub Integration. Khi có thay đổi trên `main`, Cloudflare chạy `npm run build` với Node.js 24 và xuất bản thư mục `dist` tại https://mia-6xe.pages.dev. Các nhánh khác tạo bản xem trước.
