@@ -1,0 +1,244 @@
+.talk {
+	background:
+		radial-gradient(ellipse at 50% 25%, #fff4d7, transparent 62%), #fffdf8;
+	display: flex;
+	flex-direction: column;
+	min-height: 620px;
+	height: calc(100dvh - 85px);
+	padding: 15px 5vw;
+	color: #482e1a;
+}
+.talk button,
+.talk select {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	font-size: 14px;
+	font-weight: 550;
+	padding: 9px 12px;
+	border-radius: 16px;
+}
+.talk button:where(:disabled) {
+	opacity: 0.55;
+	cursor: default;
+}
+.talk button:where(:hover:not(:disabled)) {
+	background-color: #fff0c5;
+}
+.talk svg {
+	width: 18px;
+	height: 18px;
+	color: #ac7417;
+	flex-shrink: 0;
+}
+.talkBar,
+.archive,
+.compose,
+.scrollTalk > [role="log"] {
+	width: min(100%, 820px);
+	margin: 0 auto;
+}
+.talkBar,
+.modelBar,
+.archive > div,
+.replyActions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.talkBar button:where(:first-child),
+.archive button:where(:first-child) {
+	margin-right: auto;
+}
+.talkBar button:where(:first-child) {
+	border: 1px solid #ead49d;
+	background: #fff;
+}
+.archive {
+	max-height: 150px;
+	overflow: auto;
+	padding: 12px;
+	background: white;
+	border-radius: 15px;
+	font-size: 14px;
+	box-shadow: 0 6px 24px #91530012;
+	flex-shrink: 0;
+}
+.archive button:where(:first-child) {
+	max-width: 65%;
+	overflow-wrap: anywhere;
+}
+.scrollTalk {
+	flex: 1;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	padding: 14px 0;
+}
+.welcome {
+	text-align: center;
+	margin: auto;
+	max-width: 570px;
+}
+.welcome img,
+.reply img {
+	border-radius: 50%;
+	object-fit: cover;
+	aspect-ratio: 1;
+	display: block;
+}
+.welcome img {
+	margin: auto;
+	width: clamp(74px, 13vh, 120px);
+	border: 3px solid white;
+	box-shadow:
+		0 0 0 1px #e5b046,
+		0 8px 28px #da971440;
+}
+.welcome h1 {
+	font: 700 clamp(30px, 4vw, 48px) / 1.35 var(--serif);
+	color: #905912;
+	margin: 14px 0 8px;
+}
+.welcome p {
+	max-width: 460px;
+	margin: auto;
+	line-height: 1.6;
+}
+.ideas {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 25px auto 0;
+}
+.ideas button {
+	border: 1px solid #ebd8af;
+	background: linear-gradient(120deg, #fff, #fffbf0);
+	padding: 16px;
+	text-align: left;
+	justify-content: flex-start;
+	box-shadow: 0 4px 12px #87510506;
+}
+.modelBar {
+	justify-content: space-between;
+	color: #835008;
+	font-size: 14px;
+	margin-bottom: 6px;
+}
+.compose form {
+	background: white;
+	border: 1px solid #dcb86c;
+	border-radius: 24px;
+	box-shadow: 0 10px 32px #a46c1117;
+	padding: 14px 15px 14px 21px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.compose form:focus-within {
+	outline: 2px solid #c9963d;
+}
+.compose textarea {
+	flex: 1;
+	min-width: 0;
+	outline: none;
+	resize: none;
+	font-size: 16px;
+}
+.compose form button {
+	border-radius: 50%;
+	width: 44px;
+	height: 44px;
+	background: linear-gradient(135deg, #ffed96, #edac13);
+}
+.compose form svg {
+	color: #553406;
+	width: 23px;
+	height: 23px;
+}
+.compose small {
+	display: block;
+	text-align: center;
+	color: #79644d;
+	font-size: 12px;
+	padding-top: 10px;
+}
+.compose [role="status"] {
+	font-size: 14px;
+	color: #8b4800;
+}
+.exchange {
+	overflow-wrap: anywhere;
+	padding: 10px 6px;
+}
+.question {
+	white-space: pre-wrap;
+	background: #ffefbe;
+	border-radius: 20px 20px 4px;
+	padding: 12px 18px;
+	margin: 0 0 20px auto;
+	max-width: 83%;
+	width: fit-content;
+}
+.reply {
+	display: flex;
+	gap: 14px;
+	line-height: 1.7;
+}
+.reply img {
+	width: 40px;
+	height: 40px;
+}
+.reply > div {
+	min-width: 0;
+}
+.reply :is(ul, ol) {
+	list-style: revert;
+	padding-left: 22px;
+}
+.reply pre {
+	overflow: auto;
+	background: white;
+	padding: 10px;
+}
+.reply a {
+	color: #815511;
+	text-decoration: underline;
+}
+.replyActions {
+	margin-top: 8px;
+}
+@media (max-width: 640px) {
+	.talk {
+		height: calc(100dvh - 69px);
+		min-height: 580px;
+		padding: 10px 4vw;
+	}
+	.talk button,
+	.talk select,
+	.modelBar {
+		font-size: 13px;
+		padding: 7px 5px;
+	}
+	.ideas {
+		gap: 7px;
+		margin-top: 15px;
+	}
+	.ideas button {
+		padding: 10px;
+	}
+	.welcome p {
+		font-size: 14px;
+	}
+	.modelBar {
+		padding: 0;
+	}
+	.reply {
+		gap: 8px;
+	}
+	.reply img {
+		width: 30px;
+		height: 30px;
+	}
+}

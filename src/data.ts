@@ -93,14 +93,14 @@ export function content(en: boolean) {
 			disclosure,
 			[],
 			t(
-				"Phiên bản này chưa kết nối mô hình AI.",
-				"This release has no AI model connected.",
+				"MIA Chat có chế độ tra cứu và tùy chọn chạy Qwen2.5 trên thiết bị qua WebGPU. Mô hình có thể trả lời sai.",
+				"MIA Chat offers a guide and optional on-device Qwen2.5 via WebGPU. Responses may be inaccurate.",
 			),
 		],
 		privacy: [
 			t(
-				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và không lưu hội thoại. Khi bạn đăng nhập, Supabase Auth quản lý email. MIA lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ riêng tư khi bạn chọn lưu. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
-				"This site requires no account, sets no analytics cookies and stores no conversations. When you sign in, Supabase Auth manages your email. MIA stores your display name and preferred language in your private profile when you choose to save them. Your browser stores your session until you sign out or it expires.",
+				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và chỉ lưu hội thoại khi bạn chọn lưu trong trình duyệt. Người dùng chung trình duyệt có thể đọc các bản đã lưu. Khi bật AI, trình duyệt tải mô hình từ Hugging Face và MLC. Tin nhắn được xử lý trên máy. Khi bạn đăng nhập, Supabase Auth quản lý email. MIA lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ riêng tư khi bạn chọn lưu. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
+				"This site requires no account, sets no analytics cookies and stores chats only when you explicitly save them in this browser. Others sharing the browser can read saved chats. Enabling AI downloads files from Hugging Face and MLC. Messages are processed locally. When you sign in, Supabase Auth manages your email. MIA stores your display name and preferred language in your private profile when you choose to save them. Your browser stores your session until you sign out or it expires.",
 			),
 			[],
 			t("Chính sách đầy đủ đang chờ bổ sung.", "The full policy is pending."),

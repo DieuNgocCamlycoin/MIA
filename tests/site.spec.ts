@@ -42,7 +42,7 @@ for (const width of [1440, 1280, 1101, 1024, 820, 390, 320])
 		await expect(page.locator("li")).toHaveCount(8);
 		await page.getByText("Explore MIA", { exact: true }).click();
 		await page.locator(".actions .primary").click();
-		await expect(page.locator("article h3")).toHaveText("Coming soon");
+		await expect(page.locator(".welcome h1")).toHaveText("Hello, I’m MIA!");
 		expect(errors).toEqual([]);
 	});
 test("Account form stays closed until configured", async ({ page }) => {
@@ -200,4 +200,39 @@ test.describe("Email authentication", () => {
 			await expect(page.locator("#confirm")).toHaveCount(0);
 		}
 	});
+});
+
+test("guest guide, local snapshots and deletion", async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto("/chat/");
+	const button = (name: string) =>
+		page.getByRole("button", { name, exact: true });
+	await page.screenshot({ path: "test-results/chat.png" });
+	await button("8 nguyên tắc").click();
+	await expect(page.locator(".reply li")).toHaveCount(8);
+	await expect(page.locator(".reply a")).toHaveAttribute(
+		"href",
+		"/constitution/",
+	);
+	await page.reload();
+	await expect(page.locator(".exchange")).toHaveCount(0);
+	await button("MIA là ai?").click();
+	page.on("dialog", (d) => d.accept("MIA test"));
+	await button("Lưu trên máy").click();
+	await page.reload();
+	await button("Đã lưu (1)").click();
+	await button("MIA test").click();
+	await expect(page.locator(".reply")).toContainText("LOVEHUB");
+	await page.getByLabel("Tin nhắn").fill("<img src=x onerror=alert(1)>");
+	await button("Gửi").click();
+	await expect(page.locator(".question img")).toHaveCount(0);
+	await expect(page.locator(".exchange")).toHaveCount(2);
+	await button("Thử lại").click();
+	await expect(page.locator(".exchange")).toHaveCount(2);
+	await button("Đã lưu (1)").click();
+	await button("Xóa").click();
+	await expect(button("Đã lưu (0)")).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+		360,
+	);
 });

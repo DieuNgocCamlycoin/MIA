@@ -3,7 +3,7 @@ Dùng Node 24, npm ci, npm run dev. Bản tĩnh tạo bằng npm run build, xem 
  
 Kiểm tra bằng npm run typecheck, npm run lint, npm test và sau build chạy npm run e2e. Cấu hình CHROMIUM trỏ tới trình duyệt nếu khác /usr/bin/chromium.
  
-Nội dung trong src/data.ts và src/App.tsx. Các tính năng AI hiện ở trạng thái chờ triển khai.
+Nội dung trong src/data.ts và src/App.tsx. MIA Chat có tùy chọn AI trên thiết bị.
 
 ## Cloudflare Pages
 
@@ -23,3 +23,11 @@ MIA dùng dự án `yihylnovezzfutboqyah`. Chỉ cấu hình `VITE_SUPABASE_PUBL
 Tại `/login/` và `/en/login/`, kiểm tra đăng ký, xác nhận email, gửi lại thư, đăng nhập và quên mật khẩu. Mở thư mới nhất trong cùng trình duyệt và cùng hồ sơ trình duyệt đã gửi yêu cầu để Supabase kiểm tra PKCE. Khi đổi mật khẩu thành công, phiên vẫn hoạt động. Đăng xuất và đăng nhập lại bằng mật khẩu mới để kiểm tra. Nếu có người dùng ngoài nhóm dự án, cấu hình SMTP riêng trong Supabase Auth và kiểm tra việc nhận thư thực tế.
 
 Các bài Playwright Email authentication dùng API mô phỏng, không gửi email. Cần build với khóa công khai để chạy các bài này. Khi không cấu hình khóa, bộ kiểm thử chỉ kiểm tra trạng thái ẩn biểu mẫu.
+
+## MIA Chat cho khách
+
+Mở /chat/ hoặc /en/chat/. Chế độ tra cứu dùng các chủ đề có sẵn trong src/data.ts. Người dùng có thể chọn chạy Qwen2.5 1.5B Instruct với WebLLM trên máy hỗ trợ WebGPU. Trình duyệt chỉ bắt đầu tải mô hình sau khi người dùng đồng ý. Không cần API key. Nội dung do mô hình tạo có thể sai. Kho Urantia đã kiểm chứng và máy chủ AI chưa được tích hợp.
+
+Mỗi yêu cầu có tối đa 1.200 ký tự, hai lượt ngữ cảnh được rút gọn và tối đa 512 token đầu ra. Lưu trên máy tạo hoặc cập nhật bản chụp hội thoại trong localStorage, không tự lưu tin mới. Bản lưu dùng chung trong cùng hồ sơ trình duyệt và tên miền. Dùng Đã lưu để mở, đổi tên hoặc xóa. Không lưu dữ liệu nhạy cảm.
+
+Kiểm tra bản xem trước trên nhánh feat/mia-guest-chat trước khi đưa lên main. Thử tra cứu, dùng thiết bị WebGPU kiểm tra tải mô hình, gửi câu hỏi, dừng và thử lại. Khi cần quay lui, hoàn tác commit tính năng và triển khai lại qua GitHub. Không cần thay đổi cơ sở dữ liệu hay DNS.

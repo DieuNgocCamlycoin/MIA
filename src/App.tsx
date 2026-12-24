@@ -1,3 +1,4 @@
+import { Chat } from "./Chat";
 import { useEffect, useState } from "react";
 import {
 	MessageCircle,
@@ -223,7 +224,9 @@ export function App({ path }: { path: string }) {
 				</div>
 			</header>
 			<main id="main">
-				{!key ? (
+				{key === "chat" ? (
+					<Chat en={en} />
+				) : !key ? (
 					<>
 						<section className="hero">
 							<img
@@ -326,15 +329,10 @@ export function App({ path }: { path: string }) {
 								<h3>{upcoming}</h3>
 								<p>
 									{features[key] ||
-										(key === "chat"
-											? t(
-													"MIA Chat chưa kết nối với mô hình AI. Trong lúc chờ đợi, bạn có thể tìm hiểu về MIA và tám nguyên tắc hoạt động.",
-													"MIA Chat is awaiting an AI connection. In the meantime, explore MIA and its eight guiding principles.",
-												)
-											: t(
-													"Nội dung này đang được chuẩn bị.",
-													"This section is being prepared.",
-												))}
+										t(
+											"Nội dung này đang được chuẩn bị.",
+											"This section is being prepared.",
+										)}
 								</p>
 							</>
 						) : (
