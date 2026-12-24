@@ -245,6 +245,7 @@ export function App({ path }: { path: string }) {
 						<section className="block" id="explore">
 							<Ornament />
 							<h2>{explore}</h2>
+							<p><a className="more" href="/foundation/">{t("MIA FOUNDATION – Nền tảng tri thức và sứ mệnh", "MIA FOUNDATION – Knowledge and mission")} <ArrowRight size={17} /></a></p>
 							{cards(cardData)}
 						</section>
 						<section className="wash" id="capabilities">
@@ -319,6 +320,7 @@ export function App({ path }: { path: string }) {
 			</main>
 			<footer>
 				<strong>MIA.FUN.RICH</strong>
+				<p><a href="/foundation/">{t("Thư viện tài liệu nền tảng MIA", "MIA Foundation Library")}</a></p>
 				<p>LOVEHUB – AI FOR LOVE, WISDOM &amp; HUMANITY.</p>
 				<div className="flex justify-center flex-wrap gap-x-6 gap-y-3">
 					{["privacy", "terms", "transparency", "feedback"].map((id) => (
