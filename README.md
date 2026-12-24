@@ -8,3 +8,12 @@ Nội dung trong src/data.ts và src/App.tsx. Các tính năng AI hiện ở tr�
 ## Cloudflare Pages
 
 Dự án `mia999` dùng GitHub Integration. Khi có thay đổi trên `main`, Cloudflare chạy `npm run build` với Node.js 24 và xuất bản thư mục `dist` tại https://mia999.pages.dev. Các nhánh khác tạo bản xem trước.
+
+## Supabase Auth
+
+MIA dùng dự án `yihylnovezzfutboqyah`. Chỉ cấu hình `VITE_SUPABASE_PUBLISHABLE_KEY` bằng khóa công khai của đúng dự án trong .env.local hoặc Cloudflare Pages → mia999 → Settings → Variables and Secrets (Production). Không đưa khóa quản trị hoặc JWT vào biến VITE_. Giữ Preview tách biệt với dữ liệu production.
+
+1. Trong Supabase Auth, kiểm tra Email provider, đăng ký, xác nhận email, giới hạn gửi và SMTP. Cho phép hai URL xác nhận https://mia999.pages.dev/login/ và https://mia999.pages.dev/en/login/. Kiểm tra Site URL trước khi thay đổi nếu dự án đang dùng chung.
+2. Dùng Node 24, chạy `npm run check:supabase` với biến môi trường trên. Lệnh chỉ đọc cấu hình Auth, không tạo người dùng. Sau khi cập nhật biến cần build lại.
+3. Kiểm tra /login/ và /settings/. Với PKCE, mở email xác nhận trên cùng trình duyệt đã đăng ký. Kiểm tra đăng xuất, tải lại và đăng nhập ở cả hai ngôn ngữ.
+4. Tên hiển thị nằm trong user_metadata.mia_display_name do người dùng tự sửa, không dùng để phân quyền. Chưa tạo bảng ứng dụng hay thay đổi schema. Khi thiếu khóa, biểu mẫu tài khoản sẽ ẩn.

@@ -3,6 +3,7 @@ import { renderToString } from "react-dom/server";
 import { createElement } from "react";
 import { copyFile, mkdir, writeFile, readFile } from "node:fs/promises";
 const server = await createServer({
+	mode: "production",
 	server: { middlewareMode: true, hmr: false },
 	appType: "custom",
 });

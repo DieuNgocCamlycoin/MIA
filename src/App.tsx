@@ -15,6 +15,7 @@ import {
 	Sparkles,
 	ChevronLeft,
 } from "lucide-react";
+import { Account } from "./Account";
 import { content } from "./data";
 export function metadata(path: string) {
 	const [, locale, other] = path.split("/");
@@ -284,8 +285,16 @@ export function App({ path }: { path: string }) {
 				) : (
 					<article className="block">
 						<Ornament />
-						<h1>{available ? labels[key] : "404"}</h1>
-						{page ? (
+						<h1>
+							{key === "login"
+								? t("Tài khoản MIA", "MIA account")
+								: available
+									? labels[key]
+									: "404"}
+						</h1>
+						{key === "login" || key === "settings" ? (
+							<Account en={en} />
+						) : page ? (
 							<>
 								<p>{page[0]}</p>
 								{!!page[1].length && list(page[1])}
@@ -321,7 +330,14 @@ export function App({ path }: { path: string }) {
 				<strong>MIA.FUN.RICH</strong>
 				<p>LOVEHUB – AI FOR LOVE, WISDOM &amp; HUMANITY.</p>
 				<div className="flex justify-center flex-wrap gap-x-6 gap-y-3">
-					{["privacy", "terms", "transparency", "feedback"].map((id) => (
+					{[
+						"login",
+						"settings",
+						"privacy",
+						"terms",
+						"transparency",
+						"feedback",
+					].map((id) => (
 						<a href={url(id)} key={id}>
 							{labels[id]}
 						</a>

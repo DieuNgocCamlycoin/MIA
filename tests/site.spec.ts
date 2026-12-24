@@ -24,3 +24,21 @@ for (const width of [1440, 1024, 820, 390, 320])
 		await expect(page.locator("article h3")).toHaveText("Coming soon");
 		expect(errors).toEqual([]);
 	});
+test("Account form stays closed until configured", async ({ page }) => {
+	await page.goto("/login/");
+	await expect(
+		page.getByRole("heading", { name: "Tài khoản MIA" }),
+	).toBeVisible();
+	if (
+		await page.getByText("Tính năng tài khoản hiện chưa khả dụng.").isVisible()
+	) {
+		await expect(page.locator("input")).toHaveCount(0);
+	} else {
+		await expect(page.locator("input[type=email]")).toBeVisible();
+		await page.getByRole("button", { name: "Tạo tài khoản" }).click();
+		await expect(page.locator("input[type=password]")).toHaveAttribute(
+			"minlength",
+			"10",
+		);
+	}
+});

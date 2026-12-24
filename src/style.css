@@ -426,3 +426,36 @@ button:hover {
 	transform: translateY(-3px);
 	box-shadow: 0 9px 23px #21437523;
 }
+.account {
+	max-width: 410px;
+	margin: 32px auto;
+	padding: 28px;
+	background: white;
+	border: 1px solid #eadab9;
+	border-radius: 24px;
+	overflow-wrap: anywhere;
+}
+.account form {
+	display: grid;
+	gap: 18px;
+}
+.account label {
+	text-align: left;
+	font-weight: 500;
+}
+.account input {
+	display: block;
+	border: 1px solid #8f9eb2;
+	width: 100%;
+	padding: 12px;
+	border-radius: 10px;
+	margin-top: 6px;
+	font-weight: 400;
+}
+.account button:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+.account [role="status"]:not(:empty) {
+	margin-top: 14px;
+}
