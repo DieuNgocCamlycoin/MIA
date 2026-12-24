@@ -159,7 +159,10 @@ export function App({ path }: { path: string }) {
 			<header>
 				<div className="bar flex items-center justify-between">
 					{brand}
-					<nav className={menu ? "open" : ""}>
+					<nav
+						aria-label={t("Điều hướng chính", "Main navigation")}
+						className={menu ? "open" : ""}
+					>
 						{Object.keys(labels)
 							.slice(0, 5)
 							.map((id) => (
@@ -355,6 +358,7 @@ export function App({ path }: { path: string }) {
 				/>
 				<strong>MIA.FUN.RICH</strong>
 				<p>LOVEHUB – AI FOR LOVE, WISDOM &amp; HUMANITY.</p>
+				<Ornament />
 				<div className="flex justify-center flex-wrap gap-x-6 gap-y-3">
 					{[
 						"login",

@@ -46,20 +46,17 @@ header {
 }
 nav {
 	display: flex;
-	gap: clamp(18px, 2.35vw, 46px);
+	align-items: center;
+	gap: clamp(2px, 0.42vw, 10px);
+	font: 650 clamp(16px, 1.28vw, 20px) / 1.4 var(--serif);
 }
 nav a {
 	position: relative;
-	padding: 12px 0;
-}
-nav a[aria-current]:after {
-	content: "";
-	position: absolute;
-	bottom: 2px;
-	left: 0;
-	right: 0;
-	background: linear-gradient(90deg, #e9cb86, #b58224, #e9cb86);
-	height: 2px;
+	padding: 10px clamp(11px, 1.08vw, 21px);
+	border: 1px solid transparent;
+	border-radius: 32px;
+	color: #56371c;
+	white-space: nowrap;
 }
 .langs,
 nav.open {
@@ -158,9 +155,10 @@ header .btn {
 }
 .copy h1 {
 	font:
-		790 clamp(106px, 9.2vw, 186px) / 1 "Inter Variable",
+		770 clamp(106px, 9.2vw, 186px) / 1 "Inter Variable",
 		sans-serif;
-	letter-spacing: 0.005em;
+	letter-spacing: 0.045em;
+	padding-left: 0.045em;
 	color: #905410;
 	width: fit-content;
 	margin: auto;
@@ -303,26 +301,77 @@ article .btn {
 }
 footer {
 	text-align: center;
-	background: #392516;
-	color: white;
+	position: relative;
+	background:
+		radial-gradient(ellipse at 50% 32%, #fffef4 0%, transparent 68%),
+		linear-gradient(120deg, #fff0bd, #fff7d9 50%, #ffecb0);
+	border-top: 1px solid #e5c36b;
+	box-shadow: inset 0 3px 0 #fffbed;
+	color: #62421b;
 	font-size: 14px;
-	padding: 42px 16px;
+	font-weight: 500;
+	padding: 40px 20px 34px;
+}
+footer .seal {
+	box-shadow:
+		0 8px 30px #ad700022,
+		0 0 0 5px #fffdf1,
+		0 0 0 6px #ecd28a;
+	width: clamp(104px, 10vw, 140px);
+	margin-bottom: 20px;
 }
 footer strong {
-	font: 24px var(--serif);
-	letter-spacing: 0.1em;
-	color: #f2d899;
+	font: 700 clamp(23px, 2vw, 32px) / 1.4 var(--serif);
+	letter-spacing: 0.11em;
+	color: #754408;
 }
 .shell footer p {
-	margin: 12px auto 24px;
+	margin: 10px auto 4px;
 	font-size: 12px;
-	letter-spacing: 0.12em;
+	line-height: 1.8;
+	letter-spacing: 0.13em;
+	text-wrap: balance;
+}
+.shell footer .orn {
+	margin: 14px auto 18px;
+	font-size: 18px;
+}
+.shell footer .orn i {
+	width: min(24vw, 200px);
+}
+.shell footer a {
+	text-underline-offset: 4px;
+}
+nav a:hover,
+nav a:focus-visible {
+	background: #fff5d9;
+	border-color: #efd49c;
+	color: #774400;
+}
+nav a[aria-current] {
+	color: #663808;
+	border-color: #dfb45e;
+	background: linear-gradient(116deg, #ffe6a1, #fff9de 52%, #ffe197);
+	box-shadow:
+		inset 0 2px 1px #fffdf1,
+		0 3px 10px #ad730e18;
+}
+nav a[aria-current]::after {
+	content: "";
+	position: absolute;
+	bottom: -4px;
+	left: calc(50% - 4px);
+	width: 8px;
+	height: 8px;
+	background: linear-gradient(125deg, #ffdb71, #a36308);
+	border: 1px solid #fff7da;
+	transform: rotate(45deg);
 }
 footer a:hover,
 .more:hover {
 	text-decoration: underline;
 }
-@media (max-width: 1130px) {
+@media (max-width: 1240px) {
 	.bar {
 		width: 95%;
 		font-size: 14px;
@@ -345,7 +394,8 @@ footer a:hover,
 	nav.open {
 		display: flex;
 		flex-direction: column;
-		gap: 0;
+		gap: 5px;
+		text-align: center;
 		top: 100%;
 		right: 2%;
 	}
@@ -451,8 +501,6 @@ footer a:hover,
 		transition: none;
 	}
 }
-nav a[aria-current],
-nav a:hover,
 .langs a:hover,
 button:hover {
 	color: var(--gold);
@@ -523,9 +571,10 @@ button:hover {
 				);
 			background-clip: text;
 			color: transparent;
-			-webkit-text-stroke: 0.008em #e1a32d;
-			filter: drop-shadow(0 0.012em 0 #fff2a1) drop-shadow(0 0.018em 0 #ac6400)
-				drop-shadow(0 0.024em 0 #763b01) drop-shadow(0 0.035em 0.03em #91540035);
+			/* A stroke would outline overlapping contours inside the variable font. */
+			filter: drop-shadow(0 0.009em 0 #fff0a4)
+				drop-shadow(0 0.022em 0.003em #9b5603)
+				drop-shadow(0 0.035em 0.035em #96590038);
 		}
 		.block h2,
 		article.block h1 {
@@ -549,7 +598,7 @@ button:hover {
 			background-size: 100% 1.32em;
 			background-clip: text;
 			color: transparent;
-			-webkit-text-stroke: 0.009em #ac6b09;
+
 			filter: drop-shadow(0 0.027em 0 #915407)
 				drop-shadow(0 0.045em 0.04em #8c59052e);
 		}

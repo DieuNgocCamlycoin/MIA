@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-for (const width of [1440, 1024, 820, 390, 320])
+for (const width of [1440, 1280, 1101, 1024, 820, 390, 320])
 	test("MIA " + width, async ({ page }) => {
 		const errors: string[] = [];
 		page.on("pageerror", (e) => errors.push(e.message));
@@ -13,6 +13,27 @@ for (const width of [1440, 1024, 820, 390, 320])
 		expect(
 			await page.evaluate(() => document.documentElement.scrollWidth),
 		).toBe(width);
+		await expect(page.locator(".copy h1")).toHaveCSS(
+			"-webkit-text-stroke-width",
+			"0px",
+		);
+		if (width > 1100) {
+			const layout = await page
+				.locator(".bar")
+				.evaluate((el) =>
+					Array.from(el.children).map((c) => c.getBoundingClientRect()),
+				);
+			expect(layout[0].right).toBeLessThanOrEqual(layout[1].left);
+			expect(layout[1].right).toBeLessThanOrEqual(layout[2].left);
+		}
+		if (width === 1440 || width === 390) {
+			const footer = page.locator("footer");
+			await footer.scrollIntoViewIfNeeded();
+			await footer
+				.locator("img")
+				.evaluate((im: HTMLImageElement) => im.decode());
+			await footer.screenshot({ path: "test-results/footer" + width + ".png" });
+		}
 		await page.getByLabel("Ngôn ngữ").click();
 		await page.getByText("English").click();
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
