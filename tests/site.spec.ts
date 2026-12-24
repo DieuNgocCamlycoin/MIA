@@ -16,7 +16,7 @@ for (const width of [1440, 1024, 820, 390, 320])
 		await page.getByLabel("Ngôn ngữ").click();
 		await page.getByText("English").click();
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
-		if (width <= 1020) await page.getByLabel("Menu").click();
+		if (width <= 1100) await page.getByLabel("Menu").click();
 		await page.getByText("Principles", { exact: true }).first().click();
 		await expect(page.locator("li")).toHaveCount(8);
 		await page.getByText("Explore MIA", { exact: true }).click();

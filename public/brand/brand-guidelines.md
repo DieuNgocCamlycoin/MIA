@@ -1,1 +1,1 @@
-Dùng tạm star.svg và wings.webp. Chờ mia-logo.png, mia-avatar.webp, mia-hero.webp, mia-favicon.png được duyệt. Khi thay hãy cập nhật index.html, src/App.tsx và src/style.css và kiểm tra cắt ảnh ở màn hình nhỏ.
+MIA • Portrait and logo adapted from owner-supplied images. Preserve the full frame and lotus. Use mia-hero.webp, mia-logo.webp and mia-favicon.png.

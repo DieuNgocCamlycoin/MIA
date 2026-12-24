@@ -105,15 +105,39 @@ header .btn {
 	font-size: 14px;
 }
 .hero {
-	background: url(/brand/wings.webp) center / 100% 100% no-repeat;
+	position: relative;
+	background: linear-gradient(115deg, #fffdf8, #fff6e5 45%, #f5e1b4);
+	overflow: hidden;
 	display: flex;
 	align-items: center;
 	min-height: clamp(565px, 43.7vw, 900px);
 	border-bottom: 1px solid #ecdcb9;
 	text-align: center;
 }
+.portrait {
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 58%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 54% 26%;
+	mask-image: linear-gradient(90deg, transparent, black 29%);
+}
+.seal {
+	margin: 0 auto 18px;
+	border-radius: 50%;
+}
+.brand img {
+	border-radius: 50%;
+}
+.accountLink {
+	color: var(--ink);
+	padding: 6px;
+}
 .copy {
-	width: 48%;
+	position: relative;
+	width: 49%;
 	margin-left: 0;
 	padding: 38px 0 48px;
 }
@@ -304,7 +328,7 @@ footer a:hover,
 		padding: 0 19px;
 	}
 }
-@media (max-width: 1020px) {
+@media (max-width: 1100px) {
 	nav {
 		display: none;
 	}
@@ -328,10 +352,9 @@ footer a:hover,
 	.actions {
 		gap: 8px;
 	}
-	.hero {
-		background-image:
-			linear-gradient(90deg, #fffdf8bb 25%, transparent 59%),
-			url(/brand/wings.webp);
+	.portrait {
+		width: 55%;
+		object-position: 58% center;
 	}
 }
 @media (max-width: 800px) {
@@ -344,14 +367,17 @@ footer a:hover,
 	}
 	.hero {
 		display: block;
-		background:
-			linear-gradient(
-				0deg,
-				#fffdf8 calc(100% - 64vw),
-				transparent calc(100% - 43vw)
-			),
-			url(/brand/wings.webp) 100% top / 172% auto no-repeat;
-		padding-top: 59vw;
+		background: #fffdf8;
+	}
+	.portrait {
+		position: static;
+		width: 100%;
+		height: auto;
+		max-height: 610px;
+		aspect-ratio: 1 / 0.95;
+		object-position: 50% 35%;
+		mask-image: linear-gradient(black 80%, transparent);
+		margin-bottom: -4vw;
 	}
 	.copy {
 		width: 100%;
@@ -443,6 +469,7 @@ button:hover {
 	text-align: left;
 	font-weight: 500;
 }
+.account select,
 .account input {
 	display: block;
 	border: 1px solid #8f9eb2;

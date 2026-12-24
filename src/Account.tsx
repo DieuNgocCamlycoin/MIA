@@ -11,8 +11,40 @@ function connect(publicKey: string) {
 }
 export function Account({ en }: { en: boolean }) {
 	const t = (vi: string, english: string) => (en ? english : vi);
-	const [auth, setAuth] = useState<SupabaseClient["auth"]>();
+	const [client, setClient] = useState<SupabaseClient>();
+	const auth = client?.auth;
+	const [profile, setProfile] = useState<{
+		id: string;
+		name: string;
+		lang: string;
+	} | null>();
 	const [user, setUser] = useState<User | null>(null);
+	const uid = user?.id;
+	useEffect(() => {
+		setProfile(undefined);
+		if (!client || !uid) return;
+		let active = true;
+		client
+			.from("profiles")
+			.select("display_name,preferred_language")
+			.eq("id", uid)
+			.maybeSingle()
+			.then(({ data, error }) => {
+				if (active)
+					setProfile(
+						error
+							? null
+							: {
+									id: uid,
+									name: data?.display_name ?? "",
+									lang: data?.preferred_language ?? (en ? "en" : "vi"),
+								},
+					);
+			});
+		return () => {
+			active = false;
+		};
+	}, [client, uid, en]);
 	const [register, setRegister] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
@@ -27,7 +59,7 @@ export function Account({ en }: { en: boolean }) {
 				const { data } = client.auth.onAuthStateChange((_event, session) => {
 					if (!live) return;
 					setUser(session?.user ?? null);
-					setAuth(client.auth);
+					setClient(client);
 				});
 				stop = () => data.subscription.unsubscribe();
 			})
@@ -58,7 +90,7 @@ export function Account({ en }: { en: boolean }) {
 	);
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (busy || !auth) return;
+		if (busy || !auth || !client) return;
 		const form = event.currentTarget;
 		const fields = new FormData(form);
 		const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
@@ -84,9 +116,13 @@ export function Account({ en }: { en: boolean }) {
 					);
 					return;
 				}
-				const { error } = await auth.updateUser({
-					data: { mia_display_name: name },
-				});
+				if (profile?.id !== user.id) return;
+				const lang = fields.get("lang") === "en" ? "en" : "vi";
+				const { error } = await client
+					.from("profiles")
+					.upsert({ id: user.id, display_name: name, preferred_language: lang })
+					.select("id")
+					.single();
 				if (error) throw error;
 				setMessage(t("Đã lưu tên hiển thị.", "Display name saved."));
 				return;
@@ -133,7 +169,7 @@ export function Account({ en }: { en: boolean }) {
 			setBusy(false);
 		}
 	}
-	const displayName = user?.user_metadata.mia_display_name;
+
 	const login = t("Đăng nhập", "Sign in");
 	const signup = t("Tạo tài khoản", "Create account");
 	return (
@@ -142,21 +178,39 @@ export function Account({ en }: { en: boolean }) {
 				{user ? (
 					<>
 						<p>{user.email}</p>
-						<label>
-							{t("Tên hiển thị", "Display name")}
-							<input
-								name="displayName"
-								autoComplete="nickname"
-								defaultValue={
-									typeof displayName === "string" ? displayName : ""
-								}
-								maxLength={80}
-								required
-							/>
-						</label>
-						<button className="btn primary" type="submit" disabled={busy}>
-							{t("Lưu thay đổi", "Save changes")}
-						</button>
+						{profile === null ? (
+							<p>
+								{t(
+									"Không thể tải hồ sơ. Hãy tải lại trang.",
+									"Could not load profile. Reload this page.",
+								)}
+							</p>
+						) : profile?.id !== user.id ? (
+							<p>{t("Đang tải hồ sơ…", "Loading profile…")}</p>
+						) : (
+							<>
+								<label>
+									{t("Tên hiển thị", "Display name")}
+									<input
+										name="displayName"
+										autoComplete="nickname"
+										defaultValue={profile.name}
+										maxLength={80}
+										required
+									/>
+								</label>
+								<label>
+									{t("Ngôn ngữ ưu tiên", "Preferred language")}
+									<select name="lang" defaultValue={profile.lang}>
+										<option value="vi">Tiếng Việt</option>
+										<option value="en">English</option>
+									</select>
+								</label>
+								<button className="btn primary" type="submit" disabled={busy}>
+									{t("Lưu thay đổi", "Save changes")}
+								</button>
+							</>
+						)}
 						<button type="submit" value="logout" formNoValidate disabled={busy}>
 							{t("Đăng xuất", "Sign out")}
 						</button>

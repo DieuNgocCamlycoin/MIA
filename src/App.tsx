@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
 	MessageCircle,
+	UserRound,
 	Globe,
 	ChevronDown,
 	Menu,
@@ -54,7 +55,7 @@ export function App({ path }: { path: string }) {
 	const [language, setLanguage] = useState(false);
 	const brand = (
 		<a className="brand flex items-center" href={url("")}>
-			<img width="62" height="44" src="/brand/star.svg" alt="" />
+			<img width="62" height="62" src="/brand/mia-logo.webp" alt="" />
 			MIA
 		</a>
 	);
@@ -194,6 +195,14 @@ export function App({ path }: { path: string }) {
 								</div>
 							)}
 						</div>
+						<a
+							className="accountLink"
+							aria-label={labels.login}
+							title={labels.login}
+							href={url("login")}
+						>
+							<UserRound size={21} />
+						</a>
 						{chat}
 						<button
 							type="button"
@@ -214,6 +223,15 @@ export function App({ path }: { path: string }) {
 				{!key ? (
 					<>
 						<section className="hero">
+							<img
+								className="portrait"
+								src="/brand/mia-hero.webp"
+								alt={t(
+									"MIA nâng trái tim hoa sen",
+									"MIA holding a lotus heart",
+								)}
+								fetchPriority="high"
+							/>
 							<div className="copy">
 								<h1>MIA</h1>
 								<h2>
@@ -327,6 +345,14 @@ export function App({ path }: { path: string }) {
 				)}
 			</main>
 			<footer>
+				<img
+					loading="lazy"
+					className="seal"
+					width="158"
+					height="158"
+					src="/brand/mia-logo.webp"
+					alt="MIA"
+				/>
 				<strong>MIA.FUN.RICH</strong>
 				<p>LOVEHUB – AI FOR LOVE, WISDOM &amp; HUMANITY.</p>
 				<div className="flex justify-center flex-wrap gap-x-6 gap-y-3">

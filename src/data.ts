@@ -99,8 +99,8 @@ export function content(en: boolean) {
 		],
 		privacy: [
 			t(
-				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và không lưu hội thoại. Khi bạn đăng nhập, Supabase Auth quản lý email và tên hiển thị. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
-				"This site requires no account, sets no analytics cookies and stores no conversations. When you sign in, Supabase Auth manages your email and display name. Your browser stores your session until you sign out or it expires.",
+				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và không lưu hội thoại. Khi bạn đăng nhập, Supabase Auth quản lý email. MIA lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ riêng tư khi bạn chọn lưu. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
+				"This site requires no account, sets no analytics cookies and stores no conversations. When you sign in, Supabase Auth manages your email. MIA stores your display name and preferred language in your private profile when you choose to save them. Your browser stores your session until you sign out or it expires.",
 			),
 			[],
 			t("Chính sách đầy đủ đang chờ bổ sung.", "The full policy is pending."),
