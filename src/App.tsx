@@ -56,7 +56,7 @@ export function App({ path }: { path: string }) {
 	const brand = (
 		<a className="brand flex items-center" href={url("")}>
 			<img width="62" height="62" src="/brand/mia-logo.webp" alt="" />
-			MIA
+			<span>MIA</span>
 		</a>
 	);
 	const chat = (

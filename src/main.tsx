@@ -1,5 +1,6 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/playfair-display/index.css";
 import "./style.css";
 import { App, metadata } from "./App";
 const path = location.pathname;

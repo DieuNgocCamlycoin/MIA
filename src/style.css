@@ -1,10 +1,10 @@
 @import "tailwindcss";
 :root {
-	--ink: #123969;
+	--ink: #492d18;
 	--gold: #926619;
-	--serif: Georgia, "Times New Roman", serif;
+	--serif: "Playfair Display Variable", Georgia, "Times New Roman", serif;
 	font-family: "Inter Variable", sans-serif;
-	color: #24354c;
+	color: #513f31;
 	background: #fffdf8;
 }
 html {
@@ -23,7 +23,7 @@ a {
 	outline-offset: 4px;
 }
 header {
-	background: white;
+	background: #fffdf7;
 	position: relative;
 	z-index: 3;
 	border-bottom: 1px solid #eddcb6;
@@ -37,8 +37,10 @@ header {
 	font-weight: 500;
 }
 .brand {
-	font: bold 36px var(--serif);
-	letter-spacing: 3px;
+	font:
+		820 36px / 1.15 "Inter Variable",
+		sans-serif;
+	letter-spacing: 0.01em;
 	color: var(--ink);
 	gap: 9px;
 }
@@ -90,14 +92,27 @@ nav.open {
 	font-weight: 550;
 }
 .primary {
-	background: linear-gradient(115deg, #1b59a0, #103d7c);
-	color: white;
-	box-shadow: 0 5px 14px #133f8026;
+	background: linear-gradient(
+		125deg,
+		#c08003 0%,
+		#f5b709 22%,
+		#ffdd57 46%,
+		#fff1a8 69%,
+		#efb60b 94%,
+		#cf8a00
+	);
+	color: #382003;
+	font-weight: 670;
+	border: 1px solid #bc871e;
+	box-shadow:
+		inset 0 2px 1px #fff9cd,
+		inset 0 -2px 1px #aa660990,
+		0 6px 15px #a8680026;
 }
 .secondary {
-	background: #ffffffbf;
-	border: 1px solid #c59b48;
-	color: #815714;
+	background: #fffbf0dd;
+	border: 1px solid #ddc397;
+	color: #51331b;
 }
 header .btn {
 	min-height: 44px;
@@ -142,17 +157,18 @@ header .btn {
 	padding: 38px 0 48px;
 }
 .copy h1 {
-	font: normal clamp(106px, 9.2vw, 186px) / 0.98 var(--serif);
-	letter-spacing: 0.1em;
-	padding-left: 0.1em;
-	color: #133e75;
+	font:
+		790 clamp(106px, 9.2vw, 186px) / 1 "Inter Variable",
+		sans-serif;
+	letter-spacing: 0.005em;
+	color: #905410;
+	width: fit-content;
+	margin: auto;
 }
 .copy h2 {
-	font: 500 clamp(18px, 1.74vw, 38px) / 1.42 var(--serif);
-	text-transform: uppercase;
-	letter-spacing: 0.052em;
+	font: 720 clamp(21px, 2.23vw, 46px) / 1.34 var(--serif);
 	color: var(--ink);
-	margin-top: 12px;
+	margin-top: 16px;
 }
 .orn {
 	display: flex;
@@ -183,7 +199,9 @@ header .btn {
 	transform: rotate(180deg);
 }
 .motto {
-	font: italic clamp(23px, 1.8vw, 35px) / 1.32 var(--serif);
+	font:
+		650 clamp(18px, 1.42vw, 30px) / 1.45 "Inter Variable",
+		sans-serif;
 	color: #895c17;
 }
 .intro {
@@ -192,7 +210,7 @@ header .btn {
 	max-width: 29em;
 	width: 86%;
 	margin: 17px auto 27px;
-	color: #415571;
+	color: #604f40;
 	text-wrap: balance;
 }
 .block {
@@ -207,7 +225,9 @@ header .btn {
 }
 .block h2,
 article.block h1 {
-	font: normal clamp(34px, 3.3vw, 68px) / 1.21 var(--serif);
+	font: 710 clamp(33px, 3.35vw, 68px) / 1.32 var(--serif);
+	text-wrap: balance;
+	padding-block: 0.09em;
 	color: var(--ink);
 }
 .cards {
@@ -224,18 +244,8 @@ article.block h1 {
 	align-items: center;
 	color: #926619;
 }
-.card:nth-child(2) {
-	background: linear-gradient(140deg, #e7f4ff, #fff 60%);
-	border-color: #cfdff2;
-	color: #245997;
-}
-.card:nth-child(3) {
-	background: linear-gradient(140deg, #f1eaff, #fff 60%);
-	border-color: #e4dbf5;
-	color: #70569d;
-}
 .block h3 {
-	font: normal 27px var(--serif);
+	font: 640 26px / 1.32 var(--serif);
 	color: var(--ink);
 	margin: 24px auto 9px;
 }
@@ -249,7 +259,7 @@ article.block h1 {
 	padding-top: 20px;
 }
 .block p {
-	color: #435872;
+	color: #604f40;
 	line-height: 1.8;
 	max-width: 750px;
 	margin: 20px auto;
@@ -260,7 +270,7 @@ article.block h1 {
 }
 .wash,
 article {
-	background: linear-gradient(130deg, #ecf6ff, #fff 52%, #fff5df);
+	background: linear-gradient(130deg, #fff5d8, #fff 52%, #fff5df);
 }
 ul {
 	display: flex;
@@ -293,7 +303,7 @@ article .btn {
 }
 footer {
 	text-align: center;
-	background: #123969;
+	background: #392516;
 	color: white;
 	font-size: 14px;
 	padding: 42px 16px;
@@ -347,7 +357,7 @@ footer a:hover,
 		width: 52%;
 	}
 	.copy h2 {
-		font-size: 1.98vw;
+		font-size: 2.52vw;
 	}
 	.actions {
 		gap: 8px;
@@ -388,11 +398,11 @@ footer a:hover,
 	}
 	.copy h2 {
 		font-size: clamp(16px, 4.3vw, 23px);
-		letter-spacing: 0.025em;
+		letter-spacing: 0;
 		margin-top: 7px;
 	}
 	.motto {
-		font-size: 21px;
+		font-size: 17px;
 	}
 	.intro {
 		font-size: 15px;
@@ -426,7 +436,7 @@ footer a:hover,
 		gap: 12px;
 	}
 	.copy h2 {
-		font-size: 4vw;
+		font-size: 5.45vw;
 	}
 	.orn {
 		margin: 10px 0;
@@ -450,7 +460,7 @@ button:hover {
 .btn:hover,
 .card:hover {
 	transform: translateY(-3px);
-	box-shadow: 0 9px 23px #21437523;
+	box-shadow: 0 9px 23px #9b5d002b;
 }
 .account {
 	max-width: 410px;
@@ -485,4 +495,68 @@ button:hover {
 }
 .account [role="status"]:not(:empty) {
 	margin-top: 14px;
+}
+
+/* Clip the reflections to live text so accents, line breaks and selection remain native. */
+@supports (background-clip: text) {
+	@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
+		.brand span,
+		.copy h1 {
+			background:
+				linear-gradient(
+					118deg,
+					transparent 13%,
+					#fff8b3bd 32%,
+					transparent 46%,
+					#fff1a783 67%,
+					transparent 83%
+				),
+				linear-gradient(
+					164deg,
+					#9e5600 4%,
+					#f6ac01 24%,
+					#ffda2d 38%,
+					#fff085 46%,
+					#ffcc00 52%,
+					#dc8500 73%,
+					#ffdf54 88%
+				);
+			background-clip: text;
+			color: transparent;
+			-webkit-text-stroke: 0.008em #e1a32d;
+			filter: drop-shadow(0 0.012em 0 #fff2a1) drop-shadow(0 0.018em 0 #ac6400)
+				drop-shadow(0 0.024em 0 #763b01) drop-shadow(0 0.035em 0.03em #91540035);
+		}
+		.block h2,
+		article.block h1 {
+			background:
+				linear-gradient(
+					107deg,
+					#915001,
+					transparent 36%,
+					#ffffdf38 46%,
+					transparent 63%,
+					#844000
+				),
+				linear-gradient(
+					174deg,
+					#a96100 17%,
+					#e5a000 39%,
+					#ffe58a 51%,
+					#edaf08 59%,
+					#925400 80%
+				);
+			background-size: 100% 1.32em;
+			background-clip: text;
+			color: transparent;
+			-webkit-text-stroke: 0.009em #ac6b09;
+			filter: drop-shadow(0 0.027em 0 #915407)
+				drop-shadow(0 0.045em 0.04em #8c59052e);
+		}
+	}
+}
+@media (forced-colors: active) {
+	.primary {
+		border: 1px solid ButtonText;
+	}
 }
