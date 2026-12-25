@@ -236,3 +236,28 @@ test("guest guide, local snapshots and deletion", async ({ page }) => {
 		360,
 	);
 });
+
+test("guest search finds real source paragraphs without an AI model", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 810 });
+	await page.goto("/chat/");
+	await page.getByRole("button", { name: "MIA học từ đâu?" }).click();
+	const first = page.locator(".reference").first();
+	await expect(first.locator("blockquote")).toContainText("lấy Sách Urantia");
+	const link = await first.locator("a").getAttribute("href");
+	expect(link).toMatch(/^\/knowledge\/[a-f0-9]{64}\/#p\d+$/);
+	const excerpt = await first.locator("blockquote").textContent();
+	await page.goto(link!);
+	await expect(page.locator(":target")).toContainText(excerpt!);
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("Bay the gioi luu tru");
+	await page.getByLabel("Tin nhắn").press("Enter");
+	await expect(first.locator("blockquote")).toContainText(
+		"Bảy Thế Giới Lưu Trú",
+	);
+	await expect(page.locator("body")).not.toContainText("undefined");
+	await page.goto("/en/chat/");
+	await page.getByRole("button", { name: "FUN AI Constitution" }).click();
+	await expect(first.locator("summary")).toContainText("EN");
+});

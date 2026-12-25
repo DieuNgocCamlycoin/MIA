@@ -242,3 +242,20 @@
 		height: 30px;
 	}
 }
+.reference {
+	border-left: 3px solid #d5a446;
+	background: #fff8e4;
+	border-radius: 0 12px 12px 0;
+	margin: 12px 0;
+	padding: 10px 14px;
+	font-size: 15px;
+}
+.reference summary {
+	cursor: pointer;
+	color: #734607;
+	font-weight: 600;
+}
+.reference blockquote {
+	white-space: pre-wrap;
+	margin: 8px 0;
+}

@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src",
     "e2e": "playwright test tests/site.spec.ts",
-    "check:supabase": "node check-supabase.mjs"
+    "check:supabase": "node check-supabase.mjs",
+    "prebuild": "node knowledge/build.mjs",
+    "predev": "node knowledge/build.mjs",
+    "knowledge": "node knowledge/build.mjs"
   },
   "keywords": [],
   "author": "",
