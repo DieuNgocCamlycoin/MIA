@@ -48,6 +48,8 @@ function guide(text: string, en: boolean): Turn | undefined {
 	const q = text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 	const answer = (a: string, source?: string) => ({ q: text, a, source });
 	const list = (items: string[]) => items.map((x) => `- ${x}`).join("\n");
+	if (/^(chao|xin chao|chao mia|xin chao mia|hello|hi|hey|hello mia|hi mia)[ !?.]*$/.test(q))
+		return answer(t("Chào bạn! MIA rất vui được gặp bạn. ❤️ Hôm nay bạn muốn tìm hiểu hay sáng tạo điều gì cùng MIA? MIA đang ở chế độ hướng dẫn; hãy bật AI trên thiết bị để trò chuyện tự do.", "Hello! MIA is happy to meet you. ❤️ What would you like to explore or create today? MIA is in guide mode; enable on-device AI for open conversation."));
 	if (/nguyen tac|gia tri|principles|values/.test(q))
 		return answer(
 			`${t("Tám giá trị LOVEHUB", "Eight LOVEHUB values")}\n\n${list(values)}`,
@@ -311,7 +313,7 @@ export function Chat({ en }: { en: boolean }) {
 			!task &&
 			preset &&
 			!urantia &&
-			/^(8 nguyen tac|8 gia tri lovehub|8 lovehub values|8 principles|mia la ai|who is mia|su menh cua mia|mia s mission|thuc hanh biet on|practice gratitude)$/.test(
+			/^(chao|xin chao|chao mia|xin chao mia|hello|hi|hey|hello mia|hi mia|8 nguyen tac|8 gia tri lovehub|8 lovehub values|8 principles|mia la ai|who is mia|su menh cua mia|mia s mission|thuc hanh biet on|practice gratitude)$/.test(
 				query,
 			)
 		) {
@@ -344,8 +346,8 @@ export function Chat({ en }: { en: boolean }) {
 					return;
 				} else
 					a = t(
-						"MIA chưa tìm thấy đoạn phù hợp. Thử cụm từ ngắn hơn hoặc tra cứu trong Trí tuệ Urantia.",
-						"No matching passage. Try a shorter phrase or open Urantia Wisdom.",
+						"MIA đang ở chế độ tra cứu và chưa tìm thấy nguồn phù hợp. Để trò chuyện tự do, hãy chọn Bật AI trên thiết bị.",
+						"Guide mode found no matching source. Enable on-device AI for open conversation.",
 					);
 				if (task === 1 && refs.length && !engine) {
 					a = [
@@ -543,12 +545,12 @@ export function Chat({ en }: { en: boolean }) {
 										"What shall we explore today?",
 									)
 								: t(
-										"Tra cứu tài liệu nền tảng hoặc bật AI để trò chuyện tự do.",
+										"Chào mừng bạn! Bật AI trên thiết bị để trò chuyện tự do, hoặc tìm hiểu thư viện MIA.",
 										"Search the MIA library or enable AI for open conversation.",
 									)}
 						</p>
 						<div className="ideas">
-							{ideas.map(([Icon, title]) => (
+							{ideas.slice(0, 3).map(([Icon, title]) => (
 								<button type="button" key={title} onClick={() => send(title)}>
 									<Icon />
 									{title}
@@ -594,7 +596,12 @@ export function Chat({ en }: { en: boolean }) {
 												{t("Nguồn", "Source")} · {labels[x.source]}
 											</a>
 										)}
-										{x.refs && <Sources refs={x.refs} />}
+										{x.refs && x.refs.length > 0 && (
+											<details className="chatSources">
+												<summary>{t("Nguồn tham khảo", "References")} ({x.refs.length})</summary>
+												<Sources refs={x.refs} />
+											</details>
+										)}
 										{x.deliverable && jobs[x.deliverable] && (
 											<div>
 												<strong>
@@ -679,7 +686,9 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
-				<div className="jobBar">
+				<details className="chatOptions">
+					<summary>{t("Tùy chọn trò chuyện", "Chat options")}</summary>
+					<div className="jobBar">
 					<select
 						aria-label={t("Nhiệm vụ", "Task")}
 						value={task}
@@ -777,7 +786,8 @@ export function Chat({ en }: { en: boolean }) {
 							)}
 						</label>
 					)}
-				</div>
+					</div>
+				</details>
 				<div className="modelBar">
 					{engine ? (
 						<select

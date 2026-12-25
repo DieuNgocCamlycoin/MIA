@@ -259,3 +259,83 @@
 	white-space: pre-wrap;
 	margin: 8px 0;
 }
+
+/* Composer-first layout: conversation scrolls, controls stay in normal flow. */
+.talk {
+	min-height: 0;
+	height: calc(100dvh - 85px);
+	gap: 6px;
+	background: #fffdf8;
+	padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.talkBar, .compose { flex: 0 0 auto; min-width: 0; }
+.talkBar { gap: 4px; }
+.scrollTalk {
+	min-height: 0;
+	overscroll-behavior-y: contain;
+	scrollbar-width: thin;
+	scrollbar-color: #d9c7a5 transparent;
+	padding: 8px 0;
+}
+.scrollTalk > [role="log"] { min-width: 0; }
+.compose {
+	background: #fffdf8;
+	padding-top: 4px;
+}
+.compose form {
+	border-radius: 19px;
+	border: 1px solid #dfceaa;
+	box-shadow: 0 4px 18px #a46c1110;
+	padding: 10px 12px 10px 16px;
+}
+.compose form button { flex-shrink: 0; }
+.compose textarea { min-height: 44px; }
+.compose small { padding-top: 5px; }
+.welcome img { width: clamp(54px, 10vh, 94px); }
+.welcome h1 { font-size: clamp(26px, 3.5vw, 39px); margin: 8px 0 5px; }
+.ideas {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 7px;
+	margin: 14px auto 0;
+}
+.ideas button { padding: 7px 11px; border-radius: 18px; box-shadow: none; }
+.chatOptions, .chatSources { font-size: 13px; color: #795927; }
+.chatOptions > summary, .chatSources > summary { cursor: pointer; padding: 5px 0; }
+.chatOptions .jobBar {
+	justify-content: flex-start;
+	gap: 6px;
+	max-height: 24dvh;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	padding: 4px;
+}
+.chatOptions .jobBar label { flex-basis: 100%; }
+.chatSources { margin: 8px 0; }
+.chatSources .reference {
+	border: 1px solid #e9dfc9;
+	background: #fffefa;
+	border-radius: 10px;
+	margin: 6px 0;
+	padding: 7px 10px;
+	font-size: 13px;
+}
+.chatSources blockquote {
+	max-height: 180px;
+	overflow: auto;
+	scrollbar-width: thin;
+	overflow-wrap: anywhere;
+}
+.reply > div { flex: 1; }
+.reply :is(ul, ol) { display: block; margin: 8px 0; }
+.reply li { padding: 0; border: 0; background: transparent; border-radius: 0; }
+@media (max-width: 640px) {
+	.talk { min-height: 0; height: calc(100dvh - 69px); gap: 3px; }
+	.ideas button { padding: 6px 9px; }
+	.compose form { padding: 8px 10px; }
+	.compose small { font-size: 11px; }
+}
+@media (max-height: 460px) {
+	.talk { min-height: 330px; }
+}

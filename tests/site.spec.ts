@@ -242,7 +242,9 @@ test("guest search finds real source paragraphs without an AI model", async ({
 }) => {
 	await page.setViewportSize({ width: 390, height: 810 });
 	await page.goto("/chat/");
-	await page.getByRole("button", { name: "MIA học từ đâu?" }).click();
+	await page.getByLabel("Tin nhắn").fill("MIA học từ đâu?");
+	await page.getByLabel("Tin nhắn").press("Enter");
+	await page.locator(".chatSources > summary").first().click();
 	const first = page.locator(".reference").first();
 	await expect(first.locator("blockquote")).toContainText("lấy Sách Urantia");
 	const link = await first.locator("a").getAttribute("href");
@@ -258,7 +260,9 @@ test("guest search finds real source paragraphs without an AI model", async ({
 	);
 	await expect(page.locator("body")).not.toContainText("undefined");
 	await page.goto("/en/chat/");
-	await page.getByRole("button", { name: "FUN AI Constitution" }).click();
+	await page.getByLabel("Message").fill("FUN AI Constitution");
+	await page.getByLabel("Message").press("Enter");
+	await page.locator(".chatSources > summary").first().click();
 	await expect(first.locator("summary")).toContainText("EN");
 });
 
@@ -286,14 +290,45 @@ test("Four foundations and research handoff without WebGPU", async ({
 	await page.getByText("Nghiên cứu cùng MIA").click();
 	const q = page.getByLabel("Tin nhắn");
 	await expect(q).toHaveValue("10:0.1");
+	await page.locator(".chatOptions > summary").click();
 	await page.getByLabel("Nhiệm vụ").selectOption("1");
+	await page.locator(".chatOptions > summary").click();
 	await q.press("Enter");
 	await expect(page.locator(".jobState")).toContainText("Hoàn thành bản nháp");
 	await expect(page.getByText("Phiếu tra cứu", { exact: true })).toBeVisible();
+	await page.locator(".chatSources > summary").first().click();
 	await expect(page.locator(".reference summary").first()).toContainText(
 		"10:0.1",
 	);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
 		375,
 	);
+});
+
+test("chat composer remains visible with compact controls", async ({ page }) => {
+	for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 650 }, { width: 320, height: 568 }]) {
+		await page.setViewportSize(size);
+		await page.goto("/chat/");
+		const input = page.getByLabel("Tin nhắn");
+		await expect(input).toBeInViewport();
+		await expect(page.locator(".ideas button")).toHaveCount(3);
+		await expect(page.locator(".chatOptions")).not.toHaveAttribute("open", "");
+		await page.locator(".chatOptions > summary").click();
+		await expect(input).toBeInViewport();
+		await page.locator(".chatOptions > summary").click();
+		await input.fill("MIA học từ đâu?");
+		await input.press("Enter");
+		const sources = page.locator(".chatSources").first();
+		await expect(sources).toBeVisible();
+		await expect(sources).not.toHaveAttribute("open", "");
+		await expect(input).toBeInViewport();
+	}
+});
+
+test("guest greeting is answered without pretending to be generative AI", async ({ page }) => {
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("chào");
+	await page.getByLabel("Tin nhắn").press("Enter");
+	await expect(page.locator(".reply")).toContainText("Chào bạn!");
+	await expect(page.locator(".reply")).toContainText("chế độ hướng dẫn");
 });
