@@ -270,6 +270,7 @@ export function App({ path }: { path: string }) {
 						<section className="block" id="explore">
 							<Ornament />
 							<h2>{explore}</h2>
+							<p><a className="more" href="/foundation/">{t("MIA FOUNDATION – Nền tảng tri thức và sứ mệnh", "MIA FOUNDATION – Knowledge and mission")}</a></p>
 							{cards(cardData)}
 						</section>
 						<section className="wash" id="capabilities">
@@ -316,6 +317,10 @@ export function App({ path }: { path: string }) {
 									? labels[key]
 									: "404"}
 						</h1>
+						{key === "constitution" && <p><a href={en ? "/foundation/fun-ai-agent-constitution-en.html" : "/foundation/fun-ai-agent-constitution-vi.html"}>{t("Đọc toàn văn Hiến pháp V1.0", "Read the full Constitution V1.0")}</a></p>}
+						{key === "mission" && <p><a href="/foundation/lovehub-vision-mission.html">{t("Đọc toàn văn LoveHub AI Agent", "Read the Vietnamese source")}</a></p>}
+						{key === "manifesto" && <p><a href="/foundation/fun-kingdom-manifesto.html">{t("Đọc toàn văn Tuyên ngôn", "Read the Vietnamese Manifesto")}</a></p>}
+						{key === "wisdom" && <p><a href="/foundation/urantia-philosophy.html">{t("Nền tảng triết lý Sách Urantia", "Urantia philosophical foundation (Vietnamese)")}</a> · <a href="https://urantia.fun.rich">URANTIA.FUN.RICH</a></p>}
 						{key === "login" || key === "settings" ? (
 							<Account en={en} />
 						) : page ? (
@@ -355,6 +360,7 @@ export function App({ path }: { path: string }) {
 					alt="MIA"
 				/>
 				<strong>MIA.FUN.RICH</strong>
+				<p><a href="/foundation/">{t("Thư viện tài liệu nền tảng MIA", "MIA Foundation Library")}</a></p>
 				<p>LOVEHUB – AI FOR LOVE, WISDOM &amp; HUMANITY.</p>
 				<Ornament />
 				<div className="flex justify-center flex-wrap gap-x-6 gap-y-3">

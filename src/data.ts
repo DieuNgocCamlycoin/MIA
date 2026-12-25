@@ -67,8 +67,8 @@ export function content(en: boolean) {
 		"The angel is a symbol for MIA. MIA is AI software with no supernatural powers. AI responses can be wrong. Verify important information independently.",
 	);
 	const pending = t(
-		"Phần tóm tắt theo Master Build Prompt V1.0. Bản gốc đang chờ bổ sung và phê duyệt.",
-		"Summary based on Master Build Prompt V1.0. The original document is pending submission and approval.",
+		"Tóm tắt định hướng. Đọc tài liệu gốc trong thư viện MIA Foundation.",
+		"Overview. Read the source document in the MIA Foundation library.",
 	);
 	const pages: Record<string, [string, string[], string]> = {
 		about: [about, [], disclosure],
