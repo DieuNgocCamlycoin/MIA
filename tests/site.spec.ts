@@ -324,3 +324,11 @@ test("chat composer remains visible with compact controls", async ({ page }) => 
 		await expect(input).toBeInViewport();
 	}
 });
+
+test("guest greeting is answered without pretending to be generative AI", async ({ page }) => {
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("chào");
+	await page.getByLabel("Tin nhắn").press("Enter");
+	await expect(page.locator(".reply")).toContainText("Chào bạn!");
+	await expect(page.locator(".reply")).toContainText("chế độ hướng dẫn");
+});
