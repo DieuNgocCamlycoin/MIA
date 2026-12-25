@@ -1,4 +1,6 @@
 import { sensitive } from "./privacy";
+import { connect } from "./Account";
+import { validateKey } from "./backend";
 import { Sources } from "./Foundation";
 import { cloud, published, memories, watchUser } from "./Cloud";
 import { messages } from "../governance/context";
@@ -84,6 +86,14 @@ export function Chat({ en }: { en: boolean }) {
 	const [notice, say] = useState("");
 	const [progress, loading] = useState<number | null>(null);
 	const [engine, enable] = useState<MLCEngine>();
+	const [serverReady, setServerReady] = useState(false);
+	const [server, setServer] = useState(false);
+	const requestAbort = useRef<AbortController | null>(null);
+	useEffect(() => {
+		let live = true;
+		fetch("/api/mia-chat", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(x => { if (live) setServerReady(x?.available === true); }).catch(() => {});
+		return () => { live = false; requestAbort.current?.abort(); };
+	}, []);
 	const [task, job] = useState(0);
 	const [memo, note] = useState("");
 	const [scope, scopeTo] = useState("");
@@ -309,6 +319,7 @@ export function Chat({ en }: { en: boolean }) {
 			/\burantia\b|\bpaper \d+/.test(query);
 		if (
 			!engine &&
+			!server &&
 			!useCloud &&
 			!task &&
 			preset &&
@@ -330,6 +341,22 @@ export function Chat({ en }: { en: boolean }) {
 			if (useCloud && !urantia)
 				refs = [...(await published(q)), ...refs].slice(0, 3);
 			if (stop.current) return;
+			if (server && !exact) {
+				if (turns.some(x => x.personal) || memo || useMemory) throw new Error("private_context");
+				const key = validateKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+				if (!key) throw new Error("login_required");
+				const client = await connect(key);
+				const { data } = await client.auth.getSession();
+				if (!data.session) throw new Error("login_required");
+				const controller = new AbortController();
+				requestAbort.current = controller;
+				const response = await fetch("/api/mia-chat", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]), body: JSON.stringify({ en, question: q, history: previous.filter(x => !x.personal).slice(-3).map(x => ({q:x.q.slice(0,500),a:x.a.slice(0,1000)})), references: refs.slice(0,2).map(x => ({title:x.title.slice(0,120),excerpt:x.excerpt.slice(0,1200)})) }) });
+				const payload = await response.json();
+				if (stop.current) return;
+				if (!response.ok || typeof payload.answer !== "string") throw new Error(payload.error || "unavailable");
+				show({ q, a: payload.answer, refs: refs.slice(0,2), result:"done", ...(task ? {deliverable:task} : {}) });
+				return;
+			}
 			if (!engine || (exact && (!task || refs.length !== 1))) {
 				if (exact && refs.length > 1)
 					a = t(
@@ -420,8 +447,11 @@ export function Chat({ en }: { en: boolean }) {
 						),
 				);
 			}
-		} catch {
-			if (!stop.current && task)
+		} catch (error) {
+			if (!stop.current && server) {
+				const reason = error instanceof Error ? error.message : "";
+				show({q, result:"failed", a: reason === "daily_limit" ? t("Đã hết hạn mức AI hôm nay.", "Daily AI quota exhausted.") : reason === "login_required" || reason === "pilot_access_only" ? t("AI máy chủ yêu cầu tài khoản thử nghiệm được cấp quyền. Vui lòng đăng nhập.", "Server AI requires an authorized pilot account. Please sign in.") : t("AI máy chủ chưa phản hồi. Hãy thử lại hoặc chuyển sang tra cứu.", "Server AI unavailable. Retry or switch to guide mode.")});
+			} else if (!stop.current && task)
 				show({
 					q,
 					a: t(
@@ -463,6 +493,7 @@ export function Chat({ en }: { en: boolean }) {
 						x.started === started ? { ...x, result: "stopped" as const } : x,
 					),
 				}));
+			requestAbort.current = null;
 			if (stop.current) say(t("Đã dừng.", "Stopped."));
 			working(false);
 		}
@@ -789,6 +820,7 @@ export function Chat({ en }: { en: boolean }) {
 					</div>
 				</details>
 				<div className="modelBar">
+					{serverReady && <button type="button" disabled={busy || !!engine || !!memo || useMemory || turns.some(x => x.personal)} onClick={() => { if (server) setServer(false); else if (confirm(t("Gửi câu hỏi, tối đa 3 lượt gần nhất và đoạn nguồn tới AI máy chủ Cloudflare? Không gửi thông tin bí mật.", "Send your question, up to 3 recent turns and source excerpts to Cloudflare AI? Do not send secrets."))) setServer(true); }}><Sparkles />{server ? t("AI máy chủ: Bật", "Server AI: On") : t("Bật AI máy chủ", "Enable server AI")}</button>}
 					{engine ? (
 						<select
 							aria-label={t("Chế độ AI", "AI mode")}
@@ -809,7 +841,7 @@ export function Chat({ en }: { en: boolean }) {
 					)}
 					<button
 						type="button"
-						disabled={busy || progress !== null}
+						disabled={busy || server || progress !== null}
 						onClick={() => {
 							if (engine) {
 								enable(undefined);
@@ -839,7 +871,7 @@ export function Chat({ en }: { en: boolean }) {
 						maxLength={1200}
 						aria-label={t("Tin nhắn", "Message")}
 						placeholder={
-							engine
+							engine || server
 								? t("Nhắn cho MIA…", "Message MIA…")
 								: t(
 										"Nhập câu hỏi hoặc từ khóa…",
@@ -866,6 +898,7 @@ export function Chat({ en }: { en: boolean }) {
 							onClick={() => {
 								stop.current = true;
 								engine?.interruptGenerate();
+								requestAbort.current?.abort();
 							}}
 						>
 							<Square />
