@@ -13,4 +13,4 @@ Chỉ đưa lên GitHub bản được phép công bố. Bất kỳ ai cũng có
 
 Node 24 chạy npm run knowledge trước khi build và dev. Đọc trực tiếp các tệp .md và .txt ở hai thư mục nguồn, bỏ trùng theo SHA-256, tạo danh mục, đoạn văn, trang đọc và 16 nhóm chỉ mục từ khóa. Trình duyệt tìm theo từ có dấu hoặc không dấu và ưu tiên ngôn ngữ giao diện. Không gọi dịch vụ embedding, huấn luyện, AI máy chủ hoặc cơ sở dữ liệu. GitHub và Cloudflare vẫn áp dụng hạn mức dịch vụ. Đoạn hiển thị được bỏ một số ký hiệu Markdown. Số § là vị trí cục bộ, không phải số của sách. Liên kết gắn với phiên bản có thể hết hiệu lực khi nguồn thay đổi.
 
-Chạy node knowledge/check.mjs để thử quy trình thêm và thay tệp trong thư mục tạm. Chạy npm run build rồi npm run e2e để thử giao diện. Phiên bản này chưa nhập nguyên văn The Urantia Book. Muốn nhập cần xác minh quyền sử dụng từng bản và giữ tham chiếu Paper, Section, Paragraph từ nguồn.
+Chạy node knowledge/check.mjs để thử quy trình thêm và thay tệp trong thư mục tạm. Chạy npm run build rồi npm run e2e để thử giao diện. Xem [phạm vi bản đọc Urantia và cách nhập qua quản trị](../docs/phase-review.md).

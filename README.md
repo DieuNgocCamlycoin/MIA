@@ -1,4 +1,6 @@
-# MIA • Phase 1
+# MIA
+
+Xem [hướng dẫn nghiệm thu và kích hoạt](docs/phase-review.md) cho Foundation, Urantia, quản trị, ghi nhớ và AI trên thiết bị.
 Dùng Node 24, npm ci, npm run dev. Bản tĩnh tạo bằng npm run build, xem bằng npm run preview -- --host 0.0.0.0 --port 3000 --strictPort. Chỉ phục vụ dist. Trang mặc định tiếng Việt, tiếng Anh ở /en/.
  
 Kiểm tra bằng npm run typecheck, npm run lint, npm test và sau build chạy npm run e2e. Cấu hình CHROMIUM trỏ tới trình duyệt nếu khác /usr/bin/chromium.
@@ -30,4 +32,4 @@ Mở /chat/ hoặc /en/chat/. Chế độ tra cứu dùng các chủ đề có s
 
 Mỗi yêu cầu có tối đa 1.200 ký tự, hai lượt ngữ cảnh được rút gọn và tối đa 512 token đầu ra. Lưu trên máy tạo hoặc cập nhật bản chụp hội thoại trong localStorage, không tự lưu tin mới. Bản lưu dùng chung trong cùng hồ sơ trình duyệt và tên miền. Dùng Đã lưu để mở, đổi tên hoặc xóa. Không lưu dữ liệu nhạy cảm.
 
-Kiểm tra bản xem trước trên nhánh feat/mia-guest-chat trước khi đưa lên main. Thử tra cứu, dùng thiết bị WebGPU kiểm tra tải mô hình, gửi câu hỏi, dừng và thử lại. Khi cần quay lui, hoàn tác commit tính năng và triển khai lại qua GitHub. Không cần thay đổi cơ sở dữ liệu hay DNS.
+Kiểm tra bản xem trước trên nhánh feat/mia-intelligence trước khi đưa lên main. Thử tra cứu, dùng thiết bị WebGPU kiểm tra tải mô hình, gửi câu hỏi, dừng và thử lại. Khi cần quay lui, hoàn tác commit tính năng và triển khai lại qua GitHub. Không cần thay đổi cơ sở dữ liệu hay DNS.

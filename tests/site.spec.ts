@@ -39,7 +39,7 @@ for (const width of [1440, 1280, 1101, 1024, 820, 390, 320])
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
 		if (width <= 1100) await page.getByLabel("Menu").click();
 		await page.getByText("Principles", { exact: true }).first().click();
-		await expect(page.locator("li")).toHaveCount(8);
+		await expect(page.locator(".principleList li")).toHaveCount(8);
 		await page.getByText("Explore MIA", { exact: true }).click();
 		await page.locator(".actions .primary").click();
 		await expect(page.locator(".welcome h1")).toHaveText("Hello, I’m MIA!");
@@ -260,4 +260,15 @@ test("guest search finds real source paragraphs without an AI model", async ({
 	await page.goto("/en/chat/");
 	await page.getByRole("button", { name: "FUN AI Constitution" }).click();
 	await expect(first.locator("summary")).toContainText("EN");
+});
+
+test("Foundation and bilingual references", async ({ page }) => {
+	for (const prefix of ["/", "/en/"]) {
+		await page.goto(prefix + "wisdom/");
+		await page.getByLabel("Urantia", { exact: true }).fill("1:0.1");
+		await page.getByLabel("Urantia", { exact: true }).press("Enter");
+		await expect(page.locator(".reference").first()).toContainText("1:0.1");
+		await page.goto(prefix + "master-plan/");
+		await expect(page.locator(".reading aside a").first()).toBeVisible();
+	}
 });

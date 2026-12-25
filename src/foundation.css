@@ -1,0 +1,154 @@
+.wisdom a,
+.desk a {
+	text-decoration: underline;
+	color: #805009;
+}
+.fpanel,
+.wisdom,
+.desk {
+	background: radial-gradient(ellipse at top, #fffefb, #fff2cc);
+	border-block: 1px solid #e9cd92;
+	padding: clamp(24px, 4vw, 64px) 5%;
+	text-align: center;
+}
+.fpanel h2,
+.wisdom h2 {
+	font: 700 clamp(24px, 3vw, 42px) var(--serif);
+	color: #90560a;
+	letter-spacing: 0.06em;
+}
+.fpanel > div,
+.docTools,
+.wisdom form,
+.desk .row {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin: 20px auto;
+}
+.docTools a,
+.fpanel > div > a {
+	background: linear-gradient(125deg, #fff, #fff8df);
+	border: 1px solid #e0bd75;
+	border-radius: 18px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 18px;
+	color: #6b400e;
+	font-weight: 600;
+}
+.fpanel svg {
+	color: #b27a16;
+}
+.reading {
+	display: grid;
+	grid-template-columns: minmax(170px, 26%) 1fr;
+	gap: 4%;
+	text-align: left;
+	margin: 36px auto;
+	max-width: 1050px;
+	overflow-wrap: anywhere;
+}
+.reading aside {
+	position: sticky;
+	top: 20px;
+	max-height: 78vh;
+	overflow: auto;
+	align-self: start;
+	border-left: 2px solid #e4c27e;
+	padding: 0 16px;
+	font-size: 14px;
+}
+.reading aside a {
+	display: block;
+	margin: 12px 0;
+	color: #855408;
+}
+.block .reading p,
+.block .wisdom p {
+	font:
+		400 17px / 1.8 "Inter Variable",
+		sans-serif;
+	margin: 10px auto;
+}
+.reading h3:target {
+	background: #ffefbe;
+}
+.block .reading .principleList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0;
+}
+.wisdom,
+.desk {
+	border-radius: 24px;
+	text-align: left;
+	margin: 20px auto;
+	max-width: 960px;
+	padding: clamp(16px, 3vw, 36px);
+}
+.wisdom :is(input, select),
+.desk :is(input, textarea, select) {
+	background: white;
+	border: 1px solid #d7b877;
+	border-radius: 12px;
+	padding: 10px;
+	max-width: 100%;
+	margin: 4px 4px 4px 0;
+	min-width: 0;
+}
+.wisdom input {
+	flex: 1;
+}
+@media (max-width: 740px) {
+	.reading {
+		display: block;
+	}
+	.reading aside {
+		position: static;
+		max-height: 180px;
+		margin-bottom: 20px;
+	}
+	.fpanel > div > a {
+		flex: 1 1 130px;
+		padding: 10px;
+		flex-direction: column;
+		font-size: 14px;
+	}
+	.wisdom input {
+		flex-basis: 100%;
+	}
+}
+.desk form,
+.desk label {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.desk button:disabled {
+	opacity: 0.5;
+}
+.desk {
+	overflow-wrap: anywhere;
+}
+.jobBar {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	color: #76460e;
+	font-size: 13px;
+}
+.jobBar select {
+	background: #fff8e7;
+	border: 1px solid #ead199;
+}
+.fpanel a:hover,
+.docTools a:hover {
+	box-shadow: 0 5px 14px #b6833230;
+}

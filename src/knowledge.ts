@@ -1,10 +1,12 @@
 export type Citation = {
+	origin?: string;
 	title: string;
 	url: string;
 	excerpt: string;
 	lang: string;
 };
 export type Entry = {
+	source?: string;
 	title: string;
 	id: string;
 	lang: string;
@@ -51,15 +53,29 @@ async function read<T>(file: string): Promise<T> {
 export async function lookup(
 	question: string,
 	en: boolean,
+	book = false,
 ): Promise<Citation[]> {
+	const match = question.match(/\b(\d{1,3}:\d+\.\d+)\b/);
+	if (match) {
+		const refs = await exact(match[1], en);
+		return refs.length || en ? refs : exact(match[1], true);
+	}
 	const query = normalize(question);
 	const foundation =
 		/mia (can |nen )?(hoc|lay kien thuc).*dau|^(nen tang tri thuc|nguon (kien|tri) thuc)( cua mia)?( la gi)?$|where does mia learn|mia s knowledge|knowledge foundation/.test(
 			query,
 		);
-	const words = terms(foundation ? "nen tang tri thuc" : question).slice(0, 16);
+	const words = terms(
+		book
+			? query.replace(/\burantia\b/g, "")
+			: foundation
+				? "nen tang tri thuc"
+				: question,
+	).slice(0, 16);
 	if (!words.length) return [];
-	const { documents, parts } = await read<Catalog>("catalog");
+	const { documents, parts } = await read<Catalog>(
+		book ? `urantia-${en ? "en" : "vi"}` : "catalog",
+	);
 	const keys = [...new Set(words.map(bucket))].filter((k) => parts[k]);
 	const files = new Map(
 		await Promise.all(
@@ -74,7 +90,11 @@ export async function lookup(
 	for (const w of words) {
 		const group = files.get(bucket(w));
 		const hits = group && Object.hasOwn(group, w) ? group[w] : [];
-		const importance = hits.length ? 1 / Math.sqrt(1 + hits.length) : 0.28;
+		const importance = hits.length
+			? 1 / Math.sqrt(1 + hits.length)
+			: book
+				? 0.05
+				: 0.28;
 		weight += importance;
 		for (const id of hits) scores.set(id, (scores.get(id) ?? 0) + importance);
 	}
@@ -110,7 +130,13 @@ export async function lookup(
 			if (!excerpt) throw Error("Passage unavailable");
 			const exact = normalize(excerpt).includes(words.join(" "));
 			return {
-				title: doc.title,
+				origin: doc.source,
+				title:
+					doc.title +
+					(doc.source
+						? " · " +
+							(excerpt.match(/^\s*(\d+:\d+\.\d+)/)?.[1] ?? `§ ${line + 1}`)
+						: ""),
 				url: `/knowledge/${doc.hash}/#p${line + 1}`,
 				lang: doc.lang,
 				excerpt,
@@ -119,4 +145,28 @@ export async function lookup(
 		})
 		.sort((a, b) => b.score - a.score)
 		.slice(0, 3);
+}
+
+export async function exact(ref: string, en: boolean): Promise<Citation[]> {
+	const scope = en ? "urantia-en" : "urantia-vi";
+	const [catalog, refs] = await Promise.all([
+		read<Catalog>(scope),
+		read<Record<string, [number, number][]>>(`${scope}-refs`),
+	]);
+	if (!/^\d+:\d+\.\d+$/.test(ref) || !refs[ref]) return [];
+	return Promise.all(
+		refs[ref].map(async ([i, line]) => {
+			const doc = catalog.documents[i],
+				excerpt = (await read<string[]>(doc.hash))[line];
+			if (excerpt.trimStart().match(/^\d+:\d+\.\d+/)?.[0] !== ref)
+				throw Error("Reference mismatch");
+			return {
+				title: `${doc.title} · ${ref}`,
+				origin: doc.source,
+				url: `/knowledge/${doc.hash}/#p${line + 1}`,
+				lang: doc.lang,
+				excerpt,
+			};
+		}),
+	);
 }

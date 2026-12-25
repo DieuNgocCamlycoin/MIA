@@ -6,6 +6,7 @@ export function content(en: boolean) {
 		mission: t("Tầm nhìn & Sứ mệnh", "Vision & Mission"),
 		constitution: t("Nguyên tắc", "Principles"),
 		manifesto: t("Tuyên ngôn", "Manifesto"),
+		"master-plan": t("Kế hoạch tổng thể MIA", "MIA Master Plan"),
 		chat: t("Trò chuyện với MIA", "Chat with MIA"),
 		wisdom: t("Trung tâm Trí tuệ Urantia", "Urantia Wisdom Center"),
 		studio: t("Xưởng sáng tạo", "Creative Studio"),
@@ -14,6 +15,8 @@ export function content(en: boolean) {
 		library: t("Sáng tác của tôi", "My Creations"),
 		settings: t("Cài đặt và quyền riêng tư", "Settings & Privacy"),
 		login: t("Đăng nhập", "Sign in"),
+		memory: t("Bộ nhớ cá nhân", "Personal memory"),
+		lesson: t("Bài học", "Lesson"),
 		admin: t("Trung tâm quản trị", "Admin Control Center"),
 		privacy: t("Quyền riêng tư", "Privacy Policy"),
 		terms: t("Điều khoản", "Terms"),
@@ -99,8 +102,8 @@ export function content(en: boolean) {
 		],
 		privacy: [
 			t(
-				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và chỉ lưu hội thoại khi bạn chọn lưu trong trình duyệt. Người dùng chung trình duyệt có thể đọc các bản đã lưu. Khi bật AI, trình duyệt tải mô hình từ Hugging Face và MLC. Tin nhắn được xử lý trên máy. Khi bạn đăng nhập, Supabase Auth quản lý email. MIA lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ riêng tư khi bạn chọn lưu. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
-				"This site requires no account, sets no analytics cookies and stores chats only when you explicitly save them in this browser. Others sharing the browser can read saved chats. Enabling AI downloads files from Hugging Face and MLC. Messages are processed locally. When you sign in, Supabase Auth manages your email. MIA stores your display name and preferred language in your private profile when you choose to save them. Your browser stores your session until you sign out or it expires.",
+				"Trang giới thiệu không yêu cầu tài khoản, không đặt cookie phân tích và chỉ lưu hội thoại khi bạn chọn lưu trong trình duyệt. Người dùng chung trình duyệt có thể đọc các bản đã lưu. Khi bật AI, trình duyệt tải mô hình từ Hugging Face và MLC. AI xử lý trên máy. Nếu bật tìm kiếm trực tuyến, tối đa 160 ký tự đầu của câu hỏi được gửi đến Supabase. Ghi nhớ cá nhân chỉ lưu vào Supabase khi bạn chọn lưu và có thể sửa, xóa. Khi bạn đăng nhập, Supabase Auth quản lý email. MIA lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ riêng tư khi bạn chọn lưu. Trình duyệt lưu phiên đăng nhập cho đến khi bạn đăng xuất hoặc phiên hết hạn.",
+				"This site requires no account, sets no analytics cookies and stores chats only when you explicitly save them in this browser. Others sharing the browser can read saved chats. Enabling AI downloads files from Hugging Face and MLC. AI runs locally. Optional online search sends up to the first 160 characters to Supabase. Personal notes are stored in Supabase only on request and can be edited or deleted. When you sign in, Supabase Auth manages your email. MIA stores your display name and preferred language in your private profile when you choose to save them. Your browser stores your session until you sign out or it expires.",
 			),
 			[],
 			t("Chính sách đầy đủ đang chờ bổ sung.", "The full policy is pending."),

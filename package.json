@@ -28,12 +28,15 @@
     "@mlc-ai/web-llm": "^0.2.89",
     "@supabase/supabase-js": "2.121.0",
     "lucide-react": "1.96.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.4",
