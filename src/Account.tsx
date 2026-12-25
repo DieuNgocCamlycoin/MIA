@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { projectUrl, validateKey } from "./backend";
 const key = validateKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 let pending: Promise<SupabaseClient> | undefined;
-function connect(publicKey: string) {
+export function connect(publicKey: string) {
 	pending ??= import("@supabase/supabase-js").then(({ createClient }) =>
 		createClient(projectUrl, publicKey, {
 			auth: { flowType: "pkce", detectSessionInUrl: false },
@@ -350,6 +350,12 @@ export function Account({ en }: { en: boolean }) {
 		<div className="account">
 			<h2>{title}</h2>
 			{user && <div className="identity">{user.email}</div>}
+			{user && !reset && (
+				<div className="row">
+					<a href={en ? "/en/memory/" : "/memory/"}>{t("Bộ nhớ", "Memory")}</a>{" "}
+					· <a href={en ? "/en/admin/" : "/admin/"}>{t("Quản trị", "Admin")}</a>
+				</div>
+			)}
 			<form method="post" key={(user?.id ?? "guest") + mode} onSubmit={submit}>
 				{user && !reset ? (
 					<>

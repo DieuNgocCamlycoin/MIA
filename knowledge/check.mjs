@@ -1,3 +1,4 @@
+process.env.MIA_TEST_FIXTURE = "1";
 import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";

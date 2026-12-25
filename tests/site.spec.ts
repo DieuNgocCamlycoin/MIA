@@ -39,7 +39,7 @@ for (const width of [1440, 1280, 1101, 1024, 820, 390, 320])
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
 		if (width <= 1100) await page.getByLabel("Menu").click();
 		await page.getByText("Principles", { exact: true }).first().click();
-		await expect(page.locator("li")).toHaveCount(8);
+		await expect(page.locator(".principleList li")).toHaveCount(8);
 		await page.getByText("Explore MIA", { exact: true }).click();
 		await page.locator(".actions .primary").click();
 		await expect(page.locator(".welcome h1")).toHaveText("Hello, I’m MIA!");
@@ -208,7 +208,7 @@ test("guest guide, local snapshots and deletion", async ({ page }) => {
 	const button = (name: string) =>
 		page.getByRole("button", { name, exact: true });
 	await page.screenshot({ path: "test-results/chat.png" });
-	await button("8 nguyên tắc").click();
+	await button("8 giá trị LOVEHUB").click();
 	await expect(page.locator(".reply li")).toHaveCount(8);
 	await expect(page.locator(".reply a")).toHaveAttribute(
 		"href",
@@ -260,4 +260,40 @@ test("guest search finds real source paragraphs without an AI model", async ({
 	await page.goto("/en/chat/");
 	await page.getByRole("button", { name: "FUN AI Constitution" }).click();
 	await expect(first.locator("summary")).toContainText("EN");
+});
+
+test("Foundation and bilingual references", async ({ page }) => {
+	for (const prefix of ["/", "/en/"]) {
+		await page.goto(prefix + "wisdom/");
+		await page.getByLabel("Urantia", { exact: true }).fill("1:0.1");
+		await page.getByLabel("Urantia", { exact: true }).press("Enter");
+		await expect(page.locator(".reference").first()).toContainText("1:0.1");
+		await page.goto(prefix + "master-plan/");
+		await expect(page.locator(".reading aside a").first()).toBeVisible();
+	}
+});
+
+test("Four foundations and research handoff without WebGPU", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.goto("/");
+	await expect(page.locator("#foundation > div > a")).toHaveCount(4);
+	await page.locator("#foundation a[href='/wisdom/']").click();
+	await page.getByLabel("Urantia", { exact: true }).fill("10:0.1");
+	await page.getByLabel("Urantia", { exact: true }).press("Enter");
+	await expect(page.locator(".reference summary").first()).toContainText("EN");
+	await page.getByText("Nghiên cứu cùng MIA").click();
+	const q = page.getByLabel("Tin nhắn");
+	await expect(q).toHaveValue("10:0.1");
+	await page.getByLabel("Nhiệm vụ").selectOption("1");
+	await q.press("Enter");
+	await expect(page.locator(".jobState")).toContainText("Hoàn thành bản nháp");
+	await expect(page.getByText("Phiếu tra cứu", { exact: true })).toBeVisible();
+	await expect(page.locator(".reference summary").first()).toContainText(
+		"10:0.1",
+	);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+		375,
+	);
 });

@@ -1,0 +1,22 @@
+{
+	"constitution": {
+		"version": "1.0",
+		"vi": "public/foundation/fun-ai-agent-constitution-vi.md",
+		"en": "public/foundation/fun-ai-agent-constitution-en.md",
+		"sha256": {
+			"vi": "886ff74c6f9fcbc7e8824e5ecc238e010cd88350bdb6b465d5df1189163a1f06",
+			"en": "8d4ada5693c17b87261f222a2f19df46c676592e4a6cf041789c284d1ff36d13"
+		}
+	},
+	"angelMaster": {
+		"version": "1.0",
+		"state": "approved",
+		"file": "MIA_MASTER_SYSTEM_INSTRUCTIONS_V1.0.md",
+		"sha256": "568f3a8ab06948b81b2a3faa8d90725c000d49b998fd36dd3e3d159210f3a8a9",
+		"approvedBy": "Co-Creator"
+	},
+	"localPolicy": {
+		"version": "1.0",
+		"file": "local.ts"
+	}
+}
