@@ -1,13 +1,6 @@
 import { useState, useEffect } from "react";
 import Markdown from "react-markdown";
-import {
-	BookOpen,
-	Heart,
-	Scale,
-	Sun,
-	Map as MapIcon,
-	Download,
-} from "lucide-react";
+import { BookOpen, Heart, Scale, Sun, Download } from "lucide-react";
 import { content } from "./data";
 import { lookup, type Citation, type Catalog } from "./knowledge";
 import "./foundation.css";
@@ -34,32 +27,34 @@ const docs = [
 		"Trí tuệ Urantia",
 		"Urantia Wisdom",
 	],
-	[
-		"master-plan",
-		"mia-master-plan-v2.txt",
-		MapIcon,
-		"Kế hoạch tổng thể",
-		"Master Plan",
-	],
 ] as const;
-export const isDoc = (key: string) => docs.some((d) => d[0] === key);
+export const isDoc = (key: string) =>
+	key === "master-plan" || docs.some((d) => d[0] === key);
 export function Foundations({ en }: { en: boolean }) {
 	return (
 		<section className="fpanel" id="foundation">
 			<h2>MIA FOUNDATION</h2>
-			<p>
-				{en
-					? "Explore MIA’s guiding texts"
-					: "Khám phá những tài liệu định hình MIA"}
-			</p>
+			<p>{en ? "Four founding texts" : "Bốn nền tảng của MIA"}</p>
 			<div>
-				{docs.map(([id, , Icon, vi, eng]) => (
+				{docs.map(([id, , Icon, vi, eng], i) => (
 					<a key={id} href={`${(en ? "/en/" : "/") + id}/`}>
-						<Icon />
+						<Icon size={30} strokeWidth={1.5} />
+						<small>
+							{
+								[
+									"FUN AI Agent",
+									"LoveHub AI Agent",
+									"FUN Kingdom",
+									"196 Papers",
+								][i]
+							}
+						</small>
 						{en ? eng : vi}
 					</a>
 				))}
 			</div>
+			<a href={en ? "/en/master-plan/" : "/master-plan/"}>MIA Master Plan →</a>
+			{" · "}
 			<a href="/knowledge/">{en ? "Knowledge library" : "Kho tri thức"} →</a>
 		</section>
 	);
@@ -100,6 +95,7 @@ function Wisdom({ en }: { en: boolean }) {
 	const [refs, show] = useState<Citation[]>([]);
 	const [note, say] = useState("");
 	const [busy, work] = useState(false);
+	const ref = refs[0]?.title.match(/\d+:\d+\.\d+/)?.[0];
 	const error = t(
 		"Chưa tải được dữ liệu. Hãy thử lại.",
 		"Could not load data. Retry.",
@@ -194,6 +190,11 @@ function Wisdom({ en }: { en: boolean }) {
 				</button>
 			</form>
 			<div role="status">{note}</div>
+			<a
+				href={`${en ? "/en" : ""}/chat/?book=${english ? "en" : "vi"}${ref ? `&ref=${ref}` : ""}`}
+			>
+				{t("Nghiên cứu cùng MIA", "Research with MIA")} →
+			</a>
 			<Sources refs={refs} />
 		</section>
 	);
@@ -203,7 +204,9 @@ export function Reader({ en, id }: { en: boolean; id: string }) {
 	const file =
 		en && id === "constitution"
 			? "fun-ai-agent-constitution-en.md"
-			: docs.find((x) => x[0] === id)?.[1];
+			: id === "master-plan"
+				? "mia-master-plan-v2.txt"
+				: docs.find((x) => x[0] === id)?.[1];
 	const path = `/foundation/${file}`;
 	const [body, set] = useState<string>();
 	useEffect(() => {

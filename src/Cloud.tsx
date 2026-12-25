@@ -1,3 +1,4 @@
+import { sensitive } from "./privacy";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { connect } from "./Account";
@@ -189,6 +190,12 @@ function Memory({ db, en }: { db: SupabaseClient; en: boolean }) {
 				)?.trim();
 		if (remove && !confirm(t("Xóa ghi nhớ?", "Delete note?"))) return;
 		if (!remove && (!note || note.length > 600)) return;
+		if (note && sensitive(note)) {
+			say(
+				t("Không lưu mật khẩu hoặc khóa bí mật.", "Do not save credentials."),
+			);
+			return;
+		}
 		const table = db.from("mia_memory");
 		const { error } = await (remove
 			? table.delete().eq("id", id)

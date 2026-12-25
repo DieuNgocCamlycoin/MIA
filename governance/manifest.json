@@ -10,11 +10,13 @@
 	},
 	"angelMaster": {
 		"version": "1.0",
-		"state": "awaiting-author",
-		"file": null
+		"state": "approved",
+		"file": "MIA_MASTER_SYSTEM_INSTRUCTIONS_V1.0.md",
+		"sha256": "568f3a8ab06948b81b2a3faa8d90725c000d49b998fd36dd3e3d159210f3a8a9",
+		"approvedBy": "Co-Creator"
 	},
 	"localPolicy": {
-		"version": "0.2",
+		"version": "1.0",
 		"file": "local.ts"
 	}
 }

@@ -16,9 +16,16 @@ const digest = (s) => createHash("sha256").update(s).digest("hex");
 const esc = (s) =>
 	s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 if (process.env.MIA_TEST_FIXTURE !== "1") {
-	const { constitution } = JSON.parse(
+	const { constitution, angelMaster } = JSON.parse(
 		await readFile("governance/manifest.json", "utf8"),
 	);
+	if (
+		angelMaster.state !== "approved" ||
+		angelMaster.file !== "MIA_MASTER_SYSTEM_INSTRUCTIONS_V1.0.md" ||
+		digest(await readFile("governance/" + angelMaster.file)) !==
+			angelMaster.sha256
+	)
+		throw Error("Unapproved master or checksum mismatch");
 	for (const lang of ["vi", "en"])
 		if (
 			digest(await readFile(constitution[lang])) !== constitution.sha256[lang]

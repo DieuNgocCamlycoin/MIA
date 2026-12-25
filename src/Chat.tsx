@@ -1,6 +1,8 @@
+import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
 import { cloud, published, memories, watchUser } from "./Cloud";
-import { identity, jobs } from "../governance/local";
+import { messages } from "../governance/context";
+import { jobs, contextWindow } from "../governance/local";
 import { useEffect, useRef, useState } from "react";
 import {
 	ArrowUp,
@@ -28,6 +30,9 @@ type Turn = {
 	personal?: boolean;
 	deliverable?: number;
 	refs?: Citation[];
+	jobId?: number;
+	started?: number;
+	result?: "done" | "failed" | "blocked" | "stopped" | "working";
 	q: string;
 	a: string;
 	source?: string;
@@ -45,7 +50,7 @@ function guide(text: string, en: boolean): Turn | undefined {
 	const list = (items: string[]) => items.map((x) => `- ${x}`).join("\n");
 	if (/nguyen tac|gia tri|principles|values/.test(q))
 		return answer(
-			`${t("Tám nguyên tắc của MIA", "MIA’s eight principles")}\n\n${list(values)}`,
+			`${t("Tám giá trị LOVEHUB", "Eight LOVEHUB values")}\n\n${list(values)}`,
 			"constitution",
 		);
 	if (/su menh|tam nhin|mission|vision/.test(q))
@@ -69,7 +74,7 @@ function guide(text: string, en: boolean): Turn | undefined {
 }
 
 export function Chat({ en }: { en: boolean }) {
-	const { t, labels, about, values } = content(en);
+	const { t, labels } = content(en);
 	const [thread, set] = useState<Thread>(blank);
 	const [saved, saveList] = useState<Thread[]>([]);
 	const [open, toggle] = useState(false);
@@ -78,6 +83,15 @@ export function Chat({ en }: { en: boolean }) {
 	const [progress, loading] = useState<number | null>(null);
 	const [engine, enable] = useState<MLCEngine>();
 	const [task, job] = useState(0);
+	const [memo, note] = useState("");
+	const [scope, scopeTo] = useState("");
+	useEffect(() => {
+		const search = new URLSearchParams(location.search);
+		const selected = search.get("book");
+		if (selected === "vi" || selected === "en") scopeTo(selected);
+		const ref = search.get("ref");
+		if (ref && /^\d{1,3}:\d+\.\d+$/.test(ref)) write(ref);
+	}, []);
 	const [useMemory, remember] = useState(false);
 	const [useCloud, searchCloud] = useState(false);
 	const [busy, working] = useState(false);
@@ -95,6 +109,7 @@ export function Chat({ en }: { en: boolean }) {
 			if (last) {
 				stop.current = true;
 				remember(false);
+				note("");
 				set((old) => (old.turns.some((x) => x.personal) ? blank() : old));
 			}
 			last = id;
@@ -113,7 +128,7 @@ export function Chat({ en }: { en: boolean }) {
 	const ideas = [
 		[Sparkles, t("MIA là ai?", "Who is MIA?")],
 		[Sun, t("Sứ mệnh của MIA", "MIA’s mission")],
-		[BookOpen, t("8 nguyên tắc", "8 principles")],
+		[BookOpen, t("8 giá trị LOVEHUB", "8 LOVEHUB values")],
 		[Heart, t("Thực hành biết ơn", "Practice gratitude")],
 		[BookOpen, t("MIA học từ đâu?", "Where does MIA learn?")],
 		[Sparkles, t("Hiến pháp FUN AI", "FUN AI Constitution")],
@@ -221,8 +236,8 @@ export function Chat({ en }: { en: boolean }) {
 		if (
 			!confirm(
 				t(
-					"Tải khoảng 1,2 GB từ Hugging Face và MLC để chạy AI trên máy? Cần WebGPU và khoảng 2 GB bộ nhớ GPU. Mô hình được lưu trong trình duyệt. Nội dung trò chuyện ở trên máy bạn.",
-					"Download about 1.2 GB from Hugging Face and MLC? Requires WebGPU and about 2 GB GPU memory. The browser caches the model. Chats stay on your device.",
+					"Tải khoảng 1,2 GB từ Hugging Face và MLC để chạy AI trên máy? Cần WebGPU và khoảng 3 GB bộ nhớ GPU. Mô hình được lưu trong trình duyệt. Nội dung trò chuyện ở trên máy bạn.",
+					"Download about 1.2 GB from Hugging Face and MLC? Requires WebGPU and about 3 GB GPU memory. The browser caches the model. Chats stay on your device.",
 				),
 			)
 		)
@@ -232,10 +247,14 @@ export function Chat({ en }: { en: boolean }) {
 		try {
 			const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
 			enable(
-				await CreateMLCEngine(model, {
-					initProgressCallback: (r) => loading(Math.round(r.progress * 100)),
-					logLevel: "ERROR",
-				}),
+				await CreateMLCEngine(
+					model,
+					{
+						initProgressCallback: (r) => loading(Math.round(r.progress * 100)),
+						logLevel: "ERROR",
+					},
+					{ context_window_size: contextWindow },
+				),
 			);
 		} catch {
 			say(
@@ -251,13 +270,29 @@ export function Chat({ en }: { en: boolean }) {
 	async function send(raw: string, retry = false) {
 		const q = raw.trim();
 		if (!q || busy) return;
+		if (sensitive(q)) {
+			say(
+				t(
+					"Hãy xóa mật khẩu hoặc khóa bí mật trước khi gửi.",
+					"Remove passwords or secret keys before sending.",
+				),
+			);
+			return;
+		}
 		const previous = retry ? turns.slice(0, -1) : turns;
+		const started = Date.now();
 		const show = (turn: Turn) =>
 			set({
 				...thread,
 				turns: [
 					...previous,
-					{ ...turn, personal: useMemory || turns.some((x) => x.personal) },
+					{
+						...turn,
+						jobId: task,
+						started,
+						result: turn.result ?? (turn.deliverable ? "done" : "working"),
+						personal: !!memo || useMemory || turns.some((x) => x.personal),
+					},
 				],
 			});
 		if (!retry) write("");
@@ -267,6 +302,7 @@ export function Chat({ en }: { en: boolean }) {
 		const query = normalize(q);
 		const urantia =
 			exact ||
+			!!scope ||
 			(!!engine && mode === 2) ||
 			/\burantia\b|\bpaper \d+/.test(query);
 		if (
@@ -275,7 +311,7 @@ export function Chat({ en }: { en: boolean }) {
 			!task &&
 			preset &&
 			!urantia &&
-			/^(8 nguyen tac|8 principles|mia la ai|who is mia|su menh cua mia|mia s mission|thuc hanh biet on|practice gratitude)$/.test(
+			/^(8 nguyen tac|8 gia tri lovehub|8 lovehub values|8 principles|mia la ai|who is mia|su menh cua mia|mia s mission|thuc hanh biet on|practice gratitude)$/.test(
 				query,
 			)
 		) {
@@ -288,11 +324,11 @@ export function Chat({ en }: { en: boolean }) {
 			tokens = 0;
 		show({ q, a });
 		try {
-			let refs = await lookup(q, en, urantia);
+			let refs = await lookup(q, scope ? scope === "en" : en, urantia);
 			if (useCloud && !urantia)
 				refs = [...(await published(q)), ...refs].slice(0, 3);
 			if (stop.current) return;
-			if (!engine || exact) {
+			if (!engine || (exact && (!task || refs.length !== 1))) {
 				if (exact && refs.length > 1)
 					a = t(
 						"Mã lặp trong nguồn. Hãy đối chiếu cả hai đoạn.",
@@ -303,7 +339,7 @@ export function Chat({ en }: { en: boolean }) {
 						"Các đoạn liên quan trong thư viện MIA",
 						"Related passages in the MIA library",
 					);
-				else if (preset && !urantia) {
+				else if (preset && !urantia && !task) {
 					show(preset);
 					return;
 				} else
@@ -311,6 +347,28 @@ export function Chat({ en }: { en: boolean }) {
 						"MIA chưa tìm thấy đoạn phù hợp. Thử cụm từ ngắn hơn hoặc tra cứu trong Trí tuệ Urantia.",
 						"No matching passage. Try a shorter phrase or open Urantia Wisdom.",
 					);
+				if (task === 1 && refs.length && !engine) {
+					a = [
+						t("**Phiếu tra cứu**", "**Research notes**"),
+						...refs.map(
+							(r, i) =>
+								"[" +
+								(i + 1) +
+								"] " +
+								r.title +
+								" · " +
+								r.lang.toUpperCase() +
+								"\n\n> " +
+								r.excerpt.replaceAll("\n", "\n> "),
+						),
+						t(
+							"Trích nguyên văn. Mở từng nguồn bên dưới để xem ngữ cảnh.",
+							"Direct extracts. Open each source below for context.",
+						),
+					].join("\n\n");
+					show({ q, a, refs, deliverable: 1 });
+					return;
+				}
 				if (task && !engine)
 					a +=
 						"\n\n" +
@@ -318,12 +376,13 @@ export function Chat({ en }: { en: boolean }) {
 							"Bật AI trên thiết bị rồi chọn Thử lại để tạo sản phẩm.",
 							"Enable on-device AI and retry to generate the deliverable.",
 						);
-				show({ q, a, refs });
+				show({ q, a, refs, result: "blocked" });
 				return;
 			}
 			if ((task === 1 || urantia) && !refs.length) {
 				show({
 					q,
+					result: "blocked",
 					a: t(
 						"Chưa có đủ nguồn để tổng hợp. Hãy thử từ khóa khác.",
 						"Insufficient evidence. Try other keywords.",
@@ -331,41 +390,15 @@ export function Chat({ en }: { en: boolean }) {
 				});
 				return;
 			}
-			const notes = useMemory ? await memories(owner) : "";
+			const notes = [memo, useMemory ? await memories(owner) : ""]
+				.filter(Boolean)
+				.join("\n");
 			if (stop.current) return;
-			const context = previous.slice(-2).flatMap((x) => [
-				{ role: "user" as const, content: x.q.slice(0, 280) },
-				{ role: "assistant" as const, content: x.a.slice(0, 420) },
-			]);
 			const stream = await engine.chat.completions.create({
 				stream: true,
 				stream_options: { include_usage: true },
 				max_tokens: 512,
-				messages: [
-					{
-						role: "system",
-						content:
-							identity(en, modes[mode], task) +
-							" " +
-							about +
-							" " +
-							values.join(", "),
-					},
-					...context,
-					{
-						role: "user",
-						content:
-							refs.length || notes
-								? JSON.stringify({
-										notes,
-										references: refs
-											.slice(0, 2)
-											.map((r) => r.excerpt.slice(0, 350)),
-										question: q,
-									})
-								: q,
-					},
-				],
+				messages: messages(en, modes[mode], task, q, refs, notes, previous),
 			});
 			for await (const part of stream) {
 				if (stop.current) break;
@@ -386,7 +419,16 @@ export function Chat({ en }: { en: boolean }) {
 				);
 			}
 		} catch {
-			if (!stop.current && (useMemory || useCloud))
+			if (!stop.current && task)
+				show({
+					q,
+					a: t(
+						"Không hoàn thành được nhiệm vụ. Kiểm tra kết nối và thử lại.",
+						"Task failed. Check the connection and retry.",
+					),
+					result: "failed",
+				});
+			else if (!stop.current && (useMemory || useCloud))
 				show({
 					q,
 					a: t(
@@ -412,6 +454,13 @@ export function Chat({ en }: { en: boolean }) {
 					),
 				);
 		} finally {
+			if (stop.current && task)
+				set((old) => ({
+					...old,
+					turns: old.turns.map((x) =>
+						x.started === started ? { ...x, result: "stopped" as const } : x,
+					),
+				}));
 			if (stop.current) say(t("Đã dừng.", "Stopped."));
 			working(false);
 		}
@@ -512,6 +561,24 @@ export function Chat({ en }: { en: boolean }) {
 						{turns.map((x, i) => (
 							<div key={String(i) + x.q.slice(0, 20)} className="exchange">
 								<div className="question">{x.q}</div>
+								{!!x.jobId && jobs[x.jobId] && x.result && x.started && (
+									<div className="jobState" role="status">
+										{jobs[x.jobId][en ? 1 : 0]} ·{" "}
+										{new Date(x.started).toLocaleTimeString(
+											en ? "en-US" : "vi-VN",
+										)}{" "}
+										·{" "}
+										{
+											{
+												working: t("Đang thực hiện", "Working"),
+												done: t("Hoàn thành bản nháp", "Draft complete"),
+												failed: t("Thất bại", "Failed"),
+												stopped: t("Đã dừng", "Stopped"),
+												blocked: t("Bị chặn", "Blocked"),
+											}[x.result]
+										}
+									</div>
+								)}
 								<div className="reply">
 									<img src="/brand/mia-hero.webp" alt="MIA" />
 									<div>
@@ -532,7 +599,10 @@ export function Chat({ en }: { en: boolean }) {
 											<div>
 												<strong>
 													{jobs[x.deliverable][en ? 1 : 0]} ·{" "}
-													{t("Bản nháp", "Draft")}
+													{t(
+														"Cần phê duyệt trước khi chia sẻ",
+														"Approval required before sharing",
+													)}
 												</strong>
 												{!x.personal &&
 													typeof navigator.share === "function" && (
@@ -622,13 +692,69 @@ export function Chat({ en }: { en: boolean }) {
 							</option>
 						))}
 					</select>
-					<a href={en ? "/en/wisdom/" : "/wisdom/"}>Urantia ↗</a>
+					<select
+						aria-label={t("Kho tra cứu", "Search collection")}
+						disabled={busy}
+						value={scope}
+						onChange={(e) => scopeTo(e.target.value)}
+					>
+						<option value="">{t("Tự động", "Automatic")}</option>
+						<option value="vi">Urantia · VI</option>
+						<option value="en">Urantia · EN</option>
+					</select>
+					<a href={en ? "/en/wisdom/" : "/wisdom/"}>
+						{t("Đọc sách", "Reader")} ↗
+					</a>
+					{engine && (
+						<button
+							type="button"
+							disabled={busy}
+							onClick={() => {
+								const text = prompt(
+									t(
+										"Ghi chú dùng cho AI trong phiên này, tối đa 600 ký tự. Xóa hết để quên. Không nhập thông tin bí mật.",
+										"AI note for this session, up to 600 characters. Clear to forget. Never enter secrets.",
+									),
+									memo,
+								);
+								if (text === null) return;
+								if (sensitive(text)) {
+									say(
+										t(
+											"Không ghi nhớ thông tin xác thực.",
+											"Do not store credentials.",
+										),
+									);
+									return;
+								}
+								if (text.length > 600) {
+									say(t("Tối đa 600 ký tự.", "600 characters maximum."));
+									return;
+								}
+								note(text.trim());
+								if (memo && memo !== text.trim())
+									set((old) =>
+										old.turns.some((x) => x.personal) ? blank() : old,
+									);
+								say(
+									t(
+										"Ghi chú chỉ ở trong bộ nhớ tạm và mất khi tải lại trang.",
+										"Session notes clear on reload.",
+									),
+								);
+							}}
+						>
+							{memo
+								? t("Sửa / quên ghi chú", "Edit / forget note")
+								: t("Ghi chú phiên", "Session note")}
+						</button>
+					)}
 					{cloud && (
 						<label>
 							<input
 								type="checkbox"
 								checked={useCloud}
-								disabled={busy}
+								disabled={busy || !!scope}
 								onChange={(e) => searchCloud(e.target.checked)}
 							/>{" "}
 							{t(
@@ -677,6 +803,8 @@ export function Chat({ en }: { en: boolean }) {
 						onClick={() => {
 							if (engine) {
 								enable(undefined);
+								note("");
+								remember(false);
 								void engine.unload();
 								say("");
 							} else void start();
@@ -744,8 +872,8 @@ export function Chat({ en }: { en: boolean }) {
 				</form>
 				<small>
 					{t(
-						"Chế độ khách · Chỉ lưu khi bạn chọn Lưu trên máy. AI có thể mắc lỗi.",
-						"Guest mode · Only saved on request. AI can make mistakes.",
+						"MIA V1.0 · AI có thể mắc lỗi. Kiểm tra nguồn trước khi sử dụng.",
+						"MIA V1.0 · AI can make mistakes. Check sources before use.",
 					)}
 				</small>
 			</div>
