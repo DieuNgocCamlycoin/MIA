@@ -12,7 +12,7 @@ export function connect(publicKey: string) {
 	);
 	return pending;
 }
-type Mode = "login" | "signup" | "forgot" | "confirm" | "reset";
+type Mode = "login" | "signup" | "forgot" | "confirm" | "reset" | "change";
 function Password({
 	label,
 	name,
@@ -197,7 +197,7 @@ export function Account({ en }: { en: boolean }) {
 				if (error) throw error;
 				return;
 			}
-			if ((mode === "signup" && !user) || (mode === "reset" && user)) {
+			if ((mode === "signup" && !user) || ((mode === "reset" || mode === "change") && user)) {
 				if (password.length < 10 || password.length > 256) {
 					setMessage(hint);
 					return;
@@ -210,8 +210,11 @@ export function Account({ en }: { en: boolean }) {
 					return;
 				}
 			}
-			if (user && mode === "reset") {
-				const { error } = await auth.updateUser({ password });
+			if (user && (mode === "reset" || mode === "change")) {
+				const current = String(fields.get("currentPassword") ?? "");
+				if (mode === "change" && !current) { setMessage(t("Hãy nhập mật khẩu hiện tại.", "Enter your current password.")); return; }
+				if (mode === "change" && current === password) { setMessage(t("Mật khẩu mới phải khác mật khẩu hiện tại.", "New password must differ from the current password.")); return; }
+				const { error } = await auth.updateUser({ password, ...(mode === "change" ? { current_password: current } : {}) });
 				if (error) throw error;
 				go(
 					"login",
@@ -290,6 +293,10 @@ export function Account({ en }: { en: boolean }) {
 						"Confirm your email before signing in.",
 					),
 				);
+			else if (code === "email_address_not_authorized" || code === "email_address_invalid" || code === "over_email_send_rate_limit") {
+				setCooldown(60);
+				setMessage(t("Chưa gửi được email. Kiểm tra địa chỉ, hạn mức gửi thư hoặc liên hệ quản trị MIA.", "Email could not be sent. Check your address, email limits or contact MIA support."));
+			}
 			else if (status === 429)
 				setMessage(
 					t(
@@ -297,6 +304,8 @@ export function Account({ en }: { en: boolean }) {
 						"Too many requests. Wait a little before retrying.",
 					),
 				);
+			else if (code === "reauthentication_needed" || code === "reauthentication_not_valid")
+				setMessage(t("Cần xác thực lại. Hãy đăng xuất, đăng nhập lại hoặc dùng Quên mật khẩu.", "Reauthentication required. Sign out and sign in again or use Forgot password."));
 			else if (code === "weak_password" || code === "same_password")
 				setMessage(
 					t(
@@ -306,6 +315,8 @@ export function Account({ en }: { en: boolean }) {
 				);
 			else if (code === "user_already_exists" || code === "email_exists")
 				go("confirm", checkEmail);
+			else if (mode === "change" && (code === "invalid_credentials" || code === "invalid_current_password"))
+				setMessage(t("Mật khẩu hiện tại chưa đúng.", "Current password is incorrect."));
 			else if (
 				code === "invalid_credentials" ||
 				(!user && mode === "login" && status === 400)
@@ -333,7 +344,7 @@ export function Account({ en }: { en: boolean }) {
 	const login = t("Đăng nhập", "Sign in");
 	const signup = t("Tạo tài khoản", "Create account");
 	const sending = mode === "forgot" || mode === "confirm";
-	const reset = user && mode === "reset";
+	const reset = user && (mode === "reset" || mode === "change");
 	const fresh = !!reset || mode === "signup";
 	const title = user
 		? reset
@@ -353,7 +364,7 @@ export function Account({ en }: { en: boolean }) {
 			{user && !reset && (
 				<div className="row">
 					<a href={en ? "/en/memory/" : "/memory/"}>{t("Bộ nhớ", "Memory")}</a>{" "}
-					· <a href={en ? "/en/admin/" : "/admin/"}>{t("Quản trị", "Admin")}</a>
+					· <a href={en ? "/en/admin/" : "/admin/"}>{t("Quản trị", "Admin")}</a> · <a href={en ? "/en/chat/" : "/chat/"}>{t("Trò chuyện với MIA", "Chat with MIA")}</a>
 				</div>
 			)}
 			<form method="post" key={(user?.id ?? "guest") + mode} onSubmit={submit}>
@@ -392,7 +403,7 @@ export function Account({ en }: { en: boolean }) {
 								</button>
 							</>
 						)}
-						<button type="button" disabled={busy} onClick={() => go("reset")}>
+						<button type="button" disabled={busy} onClick={() => go("change")}>
 							{t("Đổi mật khẩu", "Change password")}
 						</button>
 					</>
@@ -430,6 +441,7 @@ export function Account({ en }: { en: boolean }) {
 						)}
 						{!sending && (
 							<>
+								{mode === "change" && <Password en={en} fresh={false} name="currentPassword" label={t("Mật khẩu hiện tại", "Current password")} />}
 								<Password
 									en={en}
 									fresh={fresh}
