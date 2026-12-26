@@ -108,7 +108,10 @@ test.describe("Email authentication", () => {
 						expires_in: 3600,
 					});
 				}
-				if (url.pathname.endsWith("/user")) return ok(user);
+				if (url.pathname.endsWith("/user")) {
+					if(req.method() === "PUT" && req.postDataJSON()?.current_password === "wrong-password") return route.fulfill({status:400,json:{error_code:"invalid_credentials",message:"Invalid current password"}});
+					return ok(user);
+				}
 				if (/\/(recover|resend)$/.test(url.pathname)) return ok({});
 				return route.abort();
 			},
@@ -184,6 +187,30 @@ test.describe("Email authentication", () => {
 		await expect(box.getByText(email)).toBeVisible();
 		await page.reload();
 		await expect(box.getByText(email)).toBeVisible();
+	});
+	test("signed-in password change checks current password", async ({page}) => {
+		await page.goto("/login/");
+		const box=page.locator(".account");
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill(password);
+		await box.locator(".primary").click();
+		await expect(box.getByText(email)).toBeVisible();
+		await box.getByRole("button",{name:"Đổi mật khẩu"}).click();
+		await box.locator("#currentPassword").fill(password);
+		await box.locator("#password").fill(password);
+		await box.locator("#confirm").fill(password);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("phải khác");
+		await box.locator("#currentPassword").fill("wrong-password");
+		await box.locator("#password").fill("new-example-123");
+		await box.locator("#confirm").fill("new-example-123");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("hiện tại chưa đúng");
+		await box.locator("#currentPassword").fill(password);
+		const req=page.waitForRequest(r=>r.method()==="PUT"&&r.url().endsWith("/user"));
+		await box.locator(".primary").click();
+		expect((await req).postDataJSON().current_password).toBe(password);
+		await expect(box.getByRole("status")).toContainText("Đã cập nhật mật khẩu");
 	});
 	test("expired and unmatched links are cleared without opening reset", async ({
 		page,
