@@ -658,6 +658,7 @@ button:hover {
 }
 .account small,
 .account [role="status"] {
+	overflow-wrap: anywhere;
 	font-size: 14px;
 	line-height: 1.55;
 	color: #644420;
@@ -688,4 +689,25 @@ button:hover {
 .account :focus-visible {
 	outline: 2px solid #966514;
 	outline-offset: 2px;
+}
+
+.accountRoutes {
+	display: grid;
+	gap: 12px;
+	margin: 12px auto 24px;
+}
+.account .identity {
+	overflow-wrap: anywhere;
+}
+.account .identity small {
+	display: block;
+	text-align: center;
+	color: #306445;
+	margin-top: 6px;
+}
+.account form .btn {
+	white-space: normal;
+	min-height: 48px;
+	height: auto;
+	padding: 12px 15px;
 }
