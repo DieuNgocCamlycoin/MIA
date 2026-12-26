@@ -259,3 +259,22 @@
 	white-space: pre-wrap;
 	margin: 8px 0;
 }
+
+/* Compact composer-first layout. */
+.talk { min-height: 0; height: calc(100dvh - 85px); gap: 5px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.talkBar, .compose { flex: 0 0 auto; min-width: 0; }
+.scrollTalk { min-height: 0; scrollbar-width: thin; scrollbar-color: #d9c7a5 transparent; overscroll-behavior: contain; }
+.welcome img { width: clamp(52px, 9vh, 90px); }
+.welcome h1 { font-size: clamp(25px, 3.5vw, 38px); margin: 8px 0 4px; }
+.ideas { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 10px auto 0; }
+.ideas button { padding: 7px 10px; border-radius: 20px; box-shadow: none; }
+.chatOptions, .chatSources { font-size: 13px; color: #795927; }
+.chatOptions summary, .chatSources summary { cursor: pointer; padding: 4px 0; }
+.chatOptions .jobBar { max-height: 22dvh; overflow: auto; scrollbar-width: thin; }
+.chatSources .reference { border: 1px solid #e9dfc9; border-radius: 10px; padding: 7px 10px; font-size: 13px; }
+.chatSources blockquote { max-height: 160px; overflow: auto; scrollbar-width: thin; }
+.compose { background: #fffdf8; }
+.compose form { padding: 8px 12px; border-radius: 20px; }
+.compose small { padding-top: 4px; }
+.compose form button { flex-shrink: 0; }
+@media (max-width: 640px) { .talk { min-height: 0; height: calc(100dvh - 69px); } }
