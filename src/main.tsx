@@ -6,6 +6,17 @@ import { App, metadata } from "./App";
 const path = location.pathname;
 const root = document.getElementById("root");
 if (
+	location.hostname === "mia999.pages.dev" &&
+	/^\/(en\/)?(login|settings)\/?$/.test(path) &&
+	!location.hash &&
+	!new URLSearchParams(location.search).has("code")
+) {
+	const dest = new URL(path, "https://mia.fun.rich");
+	const mode = new URLSearchParams(location.search).get("mode");
+	if (mode && ["signup", "confirm", "forgot"].includes(mode))
+		dest.searchParams.set("mode", mode);
+	location.replace(dest.href);
+} else if (
 	["/", "/en/"].includes(path) &&
 	(new URLSearchParams(location.search).has("code") ||
 		/[?#&]error(_code)?=/.test(location.search + location.hash))

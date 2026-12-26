@@ -22,6 +22,8 @@ MIA dùng dự án `yihylnovezzfutboqyah`. Chỉ cấu hình `VITE_SUPABASE_PUBL
 
 ### Kiểm tra xác thực email
 
+Đường dẫn trực tiếp trên mia.fun.rich gồm `/login/?mode=signup`, `/login/?mode=confirm`, `/login/?mode=forgot` và `/settings/`. Supabase Auth xác định phiên khôi phục qua sự kiện PASSWORD_RECOVERY trong quá trình đổi mã PKCE. URL không thể tự cấp quyền đặt lại mật khẩu. Đổi mật khẩu thông thường yêu cầu đăng nhập lại bằng mật khẩu hiện tại. Khi nhận HTTP 429 từ thao tác gửi email, MIA chờ 60 giây trước lần thử tiếp. Hạn mức máy chủ có thể kéo dài hơn và phụ thuộc cấu hình SMTP. Không dùng mật khẩu đã chia sẻ công khai.
+
 Tại `/login/` và `/en/login/`, kiểm tra đăng ký, xác nhận email, gửi lại thư, đăng nhập và quên mật khẩu. Mở thư mới nhất trong cùng trình duyệt và cùng hồ sơ trình duyệt đã gửi yêu cầu để Supabase kiểm tra PKCE. Khi đổi mật khẩu thành công, phiên vẫn hoạt động. Đăng xuất và đăng nhập lại bằng mật khẩu mới để kiểm tra. Nếu có người dùng ngoài nhóm dự án, cấu hình SMTP riêng trong Supabase Auth và kiểm tra việc nhận thư thực tế.
 
 Các bài Playwright Email authentication dùng API mô phỏng, không gửi email. Cần build với khóa công khai để chạy các bài này. Khi không cấu hình khóa, bộ kiểm thử chỉ kiểm tra trạng thái ẩn biểu mẫu.

@@ -136,6 +136,7 @@ test.describe("Email authentication", () => {
 		await expect(box.locator(".primary")).toBeDisabled();
 		await expect(box.getByRole("status")).toContainText("hộp thư");
 		await page.reload();
+		await box.getByText("Quay lại đăng nhập").click();
 		await box.getByLabel("Email").fill(email);
 		await box.locator("#password").fill("unconfirmed");
 		await box.locator(".primary").click();
@@ -184,6 +185,77 @@ test.describe("Email authentication", () => {
 		await expect(box.getByText(email)).toBeVisible();
 		await page.reload();
 		await expect(box.getByText(email)).toBeVisible();
+	});
+	test("signup verifies via the exact email callback and links to chat", async ({
+		page,
+	}) => {
+		await page.goto("/login/?mode=signup");
+		const box = page.locator(".account");
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill(password);
+		await box.locator("#confirm").fill(password);
+		const req = page.waitForRequest(
+			(r) => r.url().includes("/signup") && r.method() === "POST",
+		);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("hộp thư");
+		const link = new URL(
+			new URL((await req).url()).searchParams.get("redirect_to")!,
+		);
+		expect(link.pathname).toBe("/login/");
+		link.searchParams.set("code", "example-code");
+		await page.goto(link.href);
+		await expect(box.getByRole("status")).toContainText("Đã xác minh email");
+		await expect(
+			box.getByRole("link", { name: "Trò chuyện với MIA" }),
+		).toHaveAttribute("href", "/chat/");
+		await expect(page).toHaveURL(/\/login\/$/);
+	});
+	test("signed in change requires the current password and confirms new password", async ({
+		page,
+	}) => {
+		const box = page.locator(".account");
+		await box.getByLabel("Email").fill(email);
+		await box.locator("#password").fill(password);
+		await box.locator(".primary").click();
+		await box.getByText("Đổi mật khẩu", { exact: true }).click();
+		let writes = 0;
+		page.on("request", (r) => {
+			if (r.method() === "PUT" && r.url().endsWith("/user")) writes++;
+		});
+		await box.locator("#current").fill("wrong");
+		await box.locator("#password").fill(password + "new");
+		await box.locator("#confirm").fill(password + "new");
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("hiện tại chưa đúng");
+		expect(writes).toBe(0);
+		await box.locator("#current").fill(password);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("Đã cập nhật mật khẩu");
+		expect(writes).toBe(1);
+		await expect(box.locator("#current")).toHaveCount(0);
+	});
+	test("email quota does not block sign-in or claim account exists", async ({
+		page,
+	}) => {
+		await page.route("**/auth/v1/recover**", (r) =>
+			r.fulfill({
+				status: 429,
+				json: {
+					code: "over_email_send_rate_limit",
+					message: "email rate limit exceeded",
+				},
+			}),
+		);
+		await page.goto("/login/?mode=forgot");
+		const box = page.locator(".account");
+		await box.getByLabel("Email").fill(email);
+		await box.locator(".primary").click();
+		await expect(box.getByRole("status")).toContainText("giới hạn gửi email");
+		await page.reload();
+		await expect(box.locator(".primary")).toBeDisabled();
+		await box.getByText("Quay lại đăng nhập").click();
+		await expect(box.locator(".primary")).toBeEnabled();
 	});
 	test("expired and unmatched links are cleared without opening reset", async ({
 		page,

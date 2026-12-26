@@ -8,11 +8,20 @@ export function connect(publicKey: string) {
 	pending ??= import("@supabase/supabase-js").then(({ createClient }) =>
 		createClient(projectUrl, publicKey, {
 			auth: { flowType: "pkce", detectSessionInUrl: false },
+			global: {
+				fetch: (input, options) => {
+					const timeout = AbortSignal.timeout(18000);
+					const signal = options?.signal
+						? AbortSignal.any([timeout, options.signal])
+						: timeout;
+					return fetch(input, { ...options, signal });
+				},
+			},
 		}),
 	);
 	return pending;
 }
-type Mode = "login" | "signup" | "forgot" | "confirm" | "reset";
+type Mode = "change" | "login" | "signup" | "forgot" | "confirm" | "reset";
 function Password({
 	label,
 	name,
@@ -91,12 +100,58 @@ export function Account({ en }: { en: boolean }) {
 	const [mode, setMode] = useState<Mode>("login");
 	const [email, setEmail] = useState("");
 	const [cooldown, setCooldown] = useState(0);
+	const [limited, limit] = useState(false);
+	const mailMode = mode === "forgot" || mode === "confirm" || mode === "signup";
+	const verified = t(
+		"Đã xác minh email. Bạn có thể bắt đầu trò chuyện với MIA.",
+		"Email verified. You can now chat with MIA.",
+	);
+	const missingVerifier = t(
+		"Liên kết đã hết hạn hoặc được mở ở trình duyệt khác. Hãy thử đăng nhập nếu vừa xác minh email. Để đặt lại mật khẩu, yêu cầu thư mới rồi mở trong cùng trình duyệt.",
+		"Invalid or expired link, or different browser. Try signing in if you just confirmed your email. For recovery, request a new link and open it in this browser.",
+	);
+	const rateNotice = t(
+		"MIA đang bị giới hạn gửi email. Lỗi này không cho biết tài khoản đã tồn tại hay chưa. Kiểm tra thư rác và dùng thư mới nhất. Nếu vẫn bị giới hạn sau khi đồng hồ kết thúc, hãy thử lại sau.",
+		"Email delivery is rate limited. This does not indicate whether an account exists. Check spam and use the latest message. If still limited after the countdown, try later.",
+	);
+	function slowDown() {
+		limit(true);
+		setCooldown(60);
+		try {
+			sessionStorage.setItem("mia-mail-retry", String(Date.now() + 60000));
+		} catch {
+			/* optional */
+		}
+	}
 	useEffect(() => {
-		if (!cooldown) return;
+		try {
+			const wait = Math.ceil(
+				(Number(sessionStorage.getItem("mia-mail-retry")) - Date.now()) / 1000,
+			);
+			if (wait > 0 && wait <= 60) {
+				setCooldown(wait);
+				limit(true);
+			}
+		} catch {
+			/* storage may be blocked */
+		}
+	}, []);
+	useEffect(() => {
+		if (!cooldown) {
+			limit(false);
+			return;
+		}
 		const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
 		return () => clearTimeout(timer);
 	}, [cooldown]);
 	function go(next: Mode, notice = "") {
+		if (!user) {
+			const url = new URL(location.href);
+			if (next === "login") url.searchParams.delete("mode");
+			else if (next === "confirm" || next === "forgot" || next === "signup")
+				url.searchParams.set("mode", next);
+			history.replaceState(null, "", url.pathname + url.search);
+		}
 		setMode(next);
 		setMessage(notice);
 	}
@@ -114,22 +169,36 @@ export function Account({ en }: { en: boolean }) {
 		const params = new URLSearchParams(location.search);
 		const hash = new URLSearchParams(location.hash.slice(1));
 		const code = params.get("code");
+		const requested = params.get("mode");
 		const bad = [params, hash].some(
 			(p) => p.has("error") || p.has("error_code") || p.has("access_token"),
 		);
 		if (code || bad) history.replaceState(null, "", location.pathname);
+		else if (
+			requested === "signup" ||
+			requested === "forgot" ||
+			requested === "confirm"
+		)
+			setMode(requested);
 		connect(key)
 			.then(async (client) => {
 				if (!live) return;
 				let exchanging = !!code && !bad;
+				let recovered = false;
 				let activeId: string | undefined;
 				const { data } = client.auth.onAuthStateChange((event, session) => {
 					if (!live) return;
 					setUser(session?.user ?? null);
-					if (event === "PASSWORD_RECOVERY") {
+					if (event === "PASSWORD_RECOVERY" && exchanging) {
+						recovered = true;
 						setMode("reset");
 						setMessage("");
-					} else if (event === "SIGNED_IN" && session?.user.id !== activeId) {
+					} else if (
+						(event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
+						session &&
+						session.user.id !== activeId
+					) {
+						if (!exchanging) history.replaceState(null, "", location.pathname);
 						setMode("login");
 						setMessage("");
 					}
@@ -151,7 +220,17 @@ export function Account({ en }: { en: boolean }) {
 					);
 					if (!live) return;
 					exchanging = false;
-					if (error) setMessage(invalid);
+					if (error)
+						setMessage(
+							error.name === "AuthPKCECodeVerifierMissingError"
+								? missingVerifier
+								: invalid,
+						);
+					else if (recovered) setMode("reset");
+					else {
+						setMode("login");
+						setMessage(verified);
+					}
 					setClient(client);
 				} else if (bad) setMessage(invalid);
 			})
@@ -160,7 +239,7 @@ export function Account({ en }: { en: boolean }) {
 			live = false;
 			stop?.();
 		};
-	}, [invalid]);
+	}, [invalid, verified, missingVerifier]);
 	if (!key || failed)
 		return (
 			<p role="status">
@@ -182,7 +261,8 @@ export function Account({ en }: { en: boolean }) {
 	);
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (busy || !auth || !client) return;
+		if (busy || !auth || !client || (!user && mailMode && limited && cooldown))
+			return;
 		const form = event.currentTarget;
 		const fields = new FormData(form);
 		const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
@@ -197,7 +277,7 @@ export function Account({ en }: { en: boolean }) {
 				if (error) throw error;
 				return;
 			}
-			if ((mode === "signup" && !user) || (mode === "reset" && user)) {
+			if ((mode === "signup" && !user) || (reset && user)) {
 				if (password.length < 10 || password.length > 256) {
 					setMessage(hint);
 					return;
@@ -210,8 +290,31 @@ export function Account({ en }: { en: boolean }) {
 					return;
 				}
 			}
-			if (user && mode === "reset") {
-				const { error } = await auth.updateUser({ password });
+			if (user && reset) {
+				const current = String(fields.get("current") ?? "");
+				if (mode === "change") {
+					if (!user.email || !current) return;
+					if (current === password) {
+						setMessage(
+							t(
+								"Mật khẩu mới phải khác mật khẩu hiện tại.",
+								"Choose a different new password.",
+							),
+						);
+						return;
+					}
+					const checked = await auth.signInWithPassword({
+						email: user.email,
+						password: current,
+					});
+					if (checked.error) throw checked.error;
+					if (checked.data.user.id !== user.id) throw Error();
+				}
+				const { error } = await auth.updateUser(
+					mode === "change"
+						? { password, current_password: current }
+						: { password },
+				);
 				if (error) throw error;
 				go(
 					"login",
@@ -245,7 +348,7 @@ export function Account({ en }: { en: boolean }) {
 				setMessage(t("Đã lưu thay đổi.", "Changes saved."));
 				return;
 			}
-			const address = email.trim();
+			const address = String(fields.get("email") ?? email).trim();
 			const redirectTo = location.origin + (en ? "/en/login/" : "/login/");
 			const options = { emailRedirectTo: redirectTo };
 			if (mode === "forgot" || mode === "confirm") {
@@ -290,6 +393,41 @@ export function Account({ en }: { en: boolean }) {
 						"Confirm your email before signing in.",
 					),
 				);
+			else if (
+				(status === 429 || code === "over_email_send_rate_limit") &&
+				!user &&
+				mailMode
+			) {
+				slowDown();
+				setMessage(rateNotice);
+			} else if (code === "invalid_credentials" && mode === "change")
+				setMessage(
+					t("Mật khẩu hiện tại chưa đúng.", "Incorrect current password."),
+				);
+			else if (code === "email_address_invalid")
+				setMessage(
+					t(
+						"Địa chỉ email không hợp lệ. Hãy kiểm tra lại.",
+						"Check your email address.",
+					),
+				);
+			else if (code === "signup_disabled")
+				setMessage(
+					t(
+						"Hệ thống đang tạm ngừng nhận đăng ký.",
+						"Registration is temporarily disabled.",
+					),
+				);
+			else if (
+				code === "reauthentication_needed" ||
+				code === "reauthentication_not_valid"
+			)
+				setMessage(
+					t(
+						"Hãy đăng nhập lại để xác thực trước khi đổi mật khẩu.",
+						"Sign in again to verify your identity before changing your password.",
+					),
+				);
 			else if (status === 429)
 				setMessage(
 					t(
@@ -320,6 +458,17 @@ export function Account({ en }: { en: boolean }) {
 						"Session expired. Sign in or request another link.",
 					),
 				);
+			else if (
+				!navigator.onLine ||
+				error instanceof TypeError ||
+				(error as Error)?.name === "AuthRetryableFetchError"
+			)
+				setMessage(
+					t(
+						"Kết nối bị gián đoạn. Kiểm tra mạng và hộp thư trước khi thử lại.",
+						"Connection interrupted. Check your network and inbox before retrying.",
+					),
+				);
 			else setMessage(unavailable);
 		} finally {
 			setBusy(false);
@@ -333,11 +482,15 @@ export function Account({ en }: { en: boolean }) {
 	const login = t("Đăng nhập", "Sign in");
 	const signup = t("Tạo tài khoản", "Create account");
 	const sending = mode === "forgot" || mode === "confirm";
-	const reset = user && mode === "reset";
+	const reset = !!user && (mode === "reset" || mode === "change");
+	const waiting =
+		!user && cooldown > 0 && (sending || (limited && mode === "signup"));
 	const fresh = !!reset || mode === "signup";
 	const title = user
 		? reset
-			? t("Đặt mật khẩu mới", "Set a new password")
+			? mode === "change"
+				? t("Đổi mật khẩu", "Change password")
+				: t("Đặt mật khẩu mới", "Set a new password")
 			: t("Hồ sơ của bạn", "Your profile")
 		: mode === "forgot"
 			? t("Khôi phục mật khẩu", "Reset password")
@@ -349,11 +502,30 @@ export function Account({ en }: { en: boolean }) {
 	return (
 		<div className="account">
 			<h2>{title}</h2>
-			{user && <div className="identity">{user.email}</div>}
+			{user && (
+				<div className="identity">
+					{user.email}
+					{user.email_confirmed_at && (
+						<small>✓ {t("Email đã xác minh", "Verified email")}</small>
+					)}
+				</div>
+			)}
 			{user && !reset && (
-				<div className="row">
-					<a href={en ? "/en/memory/" : "/memory/"}>{t("Bộ nhớ", "Memory")}</a>{" "}
-					· <a href={en ? "/en/admin/" : "/admin/"}>{t("Quản trị", "Admin")}</a>
+				<div className="accountRoutes">
+					<a className="btn primary" href={en ? "/en/chat/" : "/chat/"}>
+						{t("Trò chuyện với MIA", "Chat with MIA")}
+					</a>
+					{import.meta.env.VITE_MIA_CLOUD === "enabled" && (
+						<div>
+							<a href={en ? "/en/memory/" : "/memory/"}>
+								{t("Bộ nhớ", "Memory")}
+							</a>{" "}
+							·{" "}
+							<a href={en ? "/en/admin/" : "/admin/"}>
+								{t("Quản trị", "Admin")}
+							</a>
+						</div>
+					)}
 				</div>
 			)}
 			<form method="post" key={(user?.id ?? "guest") + mode} onSubmit={submit}>
@@ -392,7 +564,7 @@ export function Account({ en }: { en: boolean }) {
 								</button>
 							</>
 						)}
-						<button type="button" disabled={busy} onClick={() => go("reset")}>
+						<button type="button" disabled={busy} onClick={() => go("change")}>
 							{t("Đổi mật khẩu", "Change password")}
 						</button>
 					</>
@@ -427,6 +599,14 @@ export function Account({ en }: { en: boolean }) {
 									}}
 								/>
 							</label>
+						)}
+						{user && mode === "change" && (
+							<Password
+								en={en}
+								fresh={false}
+								name="current"
+								label={t("Mật khẩu hiện tại", "Current password")}
+							/>
 						)}
 						{!sending && (
 							<>
@@ -466,7 +646,7 @@ export function Account({ en }: { en: boolean }) {
 						<button
 							className="btn primary"
 							type="submit"
-							disabled={busy || (sending && cooldown > 0)}
+							disabled={busy || waiting}
 						>
 							{reset
 								? t("Lưu mật khẩu", "Save password")
@@ -475,11 +655,17 @@ export function Account({ en }: { en: boolean }) {
 									: mode === "confirm"
 										? t("Gửi lại thư xác nhận", "Resend confirmation")
 										: title}
-							{sending && cooldown > 0 ? ` (${cooldown}s)` : ""}
+							{waiting ? ` (${cooldown}s)` : ""}
 						</button>
 					</>
 				)}
-				<div role="status">{busy ? t("Đang xử lý…", "Working…") : message}</div>
+				<div role="status">
+					{busy
+						? t("Đang xử lý…", "Working…")
+						: limited && mailMode && !user
+							? rateNotice
+							: message}
+				</div>
 				{user ? (
 					<>
 						{reset && (
