@@ -548,7 +548,7 @@ export function Chat({ en }: { en: boolean }) {
 									)}
 						</p>
 						<div className="ideas">
-							{ideas.map(([Icon, title]) => (
+							{ideas.slice(0, 2).map(([Icon, title]) => (
 								<button type="button" key={title} onClick={() => send(title)}>
 									<Icon />
 									{title}
@@ -594,7 +594,7 @@ export function Chat({ en }: { en: boolean }) {
 												{t("Nguồn", "Source")} · {labels[x.source]}
 											</a>
 										)}
-										{x.refs && <Sources refs={x.refs} />}
+										{x.refs && x.refs.length > 0 && <details className="chatSources"><summary>{t("Nguồn tham khảo", "References")} ({x.refs.length})</summary><Sources refs={x.refs} /></details>}
 										{x.deliverable && jobs[x.deliverable] && (
 											<div>
 												<strong>
@@ -679,7 +679,7 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
-				<div className="jobBar">
+				<details className="chatOptions"><summary>{t("Tùy chọn", "Options")}</summary><div className="jobBar">
 					<select
 						aria-label={t("Nhiệm vụ", "Task")}
 						value={task}
@@ -777,7 +777,7 @@ export function Chat({ en }: { en: boolean }) {
 							)}
 						</label>
 					)}
-				</div>
+				</div></details>
 				<div className="modelBar">
 					{engine ? (
 						<select
