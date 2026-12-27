@@ -498,6 +498,7 @@ export function Chat({ en }: { en: boolean }) {
 				<button type="button" onClick={() => setRailExpanded(!railExpanded)} aria-expanded={railExpanded} aria-label={t("Thu gọn hoặc mở rộng menu", "Toggle navigation")}><Menu /><span>{t("Thu gọn menu", "Collapse menu")}</span></button>
 				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(1); setPanel("tasks"); setToolsOpen(true); document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus(); } }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
 				<div className="miaNavScroll"><p>WORKSPACE</p>
+				<a href={en ? "/en/missions/" : "/missions/"} aria-label="Mission Registry"><ListChecks /><span>Mission Registry</span></a>
 				<button type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(0); setToolsOpen(false); } }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
 				<button type="button" onClick={() => { toggle(true); setPanel("tasks"); if (mobile) setRailExpanded(false); }} aria-label={t("Mở danh sách nhiệm vụ", "Open task list")}><ListChecks /><span>MIA Tasks</span></button>
 				<button type="button" onClick={() => { toggle(true); setPanel("history"); if (mobile) setRailExpanded(false); }} aria-label={t("Lịch sử hội thoại", "Conversation history")}><History /><span>{t("Lịch sử", "History")}</span></button>
