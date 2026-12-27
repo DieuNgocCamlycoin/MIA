@@ -1,6 +1,13 @@
 import { CloudPage } from "./Cloud";
 import { Foundations, Reader, isDoc } from "./Foundation";
 import { Chat } from "./Chat";
+import { MissionCenter } from "./MissionCenter";
+import { TaskCenter } from "./TaskCenter";
+import { ArtifactCenter } from "./ArtifactCenter";
+import { IntelligenceCenter } from "./IntelligenceCenter";
+import { CreativeStudio } from "./CreativeStudio";
+import { LearningCenter } from "./LearningCenter";
+import { DailyLove } from "./DailyLove";
 import { useEffect, useState } from "react";
 import {
 	MessageCircle,
@@ -53,11 +60,12 @@ export function App({ path }: { path: string }) {
 		features,
 		pages,
 	} = metadata(path);
+	const isWorkspace = key === "" || key === "chat" || key === "missions" || key === "tasks" || key === "artifacts" || key === "intelligence" || key === "studio" || key === "wisdom" || key === "academy" || key === "daily-love";
 	const url = (id: string) => `${en ? "/en" : ""}/${id}${id ? "/" : ""}`;
 	const [menu, setMenu] = useState(false);
 	const [language, setLanguage] = useState(false);
 	const brand = (
-		<a className="brand flex items-center" href={url("")}>
+		<a className="brand flex items-center" href={url("welcome")}>
 			<img width="62" height="62" src="/brand/mia-logo.webp" alt="" />
 			<span>MIA</span>
 		</a>
@@ -155,11 +163,11 @@ export function App({ path }: { path: string }) {
 		};
 	}, []);
 	return (
-		<div className="shell">
+		<div className={isWorkspace ? "shell miaWorkspaceShell" : "shell"}>
 			<a href="#main" className="sr-only focus:not-sr-only">
 				{t("Đến nội dung", "Skip to content")}
 			</a>
-			<header>
+			{!isWorkspace && <header>
 				<div className="bar flex items-center justify-between">
 					{brand}
 					<nav
@@ -172,7 +180,7 @@ export function App({ path }: { path: string }) {
 								<a
 									key={id}
 									aria-current={key === id ? "page" : undefined}
-									href={url(id)}
+									href={url(id || "welcome")}
 								>
 									{labels[id]}
 								</a>
@@ -224,11 +232,11 @@ export function App({ path }: { path: string }) {
 						</button>
 					</div>
 				</div>
-			</header>
+			</header>}
 			<main id="main">
-				{key === "chat" ? (
-					<Chat en={en} />
-				) : !key ? (
+				{isWorkspace ? (
+					key === "missions" ? <MissionCenter en={en} /> : key === "tasks" ? <TaskCenter en={en} /> : key === "artifacts" ? <ArtifactCenter en={en} /> : key === "intelligence" ? <IntelligenceCenter en={en} /> : key === "studio" ? <CreativeStudio en={en} /> : key === "wisdom" || key === "academy" ? <LearningCenter en={en} academy={key === "academy"} /> : key === "daily-love" ? <DailyLove en={en} /> : <Chat en={en} />
+				) : key === "welcome" ? (
 					<>
 						<section className="hero">
 							<img
@@ -345,14 +353,14 @@ export function App({ path }: { path: string }) {
 						) : (
 							<p>{t("Không tìm thấy trang.", "Page not found.")}</p>
 						)}
-						<a className="btn secondary" href={`${url("")}#explore`}>
+						<a className="btn secondary" href={`${url("welcome")}#explore`}>
 							<ChevronLeft size={18} />
 							{explore}
 						</a>
 					</article>
 				)}
 			</main>
-			<footer>
+			{!isWorkspace && <footer>
 				<img
 					loading="lazy"
 					className="seal"
@@ -383,7 +391,7 @@ export function App({ path }: { path: string }) {
 						</a>
 					))}
 				</div>
-			</footer>
+			</footer>}
 		</div>
 	);
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import Markdown from "react-markdown";
 import { BookOpen, Heart, Scale, Sun, Download } from "lucide-react";
 import { content } from "./data";
-import { lookup, type Citation, type Catalog } from "./knowledge";
+import { lookup, exact, type Citation, type Catalog } from "./knowledge";
 import "./foundation.css";
 const docs = [
 	[
@@ -88,13 +88,17 @@ export function Sources({ refs }: { refs: Citation[] }) {
 		</>
 	);
 }
-function Wisdom({ en }: { en: boolean }) {
+export function Wisdom({ en }: { en: boolean }) {
 	const { t } = content(en);
 	const [english, choose] = useState(en);
 	const [catalog, load] = useState<Catalog>();
 	const [refs, show] = useState<Citation[]>([]);
 	const [note, say] = useState("");
 	const [busy, work] = useState(false);
+	const [comparison, setComparison] = useState<{vi:Citation[];en:Citation[]}|null>(null);
+	const [compareRef,setCompareRef]=useState("");
+	const [compareBusy,setCompareBusy]=useState(false);
+	const [compareNote,setCompareNote]=useState("");
 	const ref = refs[0]?.title.match(/\d+:\d+\.\d+/)?.[0];
 	const error = t(
 		"Chưa tải được dữ liệu. Hãy thử lại.",
@@ -106,7 +110,7 @@ function Wisdom({ en }: { en: boolean }) {
 		show([]);
 		say("");
 		fetch(`/knowledge/urantia-${english ? "en" : "vi"}.json`)
-			.then((r) => r.json())
+			.then((r) => {if(!r.ok)throw Error("Catalog unavailable");return r.json()})
 			.then((x) => {
 				if (active) load(x);
 			})
@@ -196,6 +200,7 @@ function Wisdom({ en }: { en: boolean }) {
 				{t("Nghiên cứu cùng MIA", "Research with MIA")} →
 			</a>
 			<Sources refs={refs} />
+			<section className="wisdomCompare"><h3>{t("Đối chiếu cùng mã tham chiếu","Compare exact references")}</h3><p>{t("Tra cứu độc lập hai bản. Không thay thế bản Việt thiếu bằng bản Anh khi đối chiếu.","Look up both editions independently. Missing Vietnamese text is not replaced by English in this comparison.")}</p><form onSubmit={async e=>{e.preventDefault();if(compareBusy)return;const code=compareRef.trim();setComparison(null);if(!/^\d{1,3}:\d+\.\d+$/.test(code)){setCompareNote(t("Nhập mã như 1:0.1","Enter a reference such as 1:0.1"));return}setCompareBusy(true);setCompareNote("");try{const [vi,en]=await Promise.all([exact(code,false),exact(code,true)]);setComparison({vi,en});setCompareNote(code)}catch{setCompareNote(error)}finally{setCompareBusy(false)}}}><input required maxLength={32} value={compareRef} onChange={e=>{setCompareRef(e.target.value);setComparison(null);setCompareNote("")}} disabled={compareBusy} aria-label={t("Mã đối chiếu","Comparison reference")} placeholder="1:0.1"/><button className="btn primary" disabled={compareBusy}>{t("Đối chiếu","Compare")}</button></form><p role="status">{compareBusy?t("Đang tra cứu…","Looking up…"):compareNote}</p>{comparison&&<div className="wisdomColumns">{(["vi","en"] as const).map(lang=><div key={lang}><h4>{lang==="vi"?"Tiếng Việt":"English"}</h4>{comparison[lang].length?<Sources refs={comparison[lang]}/>:<p>{t("Không có mã này trong bản nguồn.","This reference is missing from this edition.")}</p>}</div>)}</div>}</section>
 		</section>
 	);
 }

@@ -259,3 +259,194 @@
 	white-space: pre-wrap;
 	margin: 8px 0;
 }
+
+/* Pearl workspace: layout only, preserving the existing chat engine. */
+.talk.miaPearl {
+	display:grid;
+	grid-template-columns:56px minmax(0,1fr);
+	gap:12px;
+	padding:14px;
+	margin:12px auto;
+	width:min(98%,1600px);
+	height:calc(100dvh - 110px);
+	min-height:580px;
+	border-radius:28px;
+	background:linear-gradient(125deg,#eee2cb,#f8f4ed 50%,#ecdfc8);
+	border:1px solid #e5d5b5;
+}
+.talk.miaPearl.hasArchive {grid-template-columns:56px minmax(0,1fr) minmax(210px,270px)}
+.miaRail {display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0;min-height:0}
+.miaRail a,.miaRail button {display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#fffdf8;border:1px solid #e4d4b4;flex:none}
+.miaRail img {width:42px;height:42px;object-fit:contain;border-radius:50%}
+.miaRail .miaRailSettings {margin-top:auto}
+.miaChatCanvas {display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:24px;padding:12px 20px;background:radial-gradient(ellipse at 85% 8%,#f8dfaa90,transparent 48%),radial-gradient(ellipse at 25% 60%,#fff3d9,transparent 65%),#fffefd;overflow:hidden}
+.miaChatCanvas .talkBar {flex-shrink:0}
+.miaChatCanvas .scrollTalk {min-height:0}
+.miaChatCanvas .compose {flex-shrink:0}
+.miaChatCanvas .welcome img {width:clamp(94px,18vh,160px);height:auto}
+.miaChatCanvas .welcome h1 {color:#956417;background:linear-gradient(110deg,#96611a,#e8bc55 38%,#9b661b 62%,#d5a23e);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.miaChatCanvas .ideas {gap:8px;margin-top:18px}
+.miaChatCanvas .ideas button {border-radius:28px;padding:10px 13px}
+.talk .miaHistory {width:100%;max-height:none;min-height:0;margin:0;display:flex;flex-direction:column;gap:8px;background:transparent;box-shadow:none;padding:8px 4px;overflow:auto}
+.talk .miaHistoryHead {display:flex;justify-content:space-between;align-items:center}
+.miaHistoryHead h2 {font:700 22px var(--serif);color:#875713;margin:0}
+.talk .miaHistorySearch {display:flex;align-items:center;gap:8px;background:white;padding:9px 12px;border-radius:24px;border:1px solid #e9d9ba}
+.miaHistorySearch input {min-width:0;width:100%;background:transparent;outline:none;font:inherit}
+.miaHistoryCaption {font-size:12px;color:#79644d}
+.talk .miaHistory > div:not(.miaHistoryHead) {background:#fffdf8;border:1px solid #ecdfc6;border-radius:18px;flex-shrink:0;flex-wrap:nowrap}
+.talk .miaHistory > div:not(.miaHistoryHead) button {padding:8px 5px;min-width:0}
+.talk .miaHistory > div:not(.miaHistoryHead) button:first-child {text-align:left;justify-content:flex-start;flex:1;max-width:none}
+.miaHistoryPortrait {width:min(100%,180px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;margin:auto auto 8px;border:3px solid #fff9eb;box-shadow:0 4px 24px #b9873030}
+.miaPearl :focus-visible {outline:2px solid #936719;outline-offset:2px}
+@media(max-width:900px) {
+	.talk.miaPearl.hasArchive {grid-template-columns:48px minmax(0,1fr)}
+	.talk .miaHistory {grid-column:2;max-height:220px;background:#f9f1e1;border-radius:20px;padding:10px}
+	.talk.miaPearl.hasArchive {grid-template-rows:minmax(0,1fr) auto}
+	.miaRail {grid-row:1/-1}
+	.miaHistoryPortrait {display:none}
+}
+@media(max-width:600px) {
+	.talk.miaPearl,.talk.miaPearl.hasArchive {width:100%;margin:0;border-radius:0;padding:6px;gap:6px;grid-template-columns:36px minmax(0,1fr);min-height:580px;height:calc(100dvh - 70px)}
+	.miaRail {gap:8px}
+	.miaRail a,.miaRail button,.miaRail img {width:32px;height:32px}
+	.miaChatCanvas {padding:8px;border-radius:18px}
+	.miaChatCanvas .ideas {grid-template-columns:minmax(0,1fr);margin-top:12px}
+	.miaChatCanvas .welcome h1 {font-size:28px}
+	.miaChatCanvas .talkBar {gap:2px}
+	.talk .miaHistory {max-height:160px}
+}
+
+/* Expandable mission-aligned workspace navigation and contextual panel. */
+.talk.miaPearl.wideRail {grid-template-columns:minmax(170px,200px) minmax(0,1fr)}
+.talk.miaPearl.wideRail.hasArchive {grid-template-columns:minmax(170px,200px) minmax(0,1fr) minmax(215px,270px)}
+.miaRail {overflow:auto;align-items:stretch;gap:5px}
+.miaRail a,.miaRail button {margin-inline:auto;flex-shrink:0}
+.miaRail span,.miaRail > p {display:none}
+.miaRail.expanded a,.miaRail.expanded button {width:100%;height:auto;min-height:37px;display:flex;justify-content:flex-start;gap:9px;border:0;background:transparent;border-radius:10px;padding:7px 9px;text-align:left;font-size:13px}
+.miaRail.expanded span {display:block;min-width:0;overflow-wrap:anywhere}
+.miaRail.expanded > p {display:block;font-size:10px;font-weight:700;color:#8a652f;margin:12px 7px 2px}
+.miaRail.expanded .miaRailBrand span {font:700 24px var(--serif);color:#946719}
+.miaRail.expanded .miaNewTask {background:linear-gradient(125deg,#fff3c7,#e7ba4c,#fff0bc);border:1px solid #d6b265;color:#54370d;font-weight:700}
+.talk .miaHistory .miaPanelTabs {display:flex;gap:2px;flex-wrap:wrap;background:transparent;border:0;border-radius:0}
+.talk .miaHistory .miaPanelTabs button {flex:1;white-space:nowrap;font-size:12px;padding:7px 5px;justify-content:center;margin:0}
+.miaPanelTabs button[aria-pressed="true"] {background:#fff4d3;color:#805411}
+.miaPanelContent {min-width:0;font-size:13px;overflow-wrap:anywhere}
+.miaPanelContent article {background:#fffdf8;border:1px solid #e6d5b6;border-radius:12px;padding:10px;margin:8px 0}
+.miaPanelContent .reference {font-size:12px;padding:8px}
+@media(max-width:1150px) {
+	.talk.miaPearl.wideRail.hasArchive {grid-template-columns:165px minmax(0,1fr) 205px}
+}
+@media(max-width:900px) {
+	.talk.miaPearl.wideRail,.talk.miaPearl.wideRail.hasArchive {grid-template-columns:48px minmax(0,1fr)}
+	.miaRail.expanded a,.miaRail.expanded button {width:40px;height:40px;justify-content:center;padding:0}
+	.miaRail.expanded span,.miaRail.expanded > p {display:none}
+}
+@media(max-width:600px) {
+	.talk.miaPearl.wideRail,.talk.miaPearl.wideRail.hasArchive {grid-template-columns:36px minmax(0,1fr)}
+	.miaRail.expanded a,.miaRail.expanded button {width:32px;height:32px;min-height:32px}
+}
+
+/* Standalone Workspace: no marketing chrome, no outer card. */
+.miaWorkspaceShell {width:100%;min-height:100dvh;background:#fffdf8}
+.miaWorkspaceShell > main {width:100%;margin:0;padding:0}
+.miaWorkspaceShell .talk.miaPearl {width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;gap:0;border:0;border-radius:0;overflow:hidden;background:#fffdf8;grid-template-columns:58px minmax(0,1fr)}
+.miaWorkspaceShell .talk.miaPearl.hasArchive {grid-template-columns:58px minmax(0,1fr) minmax(240px,290px)}
+.miaWorkspaceShell .talk.miaPearl.wideRail {grid-template-columns:220px minmax(0,1fr)}
+.miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:220px minmax(0,1fr) minmax(240px,290px)}
+.miaWorkspaceShell .miaRail {background:linear-gradient(150deg,#fffdf7,#fbf3df);border-right:1px solid #eadbbd;padding:10px 8px;overscroll-behavior:contain}
+.miaWorkspaceShell .miaRail.expanded .miaRailBrand span {font:800 30px "Inter Variable",sans-serif;background:linear-gradient(164deg,#9e5600 4%,#f6ac01 24%,#ffda2d 38%,#fff085 46%,#ffcc00 52%,#dc8500 73%,#ffdf54 88%);background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #a96912)}
+.miaWorkspaceShell .miaChatCanvas {border-radius:0;padding:12px clamp(12px,2.5vw,36px);background:radial-gradient(ellipse at 83% 12%,#fff1ce88,transparent 55%),#fffefd}
+.miaWorkspaceShell .miaChatCanvas .talkBar {min-height:36px;justify-content:space-between}
+.miaChatStatus {font-size:12px;color:#785d37;margin-right:auto}
+.miaWorkspaceShell .miaChatCanvas .compose {width:min(100%,820px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.miaWorkspaceShell .compose form {padding:12px 14px;min-height:76px}
+.miaWorkspaceShell .compose textarea {min-height:48px}
+.miaToolSettings[hidden] {display:none}
+.miaToolSettings {max-height:25dvh;overflow:auto;padding:6px 0}
+.miaToolsToggle {color:#875713;margin-bottom:4px}
+.miaWorkspaceShell .miaChatCanvas .welcome h1 {font-size:clamp(26px,3.3vw,46px)}
+.miaWorkspaceShell .miaChatCanvas .welcome img {width:clamp(76px,15dvh,145px)}
+.miaWorkspaceShell .miaChatCanvas .ideas {gap:8px;margin-top:14px}
+.miaWorkspaceShell .miaChatCanvas .ideas button {padding:8px 12px}
+.miaWorkspaceShell .talk .miaHistory {border-left:1px solid #eadbbd;border-radius:0;padding:16px 12px;background:linear-gradient(155deg,#fffdf7,#faf2df);max-height:none}
+.miaWorkspaceShell .miaHistoryHead h2 {font-size:20px}
+.miaPanelMission {margin-top:auto;padding:16px 5px;text-align:center;color:#946719;font-size:11px;line-height:1.5}
+.miaPanelMission strong {font:700 22px var(--serif)}
+@media(max-width:1100px) {
+ .miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:180px minmax(0,1fr) 220px}
+}
+@media(max-width:900px) {
+ .miaWorkspaceShell .talk.miaPearl,.miaWorkspaceShell .talk.miaPearl.wideRail,.miaWorkspaceShell .talk.miaPearl.hasArchive,.miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:52px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .miaWorkspaceShell .talk .miaHistory {position:absolute;z-index:10;right:0;top:0;bottom:0;width:min(320px,calc(100vw - 52px));box-shadow:-8px 0 28px #76501d22;max-height:none}
+ .miaWorkspaceShell .talk.miaPearl {position:relative}
+ .miaWorkspaceShell .miaRail {padding:8px 4px}
+ .miaWorkspaceShell .miaRail.expanded a,.miaWorkspaceShell .miaRail.expanded button {width:40px;height:40px;min-height:40px}
+ .miaWorkspaceShell .miaChatCanvas {padding:10px 12px}
+ .miaWorkspaceShell .miaChatCanvas .ideas {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px) {
+ .miaWorkspaceShell .miaChatCanvas {padding:8px}
+ .miaWorkspaceShell .miaChatCanvas .ideas {grid-template-columns:minmax(0,1fr)}
+ .miaWorkspaceShell .miaChatCanvas .welcome h1 {font-size:26px}
+ .miaWorkspaceShell .compose small {font-size:10px}
+ .miaWorkspaceShell .compose form {padding:8px;gap:6px;min-height:64px}
+ .miaWorkspaceShell .compose textarea {font-size:16px}
+}
+@media(forced-colors:active) {
+ .miaWorkspaceShell .miaChatCanvas .welcome h1,.miaWorkspaceShell .miaRail.expanded .miaRailBrand span {background:none;color:CanvasText;-webkit-text-fill-color:CanvasText;filter:none}
+}
+
+/* V3 design tokens: use the original metallic brand, restrained surfaces. */
+.miaWorkspaceShell {
+ --mia-surface:#fffefa; --mia-sidebar:#faf7ef; --mia-line:#e9dfcb;
+ --mia-text:#382b20; --mia-accent:#946719; --mia-muted:#756957;
+}
+.miaWorkspaceShell .talk.miaPearl.wideRail {grid-template-columns:244px minmax(0,1fr)}
+.miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:244px minmax(0,1fr) 320px}
+.miaWorkspaceShell .talk.miaPearl.hasArchive:not(.wideRail) {grid-template-columns:58px minmax(0,1fr) 320px}
+.miaWorkspaceShell .miaRail {background:var(--mia-sidebar);overflow:hidden;gap:4px;padding:12px 10px}
+.miaNavScroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.miaNavScroll > p {font-size:10px;letter-spacing:.06em;color:var(--mia-muted);font-weight:700;margin:16px 9px 5px}
+.miaNavGroup[hidden] {display:none}
+.miaRail:not(.expanded) .miaGroup,.miaRail:not(.expanded) .miaNavScroll > p {display:none}
+.miaWorkspaceShell .miaRail.expanded .miaGroup {justify-content:space-between;font-size:10px;letter-spacing:.035em;color:var(--mia-muted);margin-top:12px;min-height:30px}
+.miaWorkspaceShell .miaRail.expanded .miaNavScroll a,.miaWorkspaceShell .miaRail.expanded .miaNavScroll button:not(.miaGroup) {min-height:38px}
+.miaRailFooter {flex-shrink:0;border-top:1px solid var(--mia-line);padding-top:6px}
+.miaWorkspaceShell .miaChatCanvas {background:radial-gradient(ellipse at 55% 24%,#fff6dc66,transparent 52%),var(--mia-surface)}
+.miaWorkspaceShell .welcome {max-width:760px;width:100%}
+.miaWelcomeMark {display:block;margin:0 auto 16px;font:400 42px/1.1 Georgia,serif;color:#b58a32}
+.miaWorkspaceShell .welcome p {color:var(--mia-muted);max-width:550px}
+.miaQuickActions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px auto 0}
+.miaWorkspaceShell .miaQuickActions button {border:1px solid var(--mia-line);background:white;min-height:40px;padding:8px 16px;border-radius:12px;color:var(--mia-accent)}
+.miaFoundationIdeas {margin:18px auto 0;max-width:480px;font-size:13px;color:var(--mia-muted)}
+.miaFoundationIdeas summary {cursor:pointer;list-style-position:inside}
+.miaWorkspaceShell .miaChatCanvas .compose {width:min(100%,900px)}
+.miaComposerToolbar {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+.miaModeLabel {font-size:12px;color:var(--mia-muted)}
+.miaAIShortcut {margin-left:auto;border:1px solid var(--mia-line);color:var(--mia-accent)}
+.miaWorkspaceShell .compose form {border-color:#dacaa9;box-shadow:0 3px 18px #9467190a;border-radius:18px}
+.miaWorkspaceShell .talk .miaHistory {background:var(--mia-sidebar);padding:16px}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs button {width:100%;max-width:none;min-height:36px;white-space:normal;overflow-wrap:anywhere;justify-content:center;background:white;border:1px solid var(--mia-line)}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs button[aria-pressed="true"] {background:#f3e6c4;border-color:#d5b66e}
+@media(max-width:1100px) and (min-width:901px) {
+ .miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:204px minmax(0,1fr) 260px}
+}
+@media(max-width:900px) {
+ .miaWorkspaceShell .talk.miaPearl.miaMobile {grid-template-columns:52px minmax(0,1fr)}
+ .miaWorkspaceShell .miaRail.expanded {position:absolute;z-index:12;left:0;top:0;bottom:0;width:min(270px,85vw);box-shadow:8px 0 28px #76501d22}
+ .miaWorkspaceShell .miaRail.expanded a,.miaWorkspaceShell .miaRail.expanded button {width:100%;height:auto;justify-content:flex-start;padding:7px 9px}
+ .miaWorkspaceShell .miaRail.expanded span {display:block}
+ .miaWorkspaceShell .miaRail.expanded .miaGroup {justify-content:space-between}
+ .miaWorkspaceShell .miaRail:not(.expanded) .miaNavScroll a,.miaWorkspaceShell .miaRail:not(.expanded) .miaNavScroll button {margin:4px auto}
+ .miaWorkspaceShell .miaChatCanvas {padding:10px}
+ .miaQuickActions {gap:6px;margin-top:14px}
+ .miaWorkspaceShell .miaQuickActions button {padding:7px 10px;font-size:12px}
+ .miaComposerToolbar {gap:4px}
+ .miaComposerToolbar button {font-size:11px;padding:6px}
+}
+@media(max-height:560px) {
+ .miaWorkspaceShell .miaWelcomeMark {font-size:25px;margin-bottom:6px}
+ .miaWorkspaceShell .welcome h1 {font-size:25px}
+ .miaWorkspaceShell .miaQuickActions {margin-top:8px}
+}
