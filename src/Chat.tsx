@@ -1,3 +1,4 @@
+import { saveArtifact } from "./artifacts";
 import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
 import { cloud, published, memories, watchUser } from "./Cloud";
@@ -502,6 +503,7 @@ export function Chat({ en }: { en: boolean }) {
 				<a href={en ? "/en/missions/" : "/missions/"} aria-label="Mission Registry"><ListChecks /><span>Mission Registry</span></a>
 				<button type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(0); setToolsOpen(false); } }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
 				<a href={en ? "/en/tasks/" : "/tasks/"} aria-label="MIA Task Center"><ListChecks /><span>MIA Tasks</span></a>
+				<a href={en?"/en/artifacts/":"/artifacts/"} aria-label="MIA Artifacts"><FolderOpen/><span>{t("Sản phẩm","Artifacts")}</span></a>
 				<button type="button" onClick={() => { toggle(true); setPanel("history"); if (mobile) setRailExpanded(false); }} aria-label={t("Lịch sử hội thoại", "Conversation history")}><History /><span>{t("Lịch sử", "History")}</span></button>
 				<button type="button" className="miaGroup" aria-expanded={sections.wisdom} onClick={() => setSections(old => ({...old, wisdom: !old.wisdom}))}><span>INTELLIGENCE & CREATION</span><span aria-hidden="true">{sections.wisdom ? "−" : "+"}</span></button><div className="miaNavGroup" hidden={railExpanded && !sections.wisdom}>
 				<a href={en ? "/en/wisdom/" : "/wisdom/"} aria-label="MIA Wisdom"><BookOpen /><span>MIA Wisdom</span></a>
@@ -664,6 +666,7 @@ export function Chat({ en }: { en: boolean }) {
 											</div>
 										)}
 										<div className="replyActions">
+											{!busy && !x.personal && !turns.some(y=>y.personal) && x.result === "done" && !!x.deliverable && x.a && !sensitive(x.q+" "+x.a) && <button type="button" onClick={()=>{if(!confirm(t("Lưu bản nháp vào thư viện trong tab này? Không lưu nội dung riêng tư.","Save this draft in the tab library? Do not store private content.")))return;try{const added=saveArtifact(x.q,x.a);say(added?t("Đã lưu sản phẩm.","Artifact saved."):t("Sản phẩm đã có trong thư viện.","Artifact already saved."))}catch{say(t("Không lưu được sản phẩm.","Could not save artifact."))}}}><Save/>{t("Lưu sản phẩm","Save artifact")}</button>}
 											<button
 												type="button"
 												aria-label={t("Sao chép", "Copy")}
