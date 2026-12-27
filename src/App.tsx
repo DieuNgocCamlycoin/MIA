@@ -155,11 +155,11 @@ export function App({ path }: { path: string }) {
 		};
 	}, []);
 	return (
-		<div className="shell">
+		<div className={key === "chat" ? "shell miaWorkspaceShell" : "shell"}>
 			<a href="#main" className="sr-only focus:not-sr-only">
 				{t("Đến nội dung", "Skip to content")}
 			</a>
-			<header>
+			{key !== "chat" && <header>
 				<div className="bar flex items-center justify-between">
 					{brand}
 					<nav
@@ -224,7 +224,7 @@ export function App({ path }: { path: string }) {
 						</button>
 					</div>
 				</div>
-			</header>
+			</header>}
 			<main id="main">
 				{key === "chat" ? (
 					<Chat en={en} />
