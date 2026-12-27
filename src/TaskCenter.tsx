@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import "./task-center.css";
 import { sensitive } from "./privacy";
+import { missionGroups } from "./missionRegistry";
 
 const roles = [
 	["MIA CENTRAL", "Điều phối", "Coordination"],
@@ -22,6 +23,9 @@ export function TaskCenter({ en }: { en: boolean }) {
 	const [output, setOutput] = useState("");
 	const [plan, setPlan] = useState("");
 	const [notice, setNotice] = useState("");
+	const [missionId, setMissionId] = useState(0);
+	const mission = missionGroups.flatMap(g=>g.missions).find(m=>m.id===missionId);
+	useEffect(()=>{ const raw=new URLSearchParams(location.search).get("mission"); if(!raw || !/^\d{1,2}$/.test(raw))return; const m=missionGroups.flatMap(g=>g.missions).find(m=>m.id===Number(raw)); if(!m)return; setMissionId(m.id); setGoal(en?m.goalEn:m.goal); setOutput(en?m.outputEn:m.output); },[en]);
 	const choices = [
 		["research", t("Nghiên cứu", "Research"), "MIA RESEARCH"],
 		["writing", t("Viết nội dung", "Writing"), "MIA WRITER"],
@@ -34,6 +38,7 @@ export function TaskCenter({ en }: { en: boolean }) {
 		if (sensitive(goal) || sensitive(output)) { setNotice(t("Không nhập mật khẩu hoặc khóa bí mật.", "Do not enter passwords or secret keys.")); return; }
 		const role = choices.find((choice) => choice[0] === kind)?.[2] ?? "MIA CENTRAL";
 		setPlan([
+			...(mission ? [t("Nhiệm vụ chiến lược: ", "Strategic mission: ")+String(mission.id).padStart(2,"0")+" · "+mission.name] : []),
 			t("Mục tiêu: ", "Goal: ") + goal.trim(),
 			t("Đầu ra: ", "Deliverable: ") + output.trim(),
 			t("Năng lực đề xuất: ", "Suggested capability: ") + role,
@@ -49,6 +54,10 @@ export function TaskCenter({ en }: { en: boolean }) {
 		} catch {
 			setNotice(t("Hãy chọn và sao chép văn bản thủ công.", "Select and copy the text manually."));
 		}
+	}
+	function handoff(){
+		if(!plan || sensitive(plan))return;
+		try { sessionStorage.setItem("mia:task-handoff:1",JSON.stringify({brief:plan,kind,created:Date.now()})); location.assign(url("chat")+"?handoff=1"); } catch { setNotice(t("Không thể chuyển tự động. Hãy sao chép và dán vào Chat.","Automatic handoff unavailable. Copy and paste into Chat.")); }
 	}
 	return (
 		<section className="mia-task-workspace">
@@ -68,8 +77,9 @@ export function TaskCenter({ en }: { en: boolean }) {
 				<h1>MIA TASK CENTER</h1>
 				<p>{t("Chuẩn bị nhiệm vụ và chuyển sang Chat để thực hiện cùng MIA.", "Prepare a task and continue in Chat with MIA.")}</p>
 				<form onSubmit={prepare}>
+					{mission && <p className="taskMissionContext">{String(mission.id).padStart(2,"0")} · {mission.name} — {t("Chỉ lập kế hoạch; chưa cấp quyền thực thi.","Planning only; no execution grant.")}</p>}
 					<label>{t("Mục tiêu nhiệm vụ", "Task goal")}
-						<textarea required maxLength={4000} rows={5} value={goal} onChange={(e) => { setGoal(e.target.value); setPlan(""); }} />
+						<textarea required maxLength={4000} rows={5} value={goal} onChange={(e) => { setGoal(e.target.value); setPlan(""); setNotice(""); }} />
 					</label>
 					<label>{t("Loại nhiệm vụ", "Task type")}
 						<select value={kind} onChange={(e) => { setKind(e.target.value); setPlan(""); }}>
@@ -77,7 +87,7 @@ export function TaskCenter({ en }: { en: boolean }) {
 						</select>
 					</label>
 					<label>{t("Sản phẩm mong muốn", "Expected deliverable")}
-						<input required maxLength={500} value={output} onChange={(e) => { setOutput(e.target.value); setPlan(""); }} />
+						<input required maxLength={500} value={output} onChange={(e) => { setOutput(e.target.value); setPlan(""); setNotice(""); }} />
 					</label>
 					<p role="status">{!plan && notice}</p><button type="submit" className="btn primary">{t("Tạo phiếu nhiệm vụ", "Create task brief")}</button>
 				</form>
@@ -85,10 +95,10 @@ export function TaskCenter({ en }: { en: boolean }) {
 					<h3>{t("Kế hoạch mẫu — chưa thực thi", "Template plan — not executed")}</h3>
 					<pre>{plan}</pre>
 					<button type="button" className="btn secondary" onClick={copy}>{t("Sao chép phiếu", "Copy brief")}</button>
-					<a className="btn primary" href={url("chat")}>{t("Mở Chat và dán phiếu", "Open Chat and paste brief")}</a>
+					<button type="button" className="btn primary" onClick={handoff}>{t("Chuyển phiếu sang Chat", "Send brief to Chat")}</button>
 					<p role="status">{notice}</p>
 				</section>}
-				<p>{t("Phiếu chỉ tồn tại trong trang hiện tại; chưa lưu cloud, chưa chạy nền, chưa gọi công cụ ngoài.", "The brief exists only on this page; no cloud storage, background execution or external tools yet.")}</p>
+				<p>{t("Phiếu không lưu cloud. Chỉ khi bạn chọn chuyển sang Chat, phiếu được lưu tạm trong tab này. Không tự gửi hoặc chạy nền.", "No cloud storage. Choosing handoff temporarily stores the brief in this tab. Nothing is sent or run automatically.")}</p>
 			</div>
 			<aside className="mia-task-roles">
 				<h2>{t("Bản đồ năng lực", "Capability map")}</h2>
