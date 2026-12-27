@@ -1,3 +1,4 @@
+import { TaskCenter } from "./TaskCenter";
 import { CloudPage } from "./Cloud";
 import { Foundations, Reader, isDoc } from "./Foundation";
 import { Chat } from "./Chat";
@@ -226,7 +227,9 @@ export function App({ path }: { path: string }) {
 				</div>
 			</header>
 			<main id="main">
-				{key === "chat" ? (
+				{key === "tasks" ? (
+					<TaskCenter en={en} />
+				) : key === "chat" ? (
 					<Chat en={en} />
 				) : !key ? (
 					<>
@@ -262,6 +265,7 @@ export function App({ path }: { path: string }) {
 								<p className="intro">{intro}</p>
 								<div className="actions flex justify-center gap-4">
 									{chat}
+									<a className="btn secondary" href={url("tasks")}>{labels.tasks}</a>
 									<a className="btn secondary" href="#explore">
 										<Compass size={20} />
 										{explore}
@@ -376,6 +380,7 @@ export function App({ path }: { path: string }) {
 						"privacy",
 						"terms",
 						"transparency",
+						"tasks",
 						"feedback",
 					].map((id) => (
 						<a href={url(id)} key={id}>
