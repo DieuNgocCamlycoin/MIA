@@ -53,11 +53,12 @@ export function App({ path }: { path: string }) {
 		features,
 		pages,
 	} = metadata(path);
+	const isWorkspace = key === "" || key === "chat";
 	const url = (id: string) => `${en ? "/en" : ""}/${id}${id ? "/" : ""}`;
 	const [menu, setMenu] = useState(false);
 	const [language, setLanguage] = useState(false);
 	const brand = (
-		<a className="brand flex items-center" href={url("")}>
+		<a className="brand flex items-center" href={url("welcome")}>
 			<img width="62" height="62" src="/brand/mia-logo.webp" alt="" />
 			<span>MIA</span>
 		</a>
@@ -155,11 +156,11 @@ export function App({ path }: { path: string }) {
 		};
 	}, []);
 	return (
-		<div className={key === "chat" ? "shell miaWorkspaceShell" : "shell"}>
+		<div className={isWorkspace ? "shell miaWorkspaceShell" : "shell"}>
 			<a href="#main" className="sr-only focus:not-sr-only">
 				{t("Đến nội dung", "Skip to content")}
 			</a>
-			{key !== "chat" && <header>
+			{!isWorkspace && <header>
 				<div className="bar flex items-center justify-between">
 					{brand}
 					<nav
@@ -172,7 +173,7 @@ export function App({ path }: { path: string }) {
 								<a
 									key={id}
 									aria-current={key === id ? "page" : undefined}
-									href={url(id)}
+									href={url(id || "welcome")}
 								>
 									{labels[id]}
 								</a>
@@ -226,9 +227,9 @@ export function App({ path }: { path: string }) {
 				</div>
 			</header>}
 			<main id="main">
-				{key === "chat" ? (
+				{isWorkspace ? (
 					<Chat en={en} />
-				) : !key ? (
+				) : key === "welcome" ? (
 					<>
 						<section className="hero">
 							<img
@@ -345,14 +346,14 @@ export function App({ path }: { path: string }) {
 						) : (
 							<p>{t("Không tìm thấy trang.", "Page not found.")}</p>
 						)}
-						<a className="btn secondary" href={`${url("")}#explore`}>
+						<a className="btn secondary" href={`${url("welcome")}#explore`}>
 							<ChevronLeft size={18} />
 							{explore}
 						</a>
 					</article>
 				)}
 			</main>
-			{key !== "chat" && <footer>
+			{!isWorkspace && <footer>
 				<img
 					loading="lazy"
 					className="seal"
