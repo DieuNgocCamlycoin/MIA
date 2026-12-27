@@ -7,6 +7,7 @@ export function MissionCenter({en}:{en:boolean}) {
  const [query,setQuery]=useState("");
  const [group,setGroup]=useState(0);
  const [selected,setSelected]=useState<number|null>(null);
+ const [showGroups,setShowGroups]=useState(false);
  const normalize=(s:string)=>s.normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d").toLowerCase();
  const q=normalize(query.trim());
  const rows=missionGroups.flatMap(g=>g.missions.map(m=>({...m,group:g}))).filter(m=>(!group||m.group.id===group)&&normalize([String(m.id),m.name,m.goal,m.output,m.group.name,m.group.vi].join(" ")).includes(q));
@@ -14,13 +15,12 @@ export function MissionCenter({en}:{en:boolean}) {
  <aside className="missionNav">
  <a className="missionBrand" href={en?"/en/":"/"}><img src="/brand/mia-logo.webp" alt="" width="46" height="46"/><strong>MIA</strong></a>
  <a className="missionBack" href={en?"/en/":"/"}><ArrowLeft size={18}/>{t("Về Workspace","Back to workspace")}</a>
- <p>{t("NHÓM CHIẾN LƯỢC","STRATEGIC GROUPS")}</p>
- <button type="button" aria-pressed={group===0} onClick={()=>{setGroup(0);setSelected(null)}}>{t("Tất cả nhiệm vụ","All missions")} <span>64</span></button>
- {missionGroups.map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>{setGroup(g.id);setSelected(null)}}>{String(g.id).padStart(2,"0")} · {en?g.name:g.vi}<span>8</span></button>)}
- <a className="missionBack" href={en?"/en/missions/":"/missions/"} lang={en?"en":"vi"} hidden>Mission Registry</a>
- <a className="missionBack" href={en?"/missions/":"/en/missions/"}>{en?"Tiếng Việt":"English"}</a>
+ <button type="button" className="missionGroupToggle" aria-expanded={showGroups} onClick={()=>setShowGroups(!showGroups)}>{t("Nhóm chiến lược","Strategic groups")} {showGroups?"−":"+"}</button><div className={"missionGroupList"+(showGroups?" isOpen":"")}><p>{t("NHÓM CHIẾN LƯỢC","STRATEGIC GROUPS")}</p>
+ <button type="button" aria-pressed={group===0} onClick={()=>{setGroup(0);setSelected(null);setShowGroups(false)}}>{t("Tất cả nhiệm vụ","All missions")} <span>64</span></button>
+ {missionGroups.map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>{setGroup(g.id);setSelected(null);setShowGroups(false)}}>{String(g.id).padStart(2,"0")} · {en?g.name:g.vi}<span>8</span></button>)}
+ </div><a className="missionBack" href={en?"/missions/":"/en/missions/"}>{en?"Tiếng Việt":"English"}</a>
  </aside>
- <main className="missionMain">
+ <div className="missionMain">
  <div className="missionEyebrow">FUN GLOBAL LIGHT AGENTS NETWORK</div>
  <h1>{t("Danh mục nhiệm vụ","Mission Registry")}</h1>
  <p>{t("Một MIA Central · 8 nhóm chiến lược · 64 loại nhiệm vụ","One MIA Central · 8 strategic groups · 64 mission types")}</p>
@@ -31,5 +31,5 @@ export function MissionCenter({en}:{en:boolean}) {
  <div className="missionRows">{rows.map(m=><article key={m.id} className="missionRow"><button type="button" aria-expanded={selected===m.id} onClick={()=>setSelected(selected===m.id?null:m.id)}><span className="missionNumber">{String(m.id).padStart(2,"0")}</span><span><strong>{m.name}</strong><small>{en?m.group.name:m.group.vi}</small></span><span className="missionState">{t("Định hướng","Planned")}</span></button>{selected===m.id&&<div className="missionDetails"><p><strong>{t("Mục tiêu","Goal (Vietnamese source)")}</strong> {m.goal}</p><p><strong>{t("Đầu ra dự kiến","Expected output (Vietnamese source)")}</strong> {m.output}</p><p>{t("Điều kiện: cần công cụ, quyền hạn và tiêu chí nghiệm thu trước khi thực thi.","Requires tools, authorization and acceptance criteria before execution.")}</p></div>}</article>)}</div>
  {!rows.length&&<p>{t("Không tìm thấy nhiệm vụ phù hợp.","No matching missions.")}</p>}
  <a className="missionBack" href={en?"/en/master-plan/":"/master-plan/"}><BookOpen size={18}/>MIA Master Plan</a>
- </main></section>
+ </div></section>
 }
