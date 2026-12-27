@@ -395,3 +395,58 @@
 @media(forced-colors:active) {
  .miaWorkspaceShell .miaChatCanvas .welcome h1,.miaWorkspaceShell .miaRail.expanded .miaRailBrand span {background:none;color:CanvasText;-webkit-text-fill-color:CanvasText;filter:none}
 }
+
+/* V3 design tokens: use the original metallic brand, restrained surfaces. */
+.miaWorkspaceShell {
+ --mia-surface:#fffefa; --mia-sidebar:#faf7ef; --mia-line:#e9dfcb;
+ --mia-text:#382b20; --mia-accent:#946719; --mia-muted:#756957;
+}
+.miaWorkspaceShell .talk.miaPearl.wideRail {grid-template-columns:244px minmax(0,1fr)}
+.miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:244px minmax(0,1fr) 320px}
+.miaWorkspaceShell .talk.miaPearl.hasArchive:not(.wideRail) {grid-template-columns:58px minmax(0,1fr) 320px}
+.miaWorkspaceShell .miaRail {background:var(--mia-sidebar);overflow:hidden;gap:4px;padding:12px 10px}
+.miaNavScroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.miaNavScroll > p {font-size:10px;letter-spacing:.06em;color:var(--mia-muted);font-weight:700;margin:16px 9px 5px}
+.miaNavGroup[hidden] {display:none}
+.miaRail:not(.expanded) .miaGroup,.miaRail:not(.expanded) .miaNavScroll > p {display:none}
+.miaWorkspaceShell .miaRail.expanded .miaGroup {justify-content:space-between;font-size:10px;letter-spacing:.035em;color:var(--mia-muted);margin-top:12px;min-height:30px}
+.miaWorkspaceShell .miaRail.expanded .miaNavScroll a,.miaWorkspaceShell .miaRail.expanded .miaNavScroll button:not(.miaGroup) {min-height:38px}
+.miaRailFooter {flex-shrink:0;border-top:1px solid var(--mia-line);padding-top:6px}
+.miaWorkspaceShell .miaChatCanvas {background:radial-gradient(ellipse at 55% 24%,#fff6dc66,transparent 52%),var(--mia-surface)}
+.miaWorkspaceShell .welcome {max-width:760px;width:100%}
+.miaWelcomeMark {display:block;margin:0 auto 16px;font:400 42px/1.1 Georgia,serif;color:#b58a32}
+.miaWorkspaceShell .welcome p {color:var(--mia-muted);max-width:550px}
+.miaQuickActions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px auto 0}
+.miaWorkspaceShell .miaQuickActions button {border:1px solid var(--mia-line);background:white;min-height:40px;padding:8px 16px;border-radius:12px;color:var(--mia-accent)}
+.miaFoundationIdeas {margin:18px auto 0;max-width:480px;font-size:13px;color:var(--mia-muted)}
+.miaFoundationIdeas summary {cursor:pointer;list-style-position:inside}
+.miaWorkspaceShell .miaChatCanvas .compose {width:min(100%,900px)}
+.miaComposerToolbar {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+.miaModeLabel {font-size:12px;color:var(--mia-muted)}
+.miaAIShortcut {margin-left:auto;border:1px solid var(--mia-line);color:var(--mia-accent)}
+.miaWorkspaceShell .compose form {border-color:#dacaa9;box-shadow:0 3px 18px #9467190a;border-radius:18px}
+.miaWorkspaceShell .talk .miaHistory {background:var(--mia-sidebar);padding:16px}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs button {width:100%;max-width:none;min-height:36px;white-space:normal;overflow-wrap:anywhere;justify-content:center;background:white;border:1px solid var(--mia-line)}
+.miaWorkspaceShell .talk .miaHistory .miaPanelTabs button[aria-pressed="true"] {background:#f3e6c4;border-color:#d5b66e}
+@media(max-width:1100px) and (min-width:901px) {
+ .miaWorkspaceShell .talk.miaPearl.wideRail.hasArchive {grid-template-columns:204px minmax(0,1fr) 260px}
+}
+@media(max-width:900px) {
+ .miaWorkspaceShell .talk.miaPearl.miaMobile {grid-template-columns:52px minmax(0,1fr)}
+ .miaWorkspaceShell .miaRail.expanded {position:absolute;z-index:12;left:0;top:0;bottom:0;width:min(270px,85vw);box-shadow:8px 0 28px #76501d22}
+ .miaWorkspaceShell .miaRail.expanded a,.miaWorkspaceShell .miaRail.expanded button {width:100%;height:auto;justify-content:flex-start;padding:7px 9px}
+ .miaWorkspaceShell .miaRail.expanded span {display:block}
+ .miaWorkspaceShell .miaRail.expanded .miaGroup {justify-content:space-between}
+ .miaWorkspaceShell .miaRail:not(.expanded) .miaNavScroll a,.miaWorkspaceShell .miaRail:not(.expanded) .miaNavScroll button {margin:4px auto}
+ .miaWorkspaceShell .miaChatCanvas {padding:10px}
+ .miaQuickActions {gap:6px;margin-top:14px}
+ .miaWorkspaceShell .miaQuickActions button {padding:7px 10px;font-size:12px}
+ .miaComposerToolbar {gap:4px}
+ .miaComposerToolbar button {font-size:11px;padding:6px}
+}
+@media(max-height:560px) {
+ .miaWorkspaceShell .miaWelcomeMark {font-size:25px;margin-bottom:6px}
+ .miaWorkspaceShell .welcome h1 {font-size:25px}
+ .miaWorkspaceShell .miaQuickActions {margin-top:8px}
+}
