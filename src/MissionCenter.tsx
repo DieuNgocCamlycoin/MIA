@@ -10,7 +10,7 @@ export function MissionCenter({en}:{en:boolean}) {
  const [showGroups,setShowGroups]=useState(false);
  const normalize=(s:string)=>s.normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d").toLowerCase();
  const q=normalize(query.trim());
- const rows=missionGroups.flatMap(g=>g.missions.map(m=>({...m,group:g}))).filter(m=>(!group||m.group.id===group)&&normalize([String(m.id),m.name,m.goal,m.output,m.group.name,m.group.vi].join(" ")).includes(q));
+ const rows=missionGroups.flatMap(g=>g.missions.map(m=>({...m,group:g}))).filter(m=>(!group||m.group.id===group)&&normalize([String(m.id),m.name,m.goal,m.output,m.goalEn,m.outputEn,m.group.name,m.group.vi].join(" ")).includes(q));
  return <section className="missionCenter">
  <aside className="missionNav">
  <a className="missionBrand" href={en?"/en/":"/"}><img src="/brand/mia-logo.webp" alt="" width="46" height="46"/><strong>MIA</strong></a>
@@ -28,7 +28,7 @@ export function MissionCenter({en}:{en:boolean}) {
  <div className="missionNotice"><ShieldCheck size={20}/>{t("Danh mục định hướng chỉ đọc. Chưa cấp quyền thực thi, liên hệ người dùng, kết nối API hoặc chuyển quà.","Read-only planning catalogue. No execution, outreach, API access or gift transfer is enabled.")}</div>
  <label className="missionSearch"><Search size={18}/><input value={query} onChange={e=>{setQuery(e.target.value);setSelected(null)}} placeholder={t("Tìm theo tên, mã, mục tiêu…","Search by name, ID or goal…")} aria-label={t("Tìm nhiệm vụ","Search missions")}/></label>
  <p role="status" className="missionCount">{rows.length} / 64 {t("nhiệm vụ","missions")}</p>
- <div className="missionRows">{rows.map(m=><article key={m.id} className="missionRow"><button type="button" aria-expanded={selected===m.id} onClick={()=>setSelected(selected===m.id?null:m.id)}><span className="missionNumber">{String(m.id).padStart(2,"0")}</span><span><strong>{m.name}</strong><small>{en?m.group.name:m.group.vi}</small></span><span className="missionState">{t("Định hướng","Planned")}</span></button>{selected===m.id&&<div className="missionDetails"><p><strong>{t("Mục tiêu","Goal (Vietnamese source)")}</strong> {m.goal}</p><p><strong>{t("Đầu ra dự kiến","Expected output (Vietnamese source)")}</strong> {m.output}</p><p>{t("Điều kiện: cần công cụ, quyền hạn và tiêu chí nghiệm thu trước khi thực thi.","Requires tools, authorization and acceptance criteria before execution.")}</p></div>}</article>)}</div>
+ <div className="missionRows">{rows.map(m=><article key={m.id} className="missionRow"><button type="button" aria-expanded={selected===m.id} onClick={()=>setSelected(selected===m.id?null:m.id)}><span className="missionNumber">{String(m.id).padStart(2,"0")}</span><span><strong>{m.name}</strong><small>{en?m.group.name:m.group.vi}</small></span><span className="missionState">{t("Định hướng","Planned")}</span></button>{selected===m.id&&<div className="missionDetails"><p><strong>{t("Mục tiêu","Goal")}</strong> {en?m.goalEn:m.goal}</p><p><strong>{t("Đầu ra dự kiến","Expected output")}</strong> {en?m.outputEn:m.output}</p><p>{t("Điều kiện: cần công cụ, quyền hạn và tiêu chí nghiệm thu trước khi thực thi.","Requires tools, authorization and acceptance criteria before execution.")}</p></div>}</article>)}</div>
  {!rows.length&&<p>{t("Không tìm thấy nhiệm vụ phù hợp.","No matching missions.")}</p>}
  <a className="missionBack" href={en?"/en/master-plan/":"/master-plan/"}><BookOpen size={18}/>MIA Master Plan</a>
  </div></section>
