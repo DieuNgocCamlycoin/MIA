@@ -19,6 +19,10 @@ import {
 	Palette,
 	GraduationCap,
 	ShieldCheck,
+	Globe,
+	UserRound,
+	FolderOpen,
+	Network,
 	Settings,
 	X,
 	Plus,
@@ -90,7 +94,10 @@ export function Chat({ en }: { en: boolean }) {
 	const [open, toggle] = useState(true);
 	const [archiveQuery, setArchiveQuery] = useState("");
 	const [railExpanded, setRailExpanded] = useState(true);
-	const [panel, setPanel] = useState<"history" | "tasks" | "sources">("history");
+	const [panel, setPanel] = useState<"history" | "tasks" | "sources" | "outputs" | "capabilities">("history");
+	const [toolsOpen, setToolsOpen] = useState(false);
+	const [localeQuery, setLocaleQuery] = useState("");
+	useEffect(() => { const current = new URLSearchParams(location.search); const safe = new URLSearchParams(); for (const key of ["book", "ref"]) { const value = current.get(key); if (value && (key === "book" ? /^(vi|en)$/.test(value) : /^\d{1,3}:\d+\.\d+$/.test(value))) safe.set(key, value); } setLocaleQuery(safe.size ? "?" + safe.toString() : ""); }, []);
 	const [draft, write] = useState("");
 	const [notice, say] = useState("");
 	const [progress, loading] = useState<number | null>(null);
@@ -484,7 +491,7 @@ export function Chat({ en }: { en: boolean }) {
 			<aside className={railExpanded ? "miaRail expanded" : "miaRail"} aria-label={t("Không gian làm việc MIA", "MIA workspace")}>
 				<a className="miaRailBrand" href={en ? "/en/" : "/"} aria-label={t("Trang chủ MIA", "MIA home")}><img src="/brand/mia-logo.webp" alt="" /><span>MIA</span></a>
 				<button type="button" onClick={() => setRailExpanded(!railExpanded)} aria-expanded={railExpanded} aria-label={t("Thu gọn hoặc mở rộng menu", "Toggle navigation")}><Menu /><span>{t("Thu gọn menu", "Collapse menu")}</span></button>
-				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { switchTo(blank()); job(1); }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
+				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { switchTo(blank()); job(1); toggle(true); setPanel("tasks"); setToolsOpen(true); }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
 				<p>WORKSPACE</p>
 				<button type="button" disabled={busy} onClick={() => { switchTo(blank()); job(0); }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
 				<button type="button" onClick={() => { toggle(true); setPanel("tasks"); }} aria-label={t("Nhiệm vụ", "Tasks")}><ListChecks /><span>MIA Tasks</span></button>
@@ -495,20 +502,23 @@ export function Chat({ en }: { en: boolean }) {
 				<a href={en ? "/en/studio/" : "/studio/"} aria-label="Creative Studio"><Palette /><span>Creative Studio</span></a>
 				<a href={en ? "/en/academy/" : "/academy/"} aria-label="MIA Academy"><GraduationCap /><span>MIA Academy</span></a>
 				<a href={en ? "/en/daily-love/" : "/daily-love/"} aria-label="Daily Love"><Heart /><span>Daily Love</span></a>
+				<p>ECOSYSTEM</p>
+				<button type="button" onClick={() => { toggle(true); setPanel("capabilities"); }} aria-label={t("Đội ngũ và kết nối", "Team and integrations")}><Network /><span>{t("Đội ngũ & kết nối", "Team & integrations")}</span></button>
+				<button type="button" onClick={() => { toggle(true); setPanel("outputs"); }} aria-label={t("Sản phẩm phiên này", "Session outputs")}><FolderOpen /><span>{t("Sản phẩm", "Outputs")}</span></button>
 				<p>SYSTEM</p>
 				<a href={en ? "/en/constitution/" : "/constitution/"} aria-label="MIA Foundation"><ShieldCheck /><span>MIA Foundation</span></a>
+				<a href="/foundation/" aria-label={t("Tài liệu nền tảng", "Foundation library")}><BookOpen /><span>{t("Tài liệu nền tảng", "Foundation library")}</span></a>
+				<a href={(en ? "/chat/" : "/en/chat/") + localeQuery} aria-label={t("Chuyển sang tiếng Anh", "Switch to Vietnamese")}><Globe /><span>{en ? "Tiếng Việt" : "English"}</span></a>
+				<a href={en ? "/en/login/" : "/login/"} aria-label={t("Tài khoản", "Account")}><UserRound /><span>{t("Tài khoản", "Account")}</span></a>
 				<a className="miaRailSettings" href={en ? "/en/settings/" : "/settings/"} aria-label={t("Cài đặt", "Settings")}><Settings /><span>{t("Cài đặt", "Settings")}</span></a>
 			</aside>
 			<div className="miaChatCanvas">
 			<div className="talkBar">
-				<button type="button" disabled={busy} onClick={() => switchTo(blank())}>
-					<Plus />
-					{t("Trò chuyện mới", "New chat")}
-				</button>
+				<span className="miaChatStatus">{engine ? t("AI trên thiết bị", "On-device AI") : t("Tra cứu tri thức", "Knowledge lookup")}</span>
 				<button
 					type="button"
 					aria-expanded={open}
-					onClick={() => toggle(!open)}
+					onClick={() => { if (open && panel === "history") toggle(false); else { toggle(true); setPanel("history"); } }}
 				>
 					<History />
 					{t("Đã lưu", "Saved")} ({saved.length})
@@ -682,6 +692,8 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
+				<button type="button" className="miaToolsToggle" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}><Settings />{t("Công cụ & chế độ", "Tools & modes")}</button>
+				<div className="miaToolSettings" hidden={!toolsOpen}>
 				<div className="jobBar">
 					<select
 						aria-label={t("Nhiệm vụ", "Task")}
@@ -821,6 +833,7 @@ export function Chat({ en }: { en: boolean }) {
 								: t("Bật AI trên thiết bị", "Enable on-device AI")}
 					</button>
 				</div>
+				</div>
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
@@ -885,7 +898,7 @@ export function Chat({ en }: { en: boolean }) {
 				<aside className="archive miaHistory" aria-label={t("Lịch sử hội thoại", "Chat history")}>
 					<div className="miaHistoryHead"><h2>MIA Smart Panel</h2><button type="button" onClick={() => toggle(false)} aria-label={t("Đóng lịch sử", "Close history")}><X /></button></div>
 					<div className="miaPanelTabs" aria-label={t("Nội dung panel", "Panel content")}>
-					{(["history", "tasks", "sources"] as const).map((tab) => <button key={tab} type="button" aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === "history" ? t("Lịch sử", "History") : tab === "tasks" ? t("Nhiệm vụ", "Tasks") : t("Nguồn", "Sources")}</button>)}
+					{(["history", "tasks", "sources", "outputs", "capabilities"] as const).map((tab) => <button key={tab} type="button" aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === "history" ? t("Lịch sử", "History") : tab === "tasks" ? t("Nhiệm vụ", "Tasks") : tab === "sources" ? t("Nguồn", "Sources") : tab === "outputs" ? t("Sản phẩm", "Outputs") : t("Năng lực", "Capabilities")}</button>)}
 					</div>
 					{panel === "history" && <>
 					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
@@ -918,7 +931,9 @@ export function Chat({ en }: { en: boolean }) {
 					</>}
 					{panel === "tasks" && <section className="miaPanelContent"><p>{t("Nhiệm vụ trong hội thoại hiện tại", "Tasks in this conversation")}</p>{turns.filter((x) => !!x.jobId && x.result).length ? turns.filter((x) => !!x.jobId && x.result).map((x, i) => <article key={String(i) + x.q}><strong>{x.q}</strong><p>{x.result === "done" ? t("Bản nháp hoàn thành", "Draft complete") : x.result === "working" ? t("Đang thực hiện", "Working") : x.result === "stopped" ? t("Đã dừng", "Stopped") : x.result === "blocked" ? t("Bị chặn", "Blocked") : t("Thất bại", "Failed")}</p></article>) : <p>{t("Chưa có nhiệm vụ trong phiên này.", "No tasks in this session.")}</p>}<p>{t("Chưa hỗ trợ chạy nền.", "Background execution is not available.")}</p></section>}
 					{panel === "sources" && <section className="miaPanelContent"><p>{t("Nguồn trong câu trả lời mới nhất", "Sources in latest answer")}</p>{turns.at(-1)?.refs?.length ? <Sources refs={turns.at(-1)?.refs ?? []} /> : <p>{t("Chưa có trích dẫn.", "No citations yet.")}</p>}</section>}
-					<img className="miaHistoryPortrait" src="/brand/mia-hero.webp" alt="" />
+					{panel === "outputs" && <section className="miaPanelContent"><p>{t("Bản nháp từ hội thoại này. Không tự động lưu hoặc chia sẻ.", "Drafts from this conversation. Not automatically saved or shared.")}</p>{turns.filter((x) => x.result === "done" && x.a).map((x, i) => <article key={String(i) + x.q}><strong>{x.q}</strong><p>{x.a.slice(0, 150)}{x.a.length > 150 ? "…" : ""}</p><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(x.a); say(t("Đã sao chép.", "Copied.")); } catch { say(t("Không sao chép được.", "Copy failed.")); } }}>{t("Sao chép bản nháp", "Copy draft")}</button></article>)}{!turns.some((x) => x.result === "done" && x.a) && <p>{t("Chưa có bản nháp nhiệm vụ.", "No task drafts yet.")}</p>}</section>}
+					{panel === "capabilities" && <section className="miaPanelContent"><p>{t("Năng lực hiện tại: tra cứu tài liệu, AI trên thiết bị (khi bật), nghiên cứu, viết, sáng tác và lập kế hoạch dạng bản nháp.", "Current capabilities: document lookup, on-device AI when enabled, research, writing, creation and planning drafts.")}</p><p>{t("Đội ngũ Agent độc lập, dự án lưu cloud, công cụ bên ngoài và media đang trong lộ trình, chưa hoạt động.", "Independent agents, cloud projects, external tools and media are planned, not active.")}</p><a href={en ? "/en/master-plan/" : "/master-plan/"}>{t("Đọc Master Plan", "Read Master Plan")} ↗</a></section>}
+					<div className="miaPanelMission"><strong>MIA</strong><p>{t("Tình yêu · Trí tuệ · Sáng tạo · Phụng sự", "Love · Wisdom · Creation · Service")}</p></div>
 				</aside>
 			)}
 		</section>
