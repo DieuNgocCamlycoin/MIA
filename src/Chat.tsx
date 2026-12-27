@@ -490,7 +490,7 @@ export function Chat({ en }: { en: boolean }) {
 	return (
 		<section className={["talk miaPearl", open ? "hasArchive" : "", railExpanded ? "wideRail" : ""].join(" ")}>
 			<aside className={railExpanded ? "miaRail expanded" : "miaRail"} aria-label={t("Không gian làm việc MIA", "MIA workspace")}>
-				<a className="miaRailBrand" href={en ? "/en/" : "/"} aria-label={t("Trang chủ MIA", "MIA home")}><img src="/brand/mia-logo.webp" alt="" /><span>MIA</span></a>
+				<a className="miaRailBrand" href={en ? "/en/welcome/" : "/welcome/"} aria-label={t("Giới thiệu MIA", "About MIA")}><img src="/brand/mia-logo.webp" alt="" /><span>MIA</span></a>
 				<button type="button" onClick={() => setRailExpanded(!railExpanded)} aria-expanded={railExpanded} aria-label={t("Thu gọn hoặc mở rộng menu", "Toggle navigation")}><Menu /><span>{t("Thu gọn menu", "Collapse menu")}</span></button>
 				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { switchTo(blank()); job(1); toggle(true); setPanel("tasks"); setToolsOpen(true); }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
 				<p>WORKSPACE</p>
@@ -507,6 +507,7 @@ export function Chat({ en }: { en: boolean }) {
 				<button type="button" onClick={() => { toggle(true); setPanel("capabilities"); }} aria-label={t("Đội ngũ và kết nối", "Team and integrations")}><Network /><span>{t("Đội ngũ & kết nối", "Team & integrations")}</span></button>
 				<button type="button" onClick={() => { toggle(true); setPanel("outputs"); }} aria-label={t("Sản phẩm phiên này", "Session outputs")}><FolderOpen /><span>{t("Sản phẩm", "Outputs")}</span></button>
 				<p>SYSTEM</p>
+				<a href={en ? "/en/welcome/" : "/welcome/"} aria-label={t("Giới thiệu và sứ mệnh", "Welcome and mission")}><Sun /><span>{t("Giới thiệu MIA", "Welcome to MIA")}</span></a>
 				<a href={en ? "/en/constitution/" : "/constitution/"} aria-label="MIA Foundation"><ShieldCheck /><span>MIA Foundation</span></a>
 				<a href="/foundation/" aria-label={t("Tài liệu nền tảng", "Foundation library")}><BookOpen /><span>{t("Tài liệu nền tảng", "Foundation library")}</span></a>
 				<a href={(en ? "/chat/" : "/en/chat/") + localeQuery} aria-label={t("Chuyển sang tiếng Anh", "Switch to Vietnamese")}><Globe /><span>{en ? "Tiếng Việt" : "English"}</span></a>
