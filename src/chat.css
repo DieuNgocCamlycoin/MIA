@@ -315,3 +315,33 @@
 	.miaChatCanvas .talkBar {gap:2px}
 	.talk .miaHistory {max-height:160px}
 }
+
+/* Expandable mission-aligned workspace navigation and contextual panel. */
+.talk.miaPearl.wideRail {grid-template-columns:minmax(170px,200px) minmax(0,1fr)}
+.talk.miaPearl.wideRail.hasArchive {grid-template-columns:minmax(170px,200px) minmax(0,1fr) minmax(215px,270px)}
+.miaRail {overflow:auto;align-items:stretch;gap:5px}
+.miaRail a,.miaRail button {margin-inline:auto;flex-shrink:0}
+.miaRail span,.miaRail > p {display:none}
+.miaRail.expanded a,.miaRail.expanded button {width:100%;height:auto;min-height:37px;display:flex;justify-content:flex-start;gap:9px;border:0;background:transparent;border-radius:10px;padding:7px 9px;text-align:left;font-size:13px}
+.miaRail.expanded span {display:block;min-width:0;overflow-wrap:anywhere}
+.miaRail.expanded > p {display:block;font-size:10px;font-weight:700;color:#8a652f;margin:12px 7px 2px}
+.miaRail.expanded .miaRailBrand span {font:700 24px var(--serif);color:#946719}
+.miaRail.expanded .miaNewTask {background:linear-gradient(125deg,#fff3c7,#e7ba4c,#fff0bc);border:1px solid #d6b265;color:#54370d;font-weight:700}
+.talk .miaHistory .miaPanelTabs {display:flex;gap:2px;flex-wrap:wrap;background:transparent;border:0;border-radius:0}
+.talk .miaHistory .miaPanelTabs button {flex:1;white-space:nowrap;font-size:12px;padding:7px 5px;justify-content:center;margin:0}
+.miaPanelTabs button[aria-pressed="true"] {background:#fff4d3;color:#805411}
+.miaPanelContent {min-width:0;font-size:13px;overflow-wrap:anywhere}
+.miaPanelContent article {background:#fffdf8;border:1px solid #e6d5b6;border-radius:12px;padding:10px;margin:8px 0}
+.miaPanelContent .reference {font-size:12px;padding:8px}
+@media(max-width:1150px) {
+	.talk.miaPearl.wideRail.hasArchive {grid-template-columns:165px minmax(0,1fr) 205px}
+}
+@media(max-width:900px) {
+	.talk.miaPearl.wideRail,.talk.miaPearl.wideRail.hasArchive {grid-template-columns:48px minmax(0,1fr)}
+	.miaRail.expanded a,.miaRail.expanded button {width:40px;height:40px;justify-content:center;padding:0}
+	.miaRail.expanded span,.miaRail.expanded > p {display:none}
+}
+@media(max-width:600px) {
+	.talk.miaPearl.wideRail,.talk.miaPearl.wideRail.hasArchive {grid-template-columns:36px minmax(0,1fr)}
+	.miaRail.expanded a,.miaRail.expanded button {width:32px;height:32px;min-height:32px}
+}
