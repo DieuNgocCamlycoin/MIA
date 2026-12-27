@@ -203,11 +203,12 @@ export function App({ path }: { path: string }) {
 						</div>
 						<a
 							className="accountLink"
-							aria-label={labels.login}
-							title={labels.login}
-							href={url("login")}
+							aria-label={t("Hồ sơ và tài khoản", "Profile and account")}
+							title={t("Hồ sơ và tài khoản", "Profile and account")}
+							href={url("settings")}
 						>
 							<UserRound size={21} />
+							<span className="hidden sm:inline">{t("Tài khoản", "Account")}</span>
 						</a>
 						{chat}
 						<button

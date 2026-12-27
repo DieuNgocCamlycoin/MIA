@@ -1,3 +1,4 @@
+import { AvatarEditor } from "./AvatarEditor";
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
@@ -500,8 +501,9 @@ export function Account({ en }: { en: boolean }) {
 					? signup
 					: login;
 	return (
-		<div className="account">
+		<div className={`account${user && !reset ? " userCenter" : ""}`}>
 			<h2>{title}</h2>
+			{user && !reset && client && <AvatarEditor key={user.id} client={client} uid={user.id} en={en} name={profile?.name ?? ""} />}
 			{user && (
 				<div className="identity">
 					{user.email}
