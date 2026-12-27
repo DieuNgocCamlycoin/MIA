@@ -1,6 +1,7 @@
 import { CloudPage } from "./Cloud";
 import { Foundations, Reader, isDoc } from "./Foundation";
 import { Chat } from "./Chat";
+import { MissionCenter } from "./MissionCenter";
 import { useEffect, useState } from "react";
 import {
 	MessageCircle,
@@ -53,7 +54,7 @@ export function App({ path }: { path: string }) {
 		features,
 		pages,
 	} = metadata(path);
-	const isWorkspace = key === "" || key === "chat";
+	const isWorkspace = key === "" || key === "chat" || key === "missions";
 	const url = (id: string) => `${en ? "/en" : ""}/${id}${id ? "/" : ""}`;
 	const [menu, setMenu] = useState(false);
 	const [language, setLanguage] = useState(false);
@@ -228,7 +229,7 @@ export function App({ path }: { path: string }) {
 			</header>}
 			<main id="main">
 				{isWorkspace ? (
-					<Chat en={en} />
+					key === "missions" ? <MissionCenter en={en} /> : <Chat en={en} />
 				) : key === "welcome" ? (
 					<>
 						<section className="hero">
