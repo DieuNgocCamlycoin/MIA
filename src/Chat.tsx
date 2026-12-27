@@ -108,7 +108,7 @@ export function Chat({ en }: { en: boolean }) {
 	const [engine, enable] = useState<MLCEngine>();
 	const [task, job] = useState(0);
 	useEffect(()=>{const m=new URLSearchParams(location.search).get("mode");if(m==="research")job(1);else if(m==="creation")job(2);else if(m==="writing")job(3);},[]);
-	useEffect(()=>{ if(new URLSearchParams(location.search).get("handoff")!=="1")return; try { const raw=sessionStorage.getItem("mia:task-handoff:1"); sessionStorage.removeItem("mia:task-handoff:1"); if(!raw)return; const v=JSON.parse(raw); if(typeof v.brief!=="string" || v.brief.length>6500 || sensitive(v.brief) || typeof v.created!=="number" || Date.now()-v.created>300000 || v.created>Date.now())return; write(v.brief); job(v.kind==="research"?1:v.kind==="writing"?3:4); }catch{} finally{ const u=new URL(location.href); u.searchParams.delete("handoff"); history.replaceState(null,"",u.pathname+u.search+u.hash); } },[]);
+	useEffect(()=>{ if(new URLSearchParams(location.search).get("handoff")!=="1")return; try { const raw=sessionStorage.getItem("mia:task-handoff:1"); sessionStorage.removeItem("mia:task-handoff:1"); if(!raw)return; const v=JSON.parse(raw); if(typeof v.brief!=="string" || v.brief.length>6500 || sensitive(v.brief) || typeof v.created!=="number" || Date.now()-v.created>300000 || v.created>Date.now())return; write(v.brief); job(v.kind==="research"?1:v.kind==="creation"?2:v.kind==="writing"?3:4); }catch{} finally{ const u=new URL(location.href); u.searchParams.delete("handoff"); history.replaceState(null,"",u.pathname+u.search+u.hash); } },[]);
 	const [memo, note] = useState("");
 	const [scope, scopeTo] = useState("");
 	useEffect(() => {
