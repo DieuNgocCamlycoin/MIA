@@ -1,0 +1,17 @@
+import {useState} from "react";
+import {ArrowLeft,Heart,Sunrise,Sparkles,BookOpen,HandHeart,Flower2} from "lucide-react";
+import "./mission-center.css";
+import "./intelligence-center.css";
+import "./studio-workspace.css";
+export function DailyLove({en}:{en:boolean}){
+const t=(vi:string,eng:string)=>en?eng:vi;const base=en?"/en/":"/";
+const practices=[
+{icon:Sunrise,title:t("Khởi đầu ngày mới","Morning inspiration"),body:t("Chọn một ý định tử tế và thực tế cho hôm nay.","Choose one kind, practical intention for today.")},
+{icon:Heart,title:t("Lòng biết ơn","Gratitude"),body:t("Nhớ lại ba điều bạn trân trọng và một người bạn muốn cảm ơn.","Recall three things you appreciate and someone you want to thank.")},
+{icon:Sparkles,title:t("Lời khẳng định","Affirmations"),body:t("Tôi có thể học hỏi, sáng tạo và lựa chọn hành động tử tế.","I can learn, create and choose kind actions.")},
+{icon:BookOpen,title:t("Chiêm nghiệm trí tuệ","Wisdom reflection"),body:t("Đọc một đoạn nguồn và suy ngẫm về cách áp dụng trong đời sống.","Read a source passage and consider how to apply it in daily life.")},
+{icon:Flower2,title:t("Thiền định","Meditation"),body:t("Ngồi thoải mái, thở tự nhiên và dành vài phút quan sát cảm xúc.","Sit comfortably, breathe naturally and spend a few minutes observing feelings.")},
+{icon:HandHeart,title:t("Hành động yêu thương","Acts of love"),body:t("Lựa chọn một hành động hữu ích, tôn trọng nhu cầu và sự tự nguyện của người khác.","Choose one useful action that respects another person's needs and consent.")}];
+const [done,setDone]=useState<number[]>([]);
+return <section className="missionCenter intelligenceCenter"><aside className="missionNav"><a className="missionBrand" href={base}><img src="/brand/mia-logo.webp" width="46" height="46" alt=""/><strong>MIA</strong></a><a className="missionBack" href={base}><ArrowLeft size={18}/>{t("Về Workspace","Back to workspace")}</a><a className="missionBack" href={base+"wisdom/"}>Wisdom Center</a><a className="missionBack" href={base+"academy/"}>MIA Academy</a><a className="missionBack" href={base+"studio/"}>Creative Studio</a><a className="missionBack" href={en?"/daily-love/":"/en/daily-love/"}>{en?"Tiếng Việt":"English"}</a></aside><div className="missionMain"><div className="missionEyebrow">MIA · PURE LOVE IN DAILY LIFE</div><h1>Daily Love</h1><p>{t("Sáu gợi ý thực hành tự nguyện, không phải thước đo giá trị tinh thần.","Six optional practices, not a measure of spiritual worth.")}</p><p role="status">{done.length}/6 {t("hoạt động tự đánh dấu trong phiên này","activities self-marked this session")}</p><div className="intelligenceGrid">{practices.map((p,i)=><article key={i}><p.icon size={24}/><h3>{p.title}</h3><p>{p.body}</p><label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={done.includes(i)} onChange={e=>setDone(old=>e.target.checked?[...old,i]:old.filter(x=>x!==i))}/>{t("Tôi đã thực hành","I practiced this")}</label>{i===3&&<a href={base+"wisdom/"}>{t("Đọc tài liệu nguồn","Read source material")}</a>}{i===4&&<a href={base+"studio/"}>{t("Chuẩn bị bài dẫn thiền","Prepare a meditation script")}</a>}</article>)}</div><button type="button" className="btn secondary" onClick={()=>setDone([])}>{t("Đặt lại lựa chọn","Reset selections")}</button><p>{t("Lựa chọn chỉ tồn tại trên trang hiện tại. Không lưu thông tin cá nhân, không cộng điểm hoặc tiền thưởng.","Selections stay on this page only. No personal data storage, points or financial rewards.")}</p></div></section>
+}
