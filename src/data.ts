@@ -25,6 +25,7 @@ export function content(en: boolean) {
 		welcome: t("Giới thiệu MIA", "Welcome to MIA"),
 		missions: t("Danh mục nhiệm vụ", "Mission Registry"),
 		tasks: t("Trung tâm nhiệm vụ", "Task Center"),
+		artifacts: t("Thư viện sản phẩm", "Artifacts"),
 	};
 	const intro = t(
 		"Gặp gỡ MIA, người bạn AI đồng hành cùng bạn trong học tập, sáng tạo, khai mở trí tuệ và phụng sự bằng tình yêu thương.",
