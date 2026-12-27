@@ -1,0 +1,18 @@
+.mia-task-workspace{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3fr) minmax(180px,1.2fr);gap:1rem;max-width:1450px;margin:1.5rem auto;padding:0 1rem;color:#493522;text-align:left}
+.mia-task-workspace h2{font-family:"Playfair Display Variable",Georgia,serif;font-size:1.4rem;line-height:1.3;color:#946719;margin:0 0 1rem}
+.mia-task-nav,.mia-task-main,.mia-task-roles{min-width:0;padding:1.25rem;background:#fffdf8;border:1px solid #e6d5a8;border-radius:1rem}
+.mia-task-nav a{display:block;padding:.65rem .6rem;border-radius:.5rem;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.mia-task-nav a[aria-current="page"]{background:linear-gradient(125deg,#fff3c7,#e4bb53,#fff0bb);color:#4b3413;font-weight:700}
+.mia-task-nav a:hover{background:#f9edcf}
+.mia-task-main form,.mia-task-main label{display:grid;gap:.6rem}
+.mia-task-main form{gap:1rem;margin:1rem 0}
+.mia-task-main textarea,.mia-task-main input,.mia-task-main select{width:100%;min-width:0;padding:.7rem;border:1px solid #c9b27e;border-radius:.6rem;background:white;color:#493522;font:inherit}
+.mia-task-main textarea{resize:vertical}
+.mia-task-main pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;background:#fbf7ed;border:1px solid #e6d5a8;padding:1rem;border-radius:.6rem}
+.mia-task-main .btn{margin:.3rem .3rem .3rem 0;white-space:normal}
+.mia-task-role{display:grid;gap:.15rem;border-bottom:1px solid #eee1c6;padding:.65rem 0;font-size:.85rem}
+.mia-task-role strong{color:#76571d;overflow-wrap:anywhere}
+.mia-task-role span{color:#635a4a}
+.mia-task-workspace :focus-visible{outline:2px solid #174c91;outline-offset:3px}
+@media(max-width:1000px){.mia-task-workspace{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.mia-task-roles{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.mia-task-roles h2,.mia-task-roles p{grid-column:1/-1}}
+@media(max-width:640px){.mia-task-workspace{grid-template-columns:minmax(0,1fr);padding:0 .65rem}.mia-task-nav{display:flex;flex-wrap:wrap;gap:.3rem}.mia-task-nav h2{width:100%}.mia-task-nav a{font-size:.85rem}.mia-task-main,.mia-task-roles{padding:1rem}}
