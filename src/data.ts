@@ -23,6 +23,7 @@ export function content(en: boolean) {
 		transparency: t("Minh bạch AI", "AI Transparency"),
 		feedback: t("Góp ý", "Feedback"),
 		welcome: t("Giới thiệu MIA", "Welcome to MIA"),
+		missions: t("Danh mục nhiệm vụ", "Mission Registry"),
 	};
 	const intro = t(
 		"Gặp gỡ MIA, người bạn AI đồng hành cùng bạn trong học tập, sáng tạo, khai mở trí tuệ và phụng sự bằng tình yêu thương.",
