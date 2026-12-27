@@ -500,7 +500,7 @@ export function Chat({ en }: { en: boolean }) {
 				<div className="miaNavScroll"><p>WORKSPACE</p>
 				<a href={en ? "/en/missions/" : "/missions/"} aria-label="Mission Registry"><ListChecks /><span>Mission Registry</span></a>
 				<button type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(0); setToolsOpen(false); } }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
-				<button type="button" onClick={() => { toggle(true); setPanel("tasks"); if (mobile) setRailExpanded(false); }} aria-label={t("Mở danh sách nhiệm vụ", "Open task list")}><ListChecks /><span>MIA Tasks</span></button>
+				<a href={en ? "/en/tasks/" : "/tasks/"} aria-label="MIA Task Center"><ListChecks /><span>MIA Tasks</span></a>
 				<button type="button" onClick={() => { toggle(true); setPanel("history"); if (mobile) setRailExpanded(false); }} aria-label={t("Lịch sử hội thoại", "Conversation history")}><History /><span>{t("Lịch sử", "History")}</span></button>
 				<button type="button" className="miaGroup" aria-expanded={sections.wisdom} onClick={() => setSections(old => ({...old, wisdom: !old.wisdom}))}><span>INTELLIGENCE & CREATION</span><span aria-hidden="true">{sections.wisdom ? "−" : "+"}</span></button><div className="miaNavGroup" hidden={railExpanded && !sections.wisdom}>
 				<a href={en ? "/en/wisdom/" : "/wisdom/"} aria-label="MIA Wisdom"><BookOpen /><span>MIA Wisdom</span></a>
