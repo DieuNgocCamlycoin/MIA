@@ -7,7 +7,7 @@ for (const width of [1440, 1280, 1101, 1024, 820, 390, 320])
 			if (e.type() === "error") errors.push(e.text());
 		});
 		await page.setViewportSize({ width, height: 900 });
-		await page.goto("/");
+		await page.goto("/welcome/");
 		await page.evaluate(() => document.fonts.ready);
 		await page.screenshot({ path: "test-results/" + width + ".png" });
 		expect(
@@ -301,7 +301,7 @@ test("guest guide, local snapshots and deletion", async ({ page }) => {
 	await expect(page.locator(".exchange")).toHaveCount(2);
 	await button("Thử lại").click();
 	await expect(page.locator(".exchange")).toHaveCount(2);
-	await button("Đã lưu (1)").click();
+	if (!(await page.locator(".miaHistory").isVisible())) await button("Đã lưu (1)").click();
 	await button("Xóa").click();
 	await expect(button("Đã lưu (0)")).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -349,7 +349,7 @@ test("Four foundations and research handoff without WebGPU", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 375, height: 812 });
-	await page.goto("/");
+	await page.goto("/welcome/");
 	await expect(page.locator("#foundation > div > a")).toHaveCount(4);
 	await page.locator("#foundation a[href='/wisdom/']").click();
 	await page.getByLabel("Urantia", { exact: true }).fill("10:0.1");
@@ -358,7 +358,8 @@ test("Four foundations and research handoff without WebGPU", async ({
 	await page.getByText("Nghiên cứu cùng MIA").click();
 	const q = page.getByLabel("Tin nhắn");
 	await expect(q).toHaveValue("10:0.1");
-	await page.getByLabel("Nhiệm vụ").selectOption("1");
+	await page.getByRole("button", { name: "Công cụ & chế độ" }).click();
+	await page.getByLabel("Nhiệm vụ", { exact: true }).selectOption("1");
 	await q.press("Enter");
 	await expect(page.locator(".jobState")).toContainText("Hoàn thành bản nháp");
 	await expect(page.getByText("Phiếu tra cứu", { exact: true })).toBeVisible();
@@ -368,4 +369,16 @@ test("Four foundations and research handoff without WebGPU", async ({
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
 		375,
 	);
+});
+
+for (const prefix of ["/", "/en/"]) for (const width of [1440,390]) test("Workspace homepage "+prefix+width, async ({page}) => {
+ await page.setViewportSize({width,height:800});
+ await page.goto(prefix);
+ await expect(page.locator(".miaWorkspaceShell .talk")).toBeVisible();
+ await expect(page.locator(".shell > header, .shell > footer")).toHaveCount(0);
+ const composer = page.locator(".compose form");
+ await expect(composer).toBeInViewport();
+ await expect(page.locator(".miaRailBrand")).toHaveAttribute("href",prefix+"welcome/");
+ await page.goto(prefix+"welcome/");
+ await expect(page.locator(".hero")).toBeVisible();
 });
