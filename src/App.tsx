@@ -6,6 +6,7 @@ import { TaskCenter } from "./TaskCenter";
 import { ArtifactCenter } from "./ArtifactCenter";
 import { IntelligenceCenter } from "./IntelligenceCenter";
 import { CreativeStudio } from "./CreativeStudio";
+import { LearningCenter } from "./LearningCenter";
 import { useEffect, useState } from "react";
 import {
 	MessageCircle,
@@ -58,7 +59,7 @@ export function App({ path }: { path: string }) {
 		features,
 		pages,
 	} = metadata(path);
-	const isWorkspace = key === "" || key === "chat" || key === "missions" || key === "tasks" || key === "artifacts" || key === "intelligence" || key === "studio";
+	const isWorkspace = key === "" || key === "chat" || key === "missions" || key === "tasks" || key === "artifacts" || key === "intelligence" || key === "studio" || key === "wisdom" || key === "academy";
 	const url = (id: string) => `${en ? "/en" : ""}/${id}${id ? "/" : ""}`;
 	const [menu, setMenu] = useState(false);
 	const [language, setLanguage] = useState(false);
@@ -233,7 +234,7 @@ export function App({ path }: { path: string }) {
 			</header>}
 			<main id="main">
 				{isWorkspace ? (
-					key === "missions" ? <MissionCenter en={en} /> : key === "tasks" ? <TaskCenter en={en} /> : key === "artifacts" ? <ArtifactCenter en={en} /> : key === "intelligence" ? <IntelligenceCenter en={en} /> : key === "studio" ? <CreativeStudio en={en} /> : <Chat en={en} />
+					key === "missions" ? <MissionCenter en={en} /> : key === "tasks" ? <TaskCenter en={en} /> : key === "artifacts" ? <ArtifactCenter en={en} /> : key === "intelligence" ? <IntelligenceCenter en={en} /> : key === "studio" ? <CreativeStudio en={en} /> : key === "wisdom" || key === "academy" ? <LearningCenter en={en} academy={key === "academy"} /> : <Chat en={en} />
 				) : key === "welcome" ? (
 					<>
 						<section className="hero">
