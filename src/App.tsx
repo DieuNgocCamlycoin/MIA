@@ -352,7 +352,7 @@ export function App({ path }: { path: string }) {
 					</article>
 				)}
 			</main>
-			<footer>
+			{key !== "chat" && <footer>
 				<img
 					loading="lazy"
 					className="seal"
@@ -383,7 +383,7 @@ export function App({ path }: { path: string }) {
 						</a>
 					))}
 				</div>
-			</footer>
+			</footer>}
 		</div>
 	);
 }
