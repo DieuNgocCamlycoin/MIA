@@ -12,7 +12,13 @@ import {
 	Heart,
 	History,
 	Search,
-	LayoutGrid,
+	Menu,
+	MessageCircle,
+	ListChecks,
+	Brain,
+	Palette,
+	GraduationCap,
+	ShieldCheck,
 	Settings,
 	X,
 	Plus,
@@ -83,6 +89,8 @@ export function Chat({ en }: { en: boolean }) {
 	const [saved, saveList] = useState<Thread[]>([]);
 	const [open, toggle] = useState(true);
 	const [archiveQuery, setArchiveQuery] = useState("");
+	const [railExpanded, setRailExpanded] = useState(true);
+	const [panel, setPanel] = useState<"history" | "tasks" | "sources">("history");
 	const [draft, write] = useState("");
 	const [notice, say] = useState("");
 	const [progress, loading] = useState<number | null>(null);
@@ -472,14 +480,24 @@ export function Chat({ en }: { en: boolean }) {
 	}
 	const retry = t("Thử lại", "Retry");
 	return (
-		<section className={open ? "talk miaPearl hasArchive" : "talk miaPearl"}>
-			<aside className="miaRail" aria-label={t("Công cụ MIA", "MIA tools")}>
-				<a href={en ? "/en/" : "/"} aria-label={t("Trang chủ MIA", "MIA home")}><img src="/brand/mia-logo.webp" alt="" /></a>
-				<button type="button" disabled={busy} onClick={() => switchTo(blank())} aria-label={t("Tạo cuộc trò chuyện", "Create conversation")} title={t("Trò chuyện mới", "New chat")}><Plus /></button>
-				<button type="button" onClick={() => toggle(!open)} aria-expanded={open} aria-label={t("Mở hoặc đóng lịch sử", "Toggle history")}><History /></button>
-				<a href={en ? "/en/wisdom/" : "/wisdom/"} aria-label={t("Tri thức", "Wisdom")}><BookOpen /></a>
-				<a href={en ? "/en/studio/" : "/studio/"} aria-label={t("Xưởng sáng tạo", "Creative Studio")}><LayoutGrid /></a>
-				<a className="miaRailSettings" href={en ? "/en/settings/" : "/settings/"} aria-label={t("Cài đặt", "Settings")}><Settings /></a>
+		<section className={["talk miaPearl", open ? "hasArchive" : "", railExpanded ? "wideRail" : ""].join(" ")}>
+			<aside className={railExpanded ? "miaRail expanded" : "miaRail"} aria-label={t("Không gian làm việc MIA", "MIA workspace")}>
+				<a className="miaRailBrand" href={en ? "/en/" : "/"} aria-label={t("Trang chủ MIA", "MIA home")}><img src="/brand/mia-logo.webp" alt="" /><span>MIA</span></a>
+				<button type="button" onClick={() => setRailExpanded(!railExpanded)} aria-expanded={railExpanded} aria-label={t("Thu gọn hoặc mở rộng menu", "Toggle navigation")}><Menu /><span>{t("Thu gọn menu", "Collapse menu")}</span></button>
+				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { switchTo(blank()); job(1); }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
+				<p>WORKSPACE</p>
+				<button type="button" disabled={busy} onClick={() => { switchTo(blank()); job(0); }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
+				<button type="button" onClick={() => { toggle(true); setPanel("tasks"); }} aria-label={t("Nhiệm vụ", "Tasks")}><ListChecks /><span>MIA Tasks</span></button>
+				<button type="button" onClick={() => { toggle(true); setPanel("history"); }} aria-label={t("Lịch sử hội thoại", "Conversation history")}><History /><span>{t("Lịch sử", "History")}</span></button>
+				<p>INTELLIGENCE & CREATION</p>
+				<a href={en ? "/en/wisdom/" : "/wisdom/"} aria-label="MIA Wisdom"><BookOpen /><span>MIA Wisdom</span></a>
+				<a href={en ? "/en/memory/" : "/memory/"} aria-label="MIA Memory"><Brain /><span>MIA Memory</span></a>
+				<a href={en ? "/en/studio/" : "/studio/"} aria-label="Creative Studio"><Palette /><span>Creative Studio</span></a>
+				<a href={en ? "/en/academy/" : "/academy/"} aria-label="MIA Academy"><GraduationCap /><span>MIA Academy</span></a>
+				<a href={en ? "/en/daily-love/" : "/daily-love/"} aria-label="Daily Love"><Heart /><span>Daily Love</span></a>
+				<p>SYSTEM</p>
+				<a href={en ? "/en/constitution/" : "/constitution/"} aria-label="MIA Foundation"><ShieldCheck /><span>MIA Foundation</span></a>
+				<a className="miaRailSettings" href={en ? "/en/settings/" : "/settings/"} aria-label={t("Cài đặt", "Settings")}><Settings /><span>{t("Cài đặt", "Settings")}</span></a>
 			</aside>
 			<div className="miaChatCanvas">
 			<div className="talkBar">
@@ -865,7 +883,11 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			{open && (
 				<aside className="archive miaHistory" aria-label={t("Lịch sử hội thoại", "Chat history")}>
-					<div className="miaHistoryHead"><h2>{t("Lịch sử", "History")}</h2><button type="button" onClick={() => toggle(false)} aria-label={t("Đóng lịch sử", "Close history")}><X /></button></div>
+					<div className="miaHistoryHead"><h2>MIA Smart Panel</h2><button type="button" onClick={() => toggle(false)} aria-label={t("Đóng lịch sử", "Close history")}><X /></button></div>
+					<div className="miaPanelTabs" aria-label={t("Nội dung panel", "Panel content")}>
+					{(["history", "tasks", "sources"] as const).map((tab) => <button key={tab} type="button" aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === "history" ? t("Lịch sử", "History") : tab === "tasks" ? t("Nhiệm vụ", "Tasks") : t("Nguồn", "Sources")}</button>)}
+					</div>
+					{panel === "history" && <>
 					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
 					<p className="miaHistoryCaption">{t("Hội thoại đã lưu trên thiết bị", "Chats saved on this device")}</p>
 					{!saved.length &&
@@ -893,6 +915,9 @@ export function Chat({ en }: { en: boolean }) {
 							</button>
 						</div>
 					))}
+					</>}
+					{panel === "tasks" && <section className="miaPanelContent"><p>{t("Nhiệm vụ trong hội thoại hiện tại", "Tasks in this conversation")}</p>{turns.filter((x) => !!x.jobId && x.result).length ? turns.filter((x) => !!x.jobId && x.result).map((x, i) => <article key={String(i) + x.q}><strong>{x.q}</strong><p>{x.result === "done" ? t("Bản nháp hoàn thành", "Draft complete") : x.result === "working" ? t("Đang thực hiện", "Working") : x.result === "stopped" ? t("Đã dừng", "Stopped") : x.result === "blocked" ? t("Bị chặn", "Blocked") : t("Thất bại", "Failed")}</p></article>) : <p>{t("Chưa có nhiệm vụ trong phiên này.", "No tasks in this session.")}</p>}<p>{t("Chưa hỗ trợ chạy nền.", "Background execution is not available.")}</p></section>}
+					{panel === "sources" && <section className="miaPanelContent"><p>{t("Nguồn trong câu trả lời mới nhất", "Sources in latest answer")}</p>{turns.at(-1)?.refs?.length ? <Sources refs={turns.at(-1)?.refs ?? []} /> : <p>{t("Chưa có trích dẫn.", "No citations yet.")}</p>}</section>}
 					<img className="miaHistoryPortrait" src="/brand/mia-hero.webp" alt="" />
 				</aside>
 			)}
