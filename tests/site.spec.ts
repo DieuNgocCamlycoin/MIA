@@ -280,6 +280,7 @@ test("guest guide, local snapshots and deletion", async ({ page }) => {
 	const button = (name: string) =>
 		page.getByRole("button", { name, exact: true });
 	await page.screenshot({ path: "test-results/chat.png" });
+	await page.locator(".miaFoundationIdeas summary").click();
 	await button("8 giá trị LOVEHUB").click();
 	await expect(page.locator(".reply li")).toHaveCount(8);
 	await expect(page.locator(".reply a")).toHaveAttribute(
@@ -288,6 +289,7 @@ test("guest guide, local snapshots and deletion", async ({ page }) => {
 	);
 	await page.reload();
 	await expect(page.locator(".exchange")).toHaveCount(0);
+	await page.locator(".miaFoundationIdeas summary").click();
 	await button("MIA là ai?").click();
 	page.on("dialog", (d) => d.accept("MIA test"));
 	await button("Lưu trên máy").click();
@@ -314,6 +316,7 @@ test("guest search finds real source paragraphs without an AI model", async ({
 }) => {
 	await page.setViewportSize({ width: 390, height: 810 });
 	await page.goto("/chat/");
+	await page.locator(".miaFoundationIdeas summary").click();
 	await page.getByRole("button", { name: "MIA học từ đâu?" }).click();
 	const first = page.locator(".reference").first();
 	await expect(first.locator("blockquote")).toContainText("lấy Sách Urantia");
@@ -330,6 +333,7 @@ test("guest search finds real source paragraphs without an AI model", async ({
 	);
 	await expect(page.locator("body")).not.toContainText("undefined");
 	await page.goto("/en/chat/");
+	await page.locator(".miaFoundationIdeas summary").click();
 	await page.getByRole("button", { name: "FUN AI Constitution" }).click();
 	await expect(first.locator("summary")).toContainText("EN");
 });
@@ -381,4 +385,20 @@ for (const prefix of ["/", "/en/"]) for (const width of [1440,390]) test("Worksp
  await expect(page.locator(".miaRailBrand")).toHaveAttribute("href",prefix+"welcome/");
  await page.goto(prefix+"welcome/");
  await expect(page.locator(".hero")).toBeVisible();
+});
+
+test("V3 progressive workspace controls", async ({page}) => {
+ await page.setViewportSize({width:1440,height:800});
+ await page.goto("/");
+ await expect(page.locator(".miaHistory")).toHaveCount(0);
+ const input = page.getByLabel("Tin nhắn");
+ await input.fill("Keep this draft");
+ await page.locator(".miaQuickActions").getByRole("button",{name:"Nghiên cứu",exact:true}).click();
+ await expect(input).toHaveValue("Keep this draft");
+ await expect(page.getByLabel("Chọn loại công việc")).toHaveValue("1");
+ await page.getByRole("button",{name:"Đã lưu (0)",exact:true}).click();
+ await expect(page.locator(".miaHistory")).toBeVisible();
+ await page.getByRole("button",{name:"Đóng panel",exact:true}).click();
+ await expect(page.locator(".miaHistory")).toHaveCount(0);
+ await expect(page.locator(".compose form")).toBeInViewport();
 });
