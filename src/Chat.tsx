@@ -11,6 +11,10 @@ import {
 	Download,
 	Heart,
 	History,
+	Search,
+	LayoutGrid,
+	Settings,
+	X,
 	Plus,
 	Save,
 	Square,
@@ -77,7 +81,8 @@ export function Chat({ en }: { en: boolean }) {
 	const { t, labels } = content(en);
 	const [thread, set] = useState<Thread>(blank);
 	const [saved, saveList] = useState<Thread[]>([]);
-	const [open, toggle] = useState(false);
+	const [open, toggle] = useState(true);
+	const [archiveQuery, setArchiveQuery] = useState("");
 	const [draft, write] = useState("");
 	const [notice, say] = useState("");
 	const [progress, loading] = useState<number | null>(null);
@@ -467,7 +472,16 @@ export function Chat({ en }: { en: boolean }) {
 	}
 	const retry = t("Thử lại", "Retry");
 	return (
-		<section className="talk">
+		<section className={open ? "talk miaPearl hasArchive" : "talk miaPearl"}>
+			<aside className="miaRail" aria-label={t("Công cụ MIA", "MIA tools")}>
+				<a href={en ? "/en/" : "/"} aria-label={t("Trang chủ MIA", "MIA home")}><img src="/brand/mia-logo.webp" alt="" /></a>
+				<button type="button" disabled={busy} onClick={() => switchTo(blank())} aria-label={t("Tạo cuộc trò chuyện", "Create conversation")} title={t("Trò chuyện mới", "New chat")}><Plus /></button>
+				<button type="button" onClick={() => toggle(!open)} aria-expanded={open} aria-label={t("Mở hoặc đóng lịch sử", "Toggle history")}><History /></button>
+				<a href={en ? "/en/wisdom/" : "/wisdom/"} aria-label={t("Tri thức", "Wisdom")}><BookOpen /></a>
+				<a href={en ? "/en/studio/" : "/studio/"} aria-label={t("Xưởng sáng tạo", "Creative Studio")}><LayoutGrid /></a>
+				<a className="miaRailSettings" href={en ? "/en/settings/" : "/settings/"} aria-label={t("Cài đặt", "Settings")}><Settings /></a>
+			</aside>
+			<div className="miaChatCanvas">
 			<div className="talkBar">
 				<button type="button" disabled={busy} onClick={() => switchTo(blank())}>
 					<Plus />
@@ -502,35 +516,6 @@ export function Chat({ en }: { en: boolean }) {
 					</>
 				)}
 			</div>
-			{open && (
-				<div className="archive">
-					{!saved.length &&
-						t("Chưa có cuộc trò chuyện nào được lưu.", "No saved chats yet.")}
-					{saved.map((x) => (
-						<div key={x.id}>
-							<button type="button" disabled={busy} onClick={() => switchTo(x)}>
-								{x.name}
-							</button>
-							<button
-								type="button"
-								disabled={busy}
-								aria-label={t("Đổi tên", "Rename")}
-								onClick={() => save(x, true)}
-							>
-								<PenLine />
-							</button>
-							<button
-								type="button"
-								disabled={busy}
-								aria-label={t("Xóa", "Delete")}
-								onClick={() => remove(x)}
-							>
-								<Trash2 />
-							</button>
-						</div>
-					))}
-				</div>
-			)}
 			<div className="scrollTalk" ref={box}>
 				{!turns.length ? (
 					<div className="welcome">
@@ -877,6 +862,40 @@ export function Chat({ en }: { en: boolean }) {
 					)}
 				</small>
 			</div>
+			</div>
+			{open && (
+				<aside className="archive miaHistory" aria-label={t("Lịch sử hội thoại", "Chat history")}>
+					<div className="miaHistoryHead"><h2>{t("Lịch sử", "History")}</h2><button type="button" onClick={() => toggle(false)} aria-label={t("Đóng lịch sử", "Close history")}><X /></button></div>
+					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
+					<p className="miaHistoryCaption">{t("Hội thoại đã lưu trên thiết bị", "Chats saved on this device")}</p>
+					{!saved.length &&
+						t("Chưa có cuộc trò chuyện nào được lưu.", "No saved chats yet.")}
+					{saved.filter((x) => x.name.toLocaleLowerCase().includes(archiveQuery.trim().toLocaleLowerCase())).map((x) => (
+						<div key={x.id}>
+							<button type="button" disabled={busy} onClick={() => switchTo(x)}>
+								{x.name}
+							</button>
+							<button
+								type="button"
+								disabled={busy}
+								aria-label={t("Đổi tên", "Rename")}
+								onClick={() => save(x, true)}
+							>
+								<PenLine />
+							</button>
+							<button
+								type="button"
+								disabled={busy}
+								aria-label={t("Xóa", "Delete")}
+								onClick={() => remove(x)}
+							>
+								<Trash2 />
+							</button>
+						</div>
+					))}
+					<img className="miaHistoryPortrait" src="/brand/mia-hero.webp" alt="" />
+				</aside>
+			)}
 		</section>
 	);
 }
