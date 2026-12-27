@@ -92,6 +92,7 @@ export function Chat({ en }: { en: boolean }) {
 	const [thread, set] = useState<Thread>(blank);
 	const [saved, saveList] = useState<Thread[]>([]);
 	const [open, toggle] = useState(true);
+	useEffect(() => { if (window.matchMedia("(max-width: 900px)").matches) toggle(false); }, []);
 	const [archiveQuery, setArchiveQuery] = useState("");
 	const [railExpanded, setRailExpanded] = useState(true);
 	const [panel, setPanel] = useState<"history" | "tasks" | "sources" | "outputs" | "capabilities">("history");
@@ -747,7 +748,7 @@ export function Chat({ en }: { en: boolean }) {
 									return;
 								}
 								note(text.trim());
-								if (memo && memo !== text.trim())
+								if (memo !== text.trim())
 									set((old) =>
 										old.turns.some((x) => x.personal) ? blank() : old,
 									);
@@ -784,7 +785,7 @@ export function Chat({ en }: { en: boolean }) {
 								type="checkbox"
 								checked={useMemory}
 								disabled={busy}
-								onChange={(e) => remember(e.target.checked)}
+								onChange={(e) => { remember(e.target.checked); if (!e.target.checked) set((old) => old.turns.some((x) => x.personal) ? blank() : old); }}
 							/>{" "}
 							{t(
 								"Dùng ghi nhớ cá nhân (không lưu hội thoại trên máy)",
@@ -820,6 +821,7 @@ export function Chat({ en }: { en: boolean }) {
 								enable(undefined);
 								note("");
 								remember(false);
+								set((old) => old.turns.some((x) => x.personal) ? blank() : old);
 								void engine.unload();
 								say("");
 							} else void start();
