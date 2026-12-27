@@ -77,6 +77,7 @@ export function TaskCenter({ en }: { en: boolean }) {
 				<a href={url("tasks")} aria-current="page">{t("Giao nhiệm vụ", "New task")}</a>
 				<a href={url("chat")}>{t("Trò chuyện", "Chat")}</a>
 				<a href={url("missions")}>Mission Registry</a>
+				<a href={url("artifacts")}>{t("Sản phẩm","Artifacts")}</a>
 				<a href={url("wisdom")}>Wisdom</a>
 				<a href={url("memory")}>Memory</a>
 				<a href={url("studio")}>Creative Studio</a>
