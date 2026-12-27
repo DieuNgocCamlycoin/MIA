@@ -8,6 +8,7 @@ export function content(en: boolean) {
 		manifesto: t("Tuyên ngôn", "Manifesto"),
 		"master-plan": t("Kế hoạch tổng thể MIA", "MIA Master Plan"),
 		chat: t("Trò chuyện với MIA", "Chat with MIA"),
+		tasks: t("Giao nhiệm vụ", "Task Center"),
 		wisdom: t("Trung tâm Trí tuệ Urantia", "Urantia Wisdom Center"),
 		studio: t("Xưởng sáng tạo", "Creative Studio"),
 		"daily-love": t("Yêu thương mỗi ngày", "Daily Love"),
