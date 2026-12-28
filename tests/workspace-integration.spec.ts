@@ -27,3 +27,38 @@ test("daily love is voluntary and resets",async({page})=>{
  await page.getByRole("button",{name:"Reset selections"}).click();
  await expect(page.getByRole("status")).toContainText("0/6");
 });
+
+test("mission group filters and independent desktop panes",async({page})=>{
+ await page.setViewportSize({width:1440,height:700});
+ await page.goto("/en/missions/");
+ const nav=page.locator(".missionNav"),pane=page.locator(".missionPane");
+ await expect(page.locator(".missionRow")).toHaveCount(72);
+ await expect(nav).toHaveCSS("overflow-y","auto");
+ await expect(pane).toHaveCSS("overflow-y","auto");
+ await pane.evaluate(e=>e.scrollTop=500);
+ await expect.poll(()=>pane.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ await expect.poll(()=>nav.evaluate(e=>e.scrollTop)).toBe(0);
+ await nav.getByRole("button",{name:/09 · FUN 2027/}).click();
+ await expect(page.locator(".missionRow")).toHaveCount(8);
+ await expect(page.locator(".missionNumber").first()).toHaveText("65");
+ await expect(page.locator(".missionNumber").last()).toHaveText("72");
+ await expect(page.locator(".missionCount")).toContainText("8 / 8");
+ await expect(pane.locator(".missionRole")).toHaveCount(0);
+ await expect.poll(()=>pane.evaluate(e=>e.scrollTop)).toBe(0);
+ await page.getByRole("textbox",{name:"Search missions"}).fill("Technology Credits");
+ await expect(page.locator(".missionRow")).toHaveCount(1);
+ await nav.getByRole("button",{name:/01 · FUN.Rich/}).click();
+ await expect(page.locator(".missionRow")).toHaveCount(8);
+ await expect(page.locator(".missionNumber").first()).toHaveText("01");
+ await expect(page.getByRole("textbox",{name:"Search missions"})).toHaveValue("");
+});
+test("mobile group picker filters missions without overflowing",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto("/missions/");
+ await page.getByRole("button",{name:/Nhóm chiến lược/}).click();
+ await page.getByRole("button",{name:/09 · Phát triển nguồn lực/}).click();
+ await expect(page.locator(".missionRow")).toHaveCount(8);
+ await expect(page.locator(".missionNumber").first()).toHaveText("65");
+ await expect(page.locator(".missionGroupToggle")).toHaveAttribute("aria-expanded","false");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
