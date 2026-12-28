@@ -195,7 +195,7 @@ export function Wisdom({ en }: { en: boolean }) {
 			</form>
 			<div role="status">{note}</div>
 			<a
-				href={`${en ? "/en" : ""}/chat/?book=${english ? "en" : "vi"}${ref ? `&ref=${ref}` : ""}`}
+				href={`${en ? "/en" : ""}/chat/?mode=research&book=${english ? "en" : "vi"}${ref ? `&ref=${ref}` : ""}`}
 			>
 				{t("Nghiên cứu cùng MIA", "Research with MIA")} →
 			</a>

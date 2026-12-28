@@ -98,7 +98,6 @@ export function Chat({ en }: { en: boolean }) {
 	const [mobile, setMobile] = useState(false);
 	useEffect(() => { const media = window.matchMedia("(max-width: 900px)"); const sync = () => { setMobile(media.matches); setRailExpanded(!media.matches); }; sync(); media.addEventListener("change", sync); return () => media.removeEventListener("change", sync); }, []);
 	const [panel, setPanel] = useState<"history" | "tasks" | "sources" | "outputs" | "capabilities">("history");
-	const [toolsOpen, setToolsOpen] = useState(false);
 	const [localeQuery, setLocaleQuery] = useState("");
 	useEffect(() => { const current = new URLSearchParams(location.search); const safe = new URLSearchParams(); for (const key of ["book", "ref"]) { const value = current.get(key); if (value && (key === "book" ? /^(vi|en)$/.test(value) : /^\d{1,3}:\d+\.\d+$/.test(value))) safe.set(key, value); } setLocaleQuery(safe.size ? "?" + safe.toString() : ""); }, []);
 	const [draft, write] = useState("");
@@ -116,7 +115,7 @@ export function Chat({ en }: { en: boolean }) {
 		const ref = search.get("ref");
 		if (ref && /^\d{1,3}:\d+\.\d+$/.test(ref)) write(ref);
 	}, []);
-	const [useCloud, searchCloud] = useState(false);
+	const [useCloud] = useState(false);
 	const [cloudConsent, consentCloud] = useState(false);
 	const cloudAbort = useRef<AbortController | null>(null);
 	const [busy, working] = useState(false);
@@ -148,9 +147,7 @@ export function Chat({ en }: { en: boolean }) {
 	const ideas = [
 		[Sparkles, t("MIA là ai?", "Who is MIA?")],
 		[Sun, t("Sứ mệnh của MIA", "MIA’s mission")],
-		[BookOpen, t("8 giá trị LOVEHUB", "8 LOVEHUB values")],
 		[Heart, t("Thực hành biết ơn", "Practice gratitude")],
-		[BookOpen, t("MIA học từ đâu?", "Where does MIA learn?")],
 		[Sparkles, t("Hiến pháp FUN AI", "FUN AI Constitution")],
 	] as const;
 	const storageError = t(
@@ -478,10 +475,10 @@ export function Chat({ en }: { en: boolean }) {
 			<aside className={railExpanded ? "miaRail expanded" : "miaRail"} aria-label={t("Không gian làm việc MIA", "MIA workspace")}>
 				<a className="miaRailBrand" href={en ? "/en/welcome/" : "/welcome/"} aria-label={t("Giới thiệu MIA", "About MIA")}><img src="/brand/mia-logo.webp" alt="" /><span>MIA</span></a>
 				<button type="button" onClick={() => setRailExpanded(!railExpanded)} aria-expanded={railExpanded} aria-label={t("Thu gọn hoặc mở rộng menu", "Toggle navigation")}><Menu /><span>{t("Thu gọn menu", "Collapse menu")}</span></button>
-				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(1); setPanel("tasks"); setToolsOpen(true); document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus(); } }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
+				<button className="miaNewTask" type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(1); setPanel("tasks"); document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus(); } }} aria-label={t("Giao nhiệm vụ mới", "New task")}><Plus /><span>{t("Giao nhiệm vụ mới", "New task")}</span></button>
 				<div className="miaNavScroll"><p>WORKSPACE</p>
 				<a href={en ? "/en/missions/" : "/missions/"} aria-label="Mission Registry"><ListChecks /><span>Mission Registry</span></a>
-				<button type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(0); setToolsOpen(false); } }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
+				<button type="button" disabled={busy} onClick={() => { if (switchTo(blank())) { job(0); } }} aria-label={t("Trò chuyện mới", "New conversation")}><MessageCircle /><span>MIA Chat</span></button>
 				<a href={en ? "/en/tasks/" : "/tasks/"} aria-label="MIA Task Center"><ListChecks /><span>MIA Tasks</span></a>
 				<a href={en?"/en/artifacts/":"/artifacts/"} aria-label="MIA Artifacts"><FolderOpen/><span>{t("Sản phẩm","Artifacts")}</span></a>
 				<button type="button" onClick={() => { toggle(true); setPanel("history"); if (mobile) setRailExpanded(false); }} aria-label={t("Lịch sử hội thoại", "Conversation history")}><History /><span>{t("Lịch sử", "History")}</span></button>
@@ -546,14 +543,14 @@ export function Chat({ en }: { en: boolean }) {
 								"Ask MIA or search the knowledge library. Angel Cloud AI chat opens when the pilot is activated.",
 							)}
 						</p>
-						<div className="miaQuickActions">{[ [1, t("Nghiên cứu", "Research")], [2,t("Sáng tạo","Create")], [3,t("Viết nội dung","Write")], [4,t("Lập kế hoạch","Plan")] ].map(([id,label]) => <button type="button" key={id} disabled={busy} onClick={() => { job(Number(id)); setToolsOpen(false); document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus(); }}>{label}</button>)}</div><details className="miaFoundationIdeas"><summary>{t("Khám phá MIA", "Explore MIA")}</summary><div className="ideas">
+						<div className="ideas miaLeanIdeas">
 							{ideas.map(([Icon, title]) => (
 								<button type="button" key={title} onClick={() => send(title)}>
 									<Icon />
 									{title}
 								</button>
 							))}
-						</div></details>
+						</div>
 					</div>
 				) : (
 					<div role="log">
@@ -679,69 +676,20 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
-				<div className="miaComposerToolbar"><button type="button" className="miaToolsToggle" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}><Settings />{t("Công cụ & chế độ", "Tools & modes")}</button><select className="miaModeSelect" aria-label={t("Chọn loại công việc", "Choose work type")} value={task} disabled={busy} onChange={(e) => job(Number(e.target.value))}>{jobs.map((j,i) => <option key={j[0]} value={i}>{j[en ? 1 : 0]}</option>)}</select></div>
-				<div className="miaToolSettings" hidden={!toolsOpen}>
-				<div className="jobBar">
-					<select
-						aria-label={t("Nhiệm vụ", "Task")}
-						value={task}
-						disabled={busy}
-						onChange={(e) => job(Number(e.target.value))}
-					>
-						{jobs.map((j, i) => (
-							<option key={j[0]} value={i}>
-								{j[en ? 1 : 0]}
-							</option>
-						))}
-					</select>
-					<select
-						aria-label={t("Kho tra cứu", "Search collection")}
-						disabled={busy}
-						value={scope}
-						onChange={(e) => scopeTo(e.target.value)}
-					>
-						<option value="">{t("Tự động", "Automatic")}</option>
-						<option value="vi">Urantia · VI</option>
-						<option value="en">Urantia · EN</option>
-					</select>
-					<a href={en ? "/en/wisdom/" : "/wisdom/"}>
-						{t("Đọc sách", "Reader")} ↗
-					</a>
-					{cloud && (
-						<label>
-							<input
-								type="checkbox"
-								checked={useCloud}
-								disabled={busy || !!scope}
-								onChange={(e) => searchCloud(e.target.checked)}
-							/>{" "}
-							{t(
-								"Gửi tối đa 160 ký tự đầu đến Supabase",
-								"Send first 160 characters to Supabase",
-							)}
-						</label>
-					)}
-				</div>
-				<div className="modelBar">
-					{gateway === "enabled" && cloudChat && owner && (
-						<label>
-							<input
-								type="checkbox"
-								checked={cloudConsent}
-								disabled={busy}
-								onChange={(e) => consentCloud(e.target.checked)}
-							/>{" "}
-							{t(
-								"Đồng ý gửi câu hỏi hiện tại lên máy chủ AI Cloud để MIA trả lời (không gửi ghi chú hay lịch sử cũ)",
-								"Consent to send the current question to the Cloud AI server (notes and old history are not sent)",
-							)}
-						</label>
-					)}
-					<span role="status" className="miaGatewayStatus">{gateway==="checking"?t("Đang kiểm tra AI Cloud","Checking Cloud AI"):gateway==="locked"?t("AI Cloud: chờ cấp quyền","Cloud AI: activation pending"):gateway==="enabled"?t("AI Cloud: đã sẵn sàng","Cloud AI: ready"):t("AI Cloud: chưa xác minh","Cloud AI: unverified")}</span>
-					<a href={en?"/en/intelligence/":"/intelligence/"}>{t("Kết nối ANGEL AI","ANGEL AI connection")} ↗</a>
-					<a href="/knowledge/" target="_blank" rel="noreferrer">{t("Kho tri thức", "Library")} ↗</a>
-				</div>
-				</div>
+				{gateway === "enabled" && cloudChat && owner && (
+					<label className="miaCloudConsent">
+						<input
+							type="checkbox"
+							checked={cloudConsent}
+							disabled={busy}
+							onChange={(e) => consentCloud(e.target.checked)}
+						/>{" "}
+						{t(
+							"Đồng ý gửi câu hỏi hiện tại lên máy chủ AI Cloud để MIA trả lời (không gửi ghi chú hay lịch sử cũ)",
+							"Consent to send the current question to the Cloud AI server (notes and old history are not sent)",
+						)}
+					</label>
+				)}
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
@@ -787,7 +735,9 @@ export function Chat({ en }: { en: boolean }) {
 						</button>
 					)}
 				</form>
-				<small>
+				<small className="miaLeanStatus">
+					<span role="status" className="miaGatewayStatus">{gateway==="enabled"&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
+					{" · "}
 					{t(
 						"MIA V1.0 · AI có thể mắc lỗi. Kiểm tra nguồn trước khi sử dụng.",
 						"MIA V1.0 · AI can make mistakes. Check sources before use.",

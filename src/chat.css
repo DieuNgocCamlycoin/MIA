@@ -455,3 +455,10 @@
 .miaWorkspaceShell .miaChatCanvas .welcome img.miaWelcomePortrait{display:block;width:clamp(110px,28dvh,260px);max-width:78%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid #d5a23e;outline:1px solid #e8bc55;outline-offset:4px;box-shadow:0 0 26px #e8bc5540;margin:8px auto 18px;flex-shrink:0}
 @media(max-width:640px){.miaWorkspaceShell .miaChatCanvas .welcome img.miaWelcomePortrait{width:clamp(96px,21dvh,175px);margin:6px auto 12px}}
 @media(max-height:650px){.miaWorkspaceShell .miaChatCanvas .welcome img.miaWelcomePortrait{width:clamp(80px,18dvh,145px);margin:5px auto 10px}}
+
+/* Lean chat (2026-12-29): greeting, four starters, composer, one status line. */
+.miaChatCanvas .miaLeanIdeas {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px;margin:22px auto 0}
+.miaChatCanvas .miaLeanIdeas button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:16px;padding:10px 14px;font-size:14px}
+.miaCloudConsent {display:block;margin:0 0 6px;font-size:12px;color:var(--mia-muted,#8a7a5c)}
+.miaLeanStatus {display:block;text-align:center}
+@media (max-width:560px){.miaChatCanvas .miaLeanIdeas{grid-template-columns:minmax(0,1fr);margin-top:14px}}

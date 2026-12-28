@@ -68,8 +68,10 @@ test("Chat reflects locked gateway without sending question to cloud",async({pag
  await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"locked",angel:"locked",reason:"activation_pending"}}));
  await page.route("**/api/intelligence/chat",route=>{posts++;return route.fulfill({status:503,json:{error:"activation_pending"}})});
  await page.goto("/en/chat/");
- await page.getByRole("button",{name:"Tools & modes"}).click();
- await expect(page.locator(".miaGatewayStatus")).toHaveText("Cloud AI: activation pending");
+ await expect(page.locator(".miaGatewayStatus")).toHaveText("Knowledge library ready · Angel Cloud AI awaiting pilot");
+ await expect(page.locator(".miaLeanIdeas button")).toHaveCount(4);
+ await expect(page.getByRole("button",{name:"Tools & modes"})).toHaveCount(0);
+ await expect(page.locator(".miaQuickActions")).toHaveCount(0);
  await expect(page.getByRole("button",{name:/on-device AI/i})).toHaveCount(0);
  await expect(page.locator("body")).not.toContainText("Hugging Face");
  await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
@@ -83,8 +85,7 @@ test("enabled gateway without cloud-chat build flag still sends nothing",async({
  await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"enabled",angel:"locked",reason:"ready"}}));
  await page.route("**/api/intelligence/chat",route=>{posts++;return route.fulfill({status:503,json:{error:"activation_pending"}})});
  await page.goto("/en/chat/");
- await page.getByRole("button",{name:"Tools & modes"}).click();
- await expect(page.locator(".miaGatewayStatus")).toHaveText("Cloud AI: ready");
+ await expect(page.locator(".miaGatewayStatus")).toContainText("Angel Cloud AI awaiting pilot");
  await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
  await page.getByRole("button",{name:"Send",exact:true}).click();
  await expect(page.locator(".exchange")).toHaveCount(1);
