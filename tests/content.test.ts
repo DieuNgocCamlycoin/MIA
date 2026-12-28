@@ -167,3 +167,25 @@ test("pilot rejects unknown citation and does not retry a charged request",async
  await expect(runPilotChat(f.request(),f.env,{...f.deps,modelFetch:async()=>{f.events.push("model");return Response.json({choices:[{message:{content:"Unknown [99]"}}]})}})).rejects.toThrow("citation");
  expect(f.events.filter(x=>x==="model")).toHaveLength(1);
 });
+
+import {PGlite} from "@electric-sql/pglite";
+test("isolated budget SQL enforces global and user caps and rejects replay",async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec(readFileSync("server/intelligence/sql/pilot-budget.sql","utf8"));
+ const user="12345678-1234-1234-1234-123456789abc";
+ const other="22345678-1234-1234-1234-123456789abc";
+ const req=(n:number)=>"00000000-0000-0000-0000-"+String(n).padStart(12,"0");
+ const reserve=async(n:number,uid:string,amount:number)=>(await db.query<{ok:boolean}>("select mia_ai_private.reserve($1::uuid,$2::uuid,'angel',$3::bigint) as ok",[req(n),uid,amount])).rows[0].ok;
+ expect(await reserve(1,user,1)).toBe(false);
+ await db.exec("update mia_ai_private.budget set enabled=true,daily_micros=100,monthly_micros=200 where scope='global'");
+ await db.query("insert into mia_ai_private.budget(scope,enabled,daily_micros,monthly_micros) values ($1,true,60,100),($2,true,100,200)",["user:"+user,"user:"+other]);
+ expect(await reserve(1,user,50)).toBe(true);
+ expect(await reserve(1,user,50)).toBe(false);
+ expect(await reserve(2,user,11)).toBe(false);
+ expect(await reserve(3,other,51)).toBe(false);
+ expect(await reserve(4,other,50)).toBe(true);
+ expect(await reserve(5,user,1)).toBe(false);
+ expect((await db.query<{n:number}>("select count(*)::int as n from mia_ai_private.reservations")).rows[0].n).toBe(2);
+ }finally{await db.close();}
+},30000);
