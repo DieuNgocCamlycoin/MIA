@@ -159,7 +159,7 @@ export async function exact(ref: string, en: boolean, reader: KnowledgeReader = 
 	return Promise.all(
 		refs[ref].map(async ([i, line]) => {
 			const doc = catalog.documents[i],
-				excerpt = (await read<string[]>(doc.hash))[line];
+				excerpt = (await reader<string[]>(doc.hash))[line];
 			if (excerpt.trimStart().match(/^\d+:\d+\.\d+/)?.[0] !== ref)
 				throw Error("Reference mismatch");
 			return {
