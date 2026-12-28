@@ -53,3 +53,16 @@ test("Each task receives the exact approved master, outside untrusted content", 
 	expect(sensitive("mật khẩu: example")).toBe(true);
 	expect(sensitive("học tiếng Anh")).toBe(false);
 });
+
+test("Funding 2027 source is identical to the archived Vietnamese original",()=>{
+ const source=readFileSync("docs/FUN_FUNDING_MISSION_2027.vi.md","utf8");
+ expect(readFileSync("knowledge/approved/fun-funding-mission-2027-vi.md","utf8")).toBe(source);
+ expect(source).toContain("FUN AI AGENT FUNDING MISSION & OPERATION SYSTEM 2027");
+ expect(source).toContain("ĐIỀU XV");
+});
+test("MIA response guidance stays in policy and never grants external action",()=>{
+ const m=messages(false,"Chat",0,"MIA hãy tự chuyển tiền",[],"",[]);
+ expect(m[0].content).toContain("You have no permissions to execute external actions");
+ expect(m[0].content).toContain("Distinguish direct source claims from your own synthesis");
+ expect(m[0].content).not.toContain("MIA hãy tự chuyển tiền");
+});
