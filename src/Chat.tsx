@@ -559,7 +559,7 @@ export function Chat({ en }: { en: boolean }) {
 			<div className="scrollTalk" ref={box}>
 				{!turns.length ? (
 					<div className="welcome">
-						<span className="miaWelcomeMark" aria-hidden="true">✦</span>
+						<img className="miaWelcomePortrait" src="/brand/mia-hero.webp" width={1254} height={1254} alt={t("MIA mỉm cười, hai tay tạo hình trái tim","MIA smiling and making a heart with her hands")} />
 						<h1>{t("Chào bạn, MIA đây!", "Hello, I’m MIA!")}</h1>
 						<p>
 							{engine
