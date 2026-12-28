@@ -26,3 +26,18 @@ Mock tests do not certify live inference, factual citation entailment or actual 
   not a durable quota.
 - Public endpoints remain locked: status reports `locked`, chat returns
   HTTP 503 `activation_pending`, both with a correlation `X-Request-Id`.
+
+## Package C continuation (2026-12-28, local branch, not deployed)
+- Activation readiness validator (`server/intelligence/activation.mjs`) is
+  fail-closed: switches, provider contract/P2, secret hygiene, isolated
+  auth, declared budget caps (hard 5 USD/month pilot ceiling), verified
+  pricing bound, and attested revocation/budget/assets wiring must all PASS
+  before `runPilotChat` proceeds. Runtime pricing must stay inside the
+  declared bound.
+- `npm run check:activation-readiness` reports every gate locally without
+  secrets or network; the honest current state is locked/NOT READY.
+- Runbook, rollback/Emergency Stop and evidence inventory:
+  `docs/MIA_ACTIVATION_READINESS.md`. Consolidated Owner approval checklist
+  (Vietnamese): `docs/MIA_ACTIVATION_APPROVAL_CHECKLIST.vi.md`.
+- Public endpoints remain locked; no provider, secret, budget, or pilot
+  database has been activated.

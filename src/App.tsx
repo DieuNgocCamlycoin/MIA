@@ -289,12 +289,12 @@ export function App({ path }: { path: string }) {
 								<h2>{t("Sáu năng lực cốt lõi", "Six core capabilities")}</h2>
 								<p>
 									{t(
-										"Các tính năng đang được phát triển.",
-										"These features are in development.",
+										"Tra cứu tri thức dùng ngay; sáng tác và lập kế hoạch là bản nháp khi bạn bật AI trên thiết bị. AI Cloud đang chờ kích hoạt.",
+										"Knowledge lookup works now; creation and planning are drafts when you enable on-device AI. Cloud AI is pending activation.",
 									)}
 								</p>
 								{list(capabilities)}
-								{cards(Object.entries(features), true)}
+								{cards(Object.entries(features), false)}
 							</div>
 						</section>
 						<section className="block">

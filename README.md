@@ -30,7 +30,7 @@ Các bài Playwright Email authentication dùng API mô phỏng, không gửi em
 
 ## MIA Chat cho khách
 
-Mở /chat/ hoặc /en/chat/. Chế độ tra cứu dùng các chủ đề có sẵn trong src/data.ts. Người dùng có thể chọn chạy Qwen2.5 1.5B Instruct với WebLLM trên máy hỗ trợ WebGPU. Trình duyệt chỉ bắt đầu tải mô hình sau khi người dùng đồng ý. Không cần API key. Nội dung do mô hình tạo có thể sai. Kho Urantia đã kiểm chứng và máy chủ AI chưa được tích hợp.
+Mở /chat/ hoặc /en/chat/. Chế độ tra cứu dùng các chủ đề có sẵn trong src/data.ts. Người dùng có thể chọn chạy Qwen2.5 1.5B Instruct với WebLLM trên máy hỗ trợ WebGPU. Trình duyệt chỉ bắt đầu tải mô hình sau khi người dùng đồng ý. Không cần API key. Nội dung do mô hình tạo có thể sai. Kho Urantia đã tích hợp tra cứu theo mã đoạn và từ khóa từ ảnh chụp dữ liệu được phép sử dụng (chưa có toàn văn Lời nói đầu; xem docs/phase-review.md). Máy chủ AI (Cloud AI) chưa kích hoạt: endpoint công khai khóa 503 activation_pending, chưa có nhà cung cấp, API Key hay ngân sách suy luận.
 
 Mỗi yêu cầu có tối đa 1.200 ký tự, hai lượt ngữ cảnh được rút gọn và tối đa 512 token đầu ra. Lưu trên máy tạo hoặc cập nhật bản chụp hội thoại trong localStorage, không tự lưu tin mới. Bản lưu dùng chung trong cùng hồ sơ trình duyệt và tên miền. Dùng Đã lưu để mở, đổi tên hoặc xóa. Không lưu dữ liệu nhạy cảm.
 

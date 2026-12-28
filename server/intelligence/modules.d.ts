@@ -35,3 +35,18 @@ declare module "*.md?raw" {
 	const content: string;
 	export default content;
 }
+declare module "*/activation.mjs" {
+	export function evaluateActivationReadiness(
+		env?: Record<string, string | undefined>,
+		deps?: Record<string, unknown>,
+	): {
+		ready: boolean;
+		mode: string;
+		gates: { id: string; status: string; reason: string }[];
+		summary: { pass: number; missing: number; blocked: number; total: number };
+	};
+	export function assertActivationReady(
+		env: Record<string, string | undefined>,
+		deps: Record<string, unknown>,
+	): unknown;
+}

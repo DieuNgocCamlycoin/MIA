@@ -113,6 +113,14 @@ export async function lookup(
 				score:
 					score *
 					(normalize(doc.title).includes(words.join(" ")) ? 1.8 : 1) *
+					// Partial title matches (e.g. "master plan", "lovehub") should
+					// outrank incidental body mentions in other documents.
+					(1 +
+						0.6 *
+							(words.filter((w) =>
+								normalize(doc.title).split(" ").includes(w),
+							).length /
+								words.length)) *
 					(foundation && doc.id === "urantia-philosophy.txt" ? 8 : 1) *
 					(doc.lang === (en ? "en" : "vi") ? 1.35 : 1),
 			};

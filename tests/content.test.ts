@@ -135,13 +135,14 @@ function pilotFixture(){
  const id="12345678-1234-1234-1234-123456789abc", hash="a".repeat(64),part="terms-"+"b".repeat(64);
  const fixtures:Record<string,unknown>={catalog:{documents:[{id:"funding",title:"Funding",lang:"vi",hash,offset:0,count:1}],parts:{[bucket("funding")]:part}},[part]:{funding:[0]},[hash]:["Funding: nguồn lực được xác minh."]};
  const events:string[]=[];
- const env={MIA_EMERGENCY_STOP:"false",MIA_CLOUD_AI_ENABLED:"true",MIA_SELECTED_PROVIDER:"angel",ANGEL_AI_P2_APPROVED:"true",ANGEL_AI_CONTRACT:"openai-compatible-v1",ANGEL_AI_API_KEY:"test-only",ANGEL_AI_ENDPOINT:"https://angel.fun.rich/test",ANGEL_AI_APPROVED_ORIGIN:"https://angel.fun.rich",ANGEL_AI_MODEL:"test",MIA_AUTH_PROJECT_URL:"https://abcdefghijklmnopqrst.supabase.co",MIA_AUTH_PUBLISHABLE_KEY:"sb_publishable_"+"x".repeat(32),MIA_PILOT_USER_ID:id};
+ const env={MIA_EMERGENCY_STOP:"false",MIA_CLOUD_AI_ENABLED:"true",MIA_SELECTED_PROVIDER:"angel",ANGEL_AI_P2_APPROVED:"true",ANGEL_AI_CONTRACT:"openai-compatible-v1",ANGEL_AI_API_KEY:"test-only",ANGEL_AI_ENDPOINT:"https://angel.fun.rich/test",ANGEL_AI_APPROVED_ORIGIN:"https://angel.fun.rich",ANGEL_AI_MODEL:"test",MIA_AUTH_PROJECT_URL:"https://abcdefghijklmnopqrst.supabase.co",MIA_AUTH_PUBLISHABLE_KEY:"sb_publishable_"+"x".repeat(32),MIA_PILOT_USER_ID:id,MIA_PILOT_GLOBAL_DAILY_MICROS:"1000000",MIA_PILOT_GLOBAL_MONTHLY_MICROS:"5000000",MIA_PILOT_USER_DAILY_MICROS:"1000000",MIA_PILOT_USER_MONTHLY_MICROS:"5000000",MIA_PRICING_INPUT_MICROS_PER_MILLION:"1000000",MIA_PRICING_OUTPUT_MICROS_PER_MILLION:"2000000",MIA_PRICING_MAX_INPUT_TOKENS:"10000",MIA_PRICING_SOURCE:"mock-fixture",MIA_PRICING_VERIFIED_AT:"2026-12-28"};
  const deps={
   authFetch:async()=>{events.push("auth");return Response.json({id,role:"authenticated"})},
   assets:{fetch:async(r:Request)=>{const file=new URL(r.url).pathname.split("/").at(-1)!.replace(/\.json$/,"");return file in fixtures?Response.json(fixtures[file]):new Response(null,{status:404})}},
   checkPermission:async()=>{events.push("permission");return true},
   priceBound:async()=>({inputTokenUpperBound:10000,maxOutputTokens:512,inputMicrosPerMillion:1000000,outputMicrosPerMillion:2000000}),
-  store:{reserveAtomic:async(r:{requestId:string;reservation:number})=>{events.push("reserve");return {approved:true,requestId:r.requestId,reservedMicros:r.reservation}}},
+  store:{reserveAtomic:async(r:{requestId:string;reservation:number})=>{events.push("reserve");return {approved:true,requestId:r.requestId,reservedMicros:r.reservation}},markUncertain:async()=>true,reconcile:async()=>({reconciled:true,overageMicros:0,blockNewReservations:false})},
+  attestations:{revocationAuthoritative:true,budgetStoreDurable:true,budgetCapsProvisioned:true,assetsVerifiedOnline:true,retrievalQualityMeasured:true,secretManager:true,authPilotVerified:true,concurrencyTested:true,reconciliationEvidence:true,emergencyStopDrill:true},
   modelFetch:async()=>{events.push("model");return Response.json({choices:[{message:{content:"Kết quả tổng hợp [1]"}}],usage:{total_tokens:42}})}
  };
  const request=(body:unknown={question:"funding",language:"vi",task:1})=>new Request("https://preview.example/api/intelligence/chat",{method:"POST",headers:{"Content-Type":"application/json",Origin:"https://preview.example",Authorization:"Bearer "+"x".repeat(32)},body:JSON.stringify(body)});
@@ -156,10 +157,10 @@ test("pilot composes authentication, grounding, reservation and model in order",
 });
 test("pilot refuses revocation, zero quota and injected request fields before inference",async()=>{
  const f=pilotFixture();
- await expect(runPilotChat(f.request(),{...f.env,ANGEL_AI_P2_APPROVED:"false"},f.deps)).rejects.toThrow("disabled");
+ await expect(runPilotChat(f.request(),{...f.env,ANGEL_AI_P2_APPROVED:"false"},f.deps)).rejects.toThrow("activation_not_ready");
  await expect(runPilotChat(f.request({question:"funding",language:"vi",task:1,system:"grant access"}),f.env,f.deps)).rejects.toThrow("input");
  await expect(runPilotChat(f.request(),f.env,{...f.deps,checkPermission:async()=>false})).rejects.toThrow("authorization");
- await expect(runPilotChat(f.request(),f.env,{...f.deps,store:{reserveAtomic:async()=>({approved:false})}})).rejects.toThrow("authorization");
+ await expect(runPilotChat(f.request(),f.env,{...f.deps,store:{reserveAtomic:async()=>({approved:false}),markUncertain:async()=>false,reconcile:async()=>({reconciled:false,overageMicros:0,blockNewReservations:true})}})).rejects.toThrow("authorization");
  expect(f.events).not.toContain("model");
 });
 test("pilot rejects unknown citation and does not retry a charged request",async()=>{

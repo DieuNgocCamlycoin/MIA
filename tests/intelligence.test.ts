@@ -140,6 +140,10 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 		MIA_AUTH_PROJECT_URL: "https://abcdefghijklmnopqrst.supabase.co",
 		MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
 		MIA_PILOT_USER_ID: pilotId,
+		MIA_PILOT_GLOBAL_DAILY_MICROS: "1000000", MIA_PILOT_GLOBAL_MONTHLY_MICROS: "5000000",
+		MIA_PILOT_USER_DAILY_MICROS: "1000000", MIA_PILOT_USER_MONTHLY_MICROS: "5000000",
+		MIA_PRICING_INPUT_MICROS_PER_MILLION: "1000000", MIA_PRICING_OUTPUT_MICROS_PER_MILLION: "2000000",
+		MIA_PRICING_MAX_INPUT_TOKENS: "10000", MIA_PRICING_SOURCE: "mock-fixture", MIA_PRICING_VERIFIED_AT: "2026-12-28",
 	};
 	const deps = {
 		authFetch: async () => Response.json({ id: pilotId, role: "authenticated" }),
@@ -155,7 +159,9 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 				return { approved: true, requestId: r.requestId, reservedMicros: r.reservation };
 			},
 			markUncertain: async () => { events.push("uncertain"); return true; },
+			reconcile: async () => ({ reconciled: true, overageMicros: 0, blockNewReservations: false }),
 		},
+		attestations: { revocationAuthoritative: true, budgetStoreDurable: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, authPilotVerified: true, concurrencyTested: true, reconciliationEvidence: true, emergencyStopDrill: true },
 		modelFetch: async () => { events.push("model"); return Response.json({ choices: [{ message: { content: "Kết quả [1]" } }], usage: { total_tokens: 9 } }); },
 		...overrides,
 	};

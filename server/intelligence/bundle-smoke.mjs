@@ -1,6 +1,8 @@
 // Mock-inference smoke test for the bundled server pilot. Uses only local
 // fixtures: fake auth, fake model, in-memory reservation receipt, and the
 // built knowledge assets in dist/. No network, no real provider, no secrets.
+// Attestations below are synthetic mock claims for the smoke test only; they
+// are not evidence about any real environment.
 import { readFile } from "node:fs/promises";
 import { runPilotChat } from "../../node_modules/.cache/mia-server-bundle/pilot.js";
 
@@ -17,6 +19,10 @@ const env = {
 	MIA_AUTH_PROJECT_URL: "https://abcdefghijklmnopqrst.supabase.co",
 	MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
 	MIA_PILOT_USER_ID: id,
+	MIA_PILOT_GLOBAL_DAILY_MICROS: "1000000", MIA_PILOT_GLOBAL_MONTHLY_MICROS: "5000000",
+	MIA_PILOT_USER_DAILY_MICROS: "1000000", MIA_PILOT_USER_MONTHLY_MICROS: "5000000",
+	MIA_PRICING_INPUT_MICROS_PER_MILLION: "1000000", MIA_PRICING_OUTPUT_MICROS_PER_MILLION: "2000000",
+	MIA_PRICING_MAX_INPUT_TOKENS: "10000", MIA_PRICING_SOURCE: "mock-fixture", MIA_PRICING_VERIFIED_AT: "2026-12-28",
 };
 const events = [];
 const deps = {
@@ -46,7 +52,9 @@ const deps = {
 			return { approved: true, requestId: r.requestId, reservedMicros: r.reservation };
 		},
 		markUncertain: async () => true,
+		reconcile: async () => ({ reconciled: true, overageMicros: 0, blockNewReservations: false }),
 	},
+	attestations: { revocationAuthoritative: true, budgetStoreDurable: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, authPilotVerified: true, concurrencyTested: true, reconciliationEvidence: true, emergencyStopDrill: true },
 	modelFetch: async () => {
 		events.push("model");
 		return Response.json({

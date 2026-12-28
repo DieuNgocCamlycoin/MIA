@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "vitest run tests/content.test.ts tests/intelligence.test.ts",
+    "test": "vitest run tests/content.test.ts tests/intelligence.test.ts tests/activation.test.ts tests/retrieval.test.ts",
     "build": "vite build && node render.mjs",
     "dev": "vite",
     "preview": "vite preview",
@@ -18,7 +18,9 @@
     "prebuild": "node knowledge/build.mjs",
     "predev": "node knowledge/build.mjs",
     "knowledge": "node knowledge/build.mjs",
-    "check:server-bundle": "vite build --config server/vite.server.config.ts && node server/intelligence/bundle-smoke.mjs"
+    "check:server-bundle": "vite build --config server/vite.server.config.ts && node server/intelligence/bundle-smoke.mjs",
+    "check:activation-readiness": "node server/intelligence/readiness-check.mjs",
+    "check:retrieval": "node knowledge/build.mjs && node server/intelligence/retrieval-eval.mjs"
   },
   "keywords": [],
   "author": "",
