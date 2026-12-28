@@ -77,6 +77,12 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
    throw fail("authorization");
   }
   // Usage is provider-reported and not authoritative billing. No automatic refund.
+  // Angel AI takes no max-tokens field in the verified contract, so usage
+  // beyond the reserved bound keeps the reservation uncertain for
+  // reconciliation instead of pretending the reservation covered it.
+  const usage=result.usage as {promptTokens?:number;completionTokens?:number;overOutputBound?:boolean}|null;
+  if(reserved&&(usage?.overOutputBound||(usage?.promptTokens??0)>Number(env.MIA_PRICING_MAX_INPUT_TOKENS)))
+   await deps.store.markUncertain?.(requestId).catch(()=>false);
   return {answer:result.answer,references:grounded.references,requestId,correlationId,usage:result.usage};
  }catch(error){
   if(error instanceof Error&&"correlationId" in error)throw error;

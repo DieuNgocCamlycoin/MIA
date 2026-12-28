@@ -10,6 +10,7 @@ const id = "12345678-1234-1234-1234-123456789abc";
 const env = {
 	MIA_EMERGENCY_STOP: "false",
 	MIA_CLOUD_AI_ENABLED: "true",
+	MIA_PILOT_MODE: "preview-simple",
 	MIA_SELECTED_PROVIDER: "independent",
 	MIA_AI_CONTRACT: "openai-compatible-v1",
 	MIA_AI_API_KEY: "test-only",
@@ -54,7 +55,7 @@ const deps = {
 		markUncertain: async () => true,
 		reconcile: async () => ({ reconciled: true, overageMicros: 0, blockNewReservations: false }),
 	},
-	attestations: { revocationAuthoritative: true, budgetStoreDurable: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, authPilotVerified: true, concurrencyTested: true, reconciliationEvidence: true, emergencyStopDrill: true },
+	attestations: { revocationAuthoritative: true, previewCounterLimitsAcknowledged: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, allowlistVerified: true, providerKeyLimitSet: true, reconciliationEvidence: true, emergencyStopDrill: true },
 	modelFetch: async () => {
 		events.push("model");
 		return Response.json({

@@ -12,6 +12,7 @@ function fullEnv(overrides: Record<string, string | undefined> = {}) {
 	return {
 		MIA_EMERGENCY_STOP: "false",
 		MIA_CLOUD_AI_ENABLED: "true",
+		MIA_PILOT_MODE: "preview-simple",
 		MIA_SELECTED_PROVIDER: "independent",
 		MIA_AI_CONTRACT: "openai-compatible-v1",
 		MIA_AI_API_KEY: "fixture-secret-value",
@@ -54,13 +55,13 @@ function fullDeps(overrides: Record<string, unknown> = {}) {
 		assets: { fetch: async () => new Response(null, { status: 404 }) },
 		attestations: {
 			revocationAuthoritative: true,
-			budgetStoreDurable: true,
+			previewCounterLimitsAcknowledged: true,
 			budgetCapsProvisioned: true,
 			assetsVerifiedOnline: true,
 			retrievalQualityMeasured: true,
 			secretManager: true,
-			authPilotVerified: true,
-			concurrencyTested: true,
+			allowlistVerified: true,
+			providerKeyLimitSet: true,
 			reconciliationEvidence: true,
 			emergencyStopDrill: true,
 		},
@@ -137,14 +138,15 @@ test("budget caps refuse unlimited, zero, inconsistent and over-ceiling values",
 	}
 });
 
-test("ANGEL AI requires confirmed access and a verified origin; no silent fallback", () => {
+test("ANGEL AI requires confirmed access and the verified endpoint; no silent fallback", () => {
 	const angel = {
 		MIA_SELECTED_PROVIDER: "angel",
-		ANGEL_AI_CONTRACT: "openai-compatible-v1",
+		ANGEL_AI_CONTRACT: "angel-chat-sse-v1",
 		ANGEL_AI_API_KEY: "fixture-secret-value",
-		ANGEL_AI_ENDPOINT: "https://angel.fun.rich/chat",
-		ANGEL_AI_APPROVED_ORIGIN: "https://angel.fun.rich",
-		ANGEL_AI_MODEL: "angel",
+		ANGEL_AI_ENDPOINT:
+			"https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat",
+		ANGEL_AI_APPROVED_ORIGIN: "https://zghvgxwdpsapvuvvdgjl.supabase.co",
+		ANGEL_AI_MODEL: "gemini-2.5-flash",
 	};
 	const noAccess = evaluateActivationReadiness(fullEnv(angel), fullDeps());
 	expect(gate(noAccess, "angel_access")?.status).toBe("BLOCKED");
@@ -166,14 +168,21 @@ test("ANGEL AI requires confirmed access and a verified origin; no silent fallba
 	expect(gate(wrongOrigin, "provider_endpoint")?.status).toBe("BLOCKED");
 });
 
-test("production auth project, wrong secret type and unknown config are blocked", () => {
+test("existing Auth identity-only allowlist passes; wrong secret and unknown config blocked", () => {
+	// Preview-simple: existing Auth only confirms identity; one allowlisted
+	// account; no pilot writes to the production database.
 	const prod = evaluateActivationReadiness(
 		fullEnv({
 			MIA_AUTH_PROJECT_URL: "https://yihylnovezzfutboqyah.supabase.co",
 		}),
 		fullDeps(),
 	);
-	expect(gate(prod, "auth_pilot_config")?.status).toBe("BLOCKED");
+	expect(gate(prod, "auth_pilot_config")?.status).toBe("PASS");
+	expect(gate(prod, "pilot_mode")?.status).toBe("PASS");
+	const noMode = evaluateActivationReadiness(
+		fullEnv({ MIA_PILOT_MODE: undefined }), fullDeps());
+	expect(gate(noMode, "pilot_mode")?.status).toBe("MISSING");
+	expect(noMode.ready).toBe(false);
 	const wrongSecret = evaluateActivationReadiness(
 		fullEnv({ MIA_AI_API_KEY: "sb_publishable_" + "x".repeat(32) }),
 		fullDeps(),

@@ -8,20 +8,32 @@
 
 MIA_CLOUD_AI_ENABLED=false
 MIA_EMERGENCY_STOP=true
+MIA_PILOT_MODE=preview-simple
 MIA_SELECTED_PROVIDER=angel
 
-# Independent provider (proposed primary: OpenAI gpt-6-luna, checked
-# 2026-12-28; re-verify price and contract on activation day).
+# Angel AI (primary; contract angel-chat-sse-v1 verified 2026-12-29:
+# POST .../functions/v1/angel-chat, x-api-key header, {messages} body,
+# SSE delta chunks, model gemini-2.5-flash). Endpoint/model default to the
+# verified values in code; setting them to anything else is blocked.
+ANGEL_AI_ACCESS_CONFIRMED=true
+ANGEL_AI_CONTRACT=angel-chat-sse-v1
+# ANGEL_AI_API_KEY=          <- secret manager only, never written here
+#
+# Independent provider fallback (OpenAI gpt-6-luna, checked 2026-12-28;
+# re-verify price and contract on activation day).
 MIA_AI_CONTRACT=openai-compatible-v1
 MIA_AI_ENDPOINT=https://api.openai.com/v1/chat/completions
 MIA_AI_APPROVED_ORIGIN=https://api.openai.com
 MIA_AI_MODEL=gpt-6-luna
 # MIA_AI_API_KEY=            <- secret manager only, never written here
 
-# Isolated Supabase pilot project (never production).
-# MIA_AUTH_PROJECT_URL=https://<pilot-project-ref>.supabase.co
-# MIA_AUTH_PUBLISHABLE_KEY=sb_publishable_<pilot publishable key>
-# MIA_PILOT_USER_ID=<uuid of the single pilot account>
+# Preview-simple pilot: existing Auth for identity only, one allowlisted
+# account, no pilot writes to the production database, no new Supabase
+# project. Cost brake: Angel key spend limit + in-memory server counter
+# (resets on isolate restart; durable DB required before multi-user).
+# MIA_AUTH_PROJECT_URL=https://<existing-auth-project-ref>.supabase.co
+# MIA_AUTH_PUBLISHABLE_KEY=sb_publishable_<existing publishable key>
+# MIA_PILOT_USER_ID=<uuid of the Owner's single allowlisted account>
 
 # Approved caps, integer micro-USD: 1 USD/day, 5 USD/month hard ceiling.
 MIA_PILOT_GLOBAL_DAILY_MICROS=1000000
@@ -29,10 +41,10 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=5000000
 MIA_PILOT_USER_DAILY_MICROS=1000000
 MIA_PILOT_USER_MONTHLY_MICROS=5000000
 
-# Pricing bound must come from verified Angel AI pricing in the official
-# docs; leave unset (locked) until then.
-# MIA_PRICING_INPUT_MICROS_PER_MILLION=<verified>
-# MIA_PRICING_OUTPUT_MICROS_PER_MILLION=<verified>
-# MIA_PRICING_MAX_INPUT_TOKENS=12000
-# MIA_PRICING_SOURCE=<official-docs-url>
-# MIA_PRICING_VERIFIED_AT=<yyyy-mm-dd>
+# Angel AI free tier (Owner reported 2026-12-29): free 1,000 turns/day via
+# API key, no official price list in hand. Pilot brake is 100 turns/day;
+# money caps above stay as backstop if charging ever starts.
+MIA_ANGEL_FREE_TIER_TURNS_PER_DAY=1000
+MIA_PILOT_DAILY_TURN_CAP=100
+MIA_PRICING_SOURCE=owner-reported-free-tier
+MIA_PRICING_VERIFIED_AT=2026-12-29

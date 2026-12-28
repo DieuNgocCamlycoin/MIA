@@ -13,29 +13,34 @@ cấu hình.
 
 ## Quyết định cần phê duyệt
 
-1. **Project pilot cô lập:** tạo một project Supabase riêng cho pilot (Auth +
-   database ngân sách), tách hẳn production. Chi phí: theo gói Supabase
-   hiện có; nếu phát sinh phí project mới sẽ báo trước khi tạo.
-2. **Tài khoản pilot duy nhất:** chỉ một tài khoản được phép dùng Cloud AI
-   trong pilot (đề xuất: tài khoản của bé Ngọc). Mở thêm người phải phê
-   duyệt riêng.
-3. **Role database server-only:** tạo role riêng quyền tối thiểu cho máy chủ
-   ghi ngân sách; trình duyệt không có quyền gì trên bảng ngân sách.
-4. **Nhà cung cấp và P2:** chọn một đường duy nhất — ANGEL AI (bé Ngọc đã xác nhận có API,
-   không cần P2; cần xác minh contract chính thức, khóa nhập qua secret manager) hoặc nhà
-   cung cấp độc lập (cần chọn nhà cung cấp và model). Không tự chuyển đường
+1. **Pilot Preview riêng, đường đơn giản (đã chốt 29/12/2026):** không tạo
+   project Supabase mới. Auth hiện có chỉ xác thực danh tính; không ghi dữ
+   liệu pilot vào production database; production vẫn khóa.
+2. **Allowlist một tài khoản:** chỉ tài khoản của bé Ngọc được dùng Cloud
+   AI trong pilot. Mở thêm người phải phê duyệt riêng và dựng database
+   riêng bền vững trước.
+3. **Trần chi phí hai lớp:** giới hạn chi tiêu trên khóa Angel AI (chốt
+   cứng) + bộ đếm lượt/token phía server. Bộ đếm nằm trong bộ nhớ isolate,
+   khởi động lại là mất số đếm — giới hạn bền vững này được ghi rõ và chỉ
+   chấp nhận cho pilot một tài khoản.
+4. **Nhà cung cấp:** ANGEL AI là đường chính — bé Ngọc đã xác nhận có API,
+   không cần P2, contract `angel-chat-sse-v1` đã xác minh 29/12/2026 và
+   adapter đã khớp; Angel AI miễn phí 1.000 lượt/ngày theo lời bé Ngọc
+   báo 29/12/2026, phanh pilot 100 lượt/ngày; còn khóa nhập qua secret
+   manager. Nhà cung cấp độc lập là dự phòng. Không tự chuyển đường
    khi bị từ chối.
-5. **Secret manager:** API Key do bé Ngọc tự nhập thẳng vào secret manager
-   của môi trường pilot qua trang bảo mật; không gửi qua chat/GitHub.
+5. **Secret Preview:** khóa Angel AI do bé Ngọc tự nhập thẳng vào secret
+   của môi trường Preview riêng qua trang bảo mật; không gửi qua chat/GitHub.
 6. **Quota và giá:** phê duyệt trần 1 USD/ngày, 5 USD/tháng (hoặc mức thấp
    hơn), và nguồn giá chính thức để tính mức giữ tiền tối đa mỗi câu hỏi.
-7. **Thu hồi quyền của Owner:** xác nhận nguồn kiểm tra thu hồi quyền chính
-   thức (Owner Control Center) để MIA dừng ngay khi quyền bị thu hồi.
+7. **Thu hồi quyền của Owner:** gỡ allowlist hoặc bật Emergency Stop là
+   MIA dừng ngay; thu hồi/đổi khóa Angel AI khi cần.
 8. **Emergency Stop:** phê duyệt quy trình dừng khẩn cấp một công tắc và
    diễn tập một lần trước khi mở pilot thật.
-9. **Pilot có kiểm soát:** chỉ mở trên môi trường Preview/pilot, một tài
+9. **Pilot có kiểm soát:** chỉ mở trên môi trường Preview riêng, một tài
    khoản, có đối soát chi phí từng yêu cầu; production vẫn khóa. Kết quả
-   pilot báo cáo lại trước khi bàn bất kỳ bước mở rộng nào.
+   pilot báo cáo lại trước khi bàn mở rộng; mở rộng nhiều người mới dựng
+   database riêng.
 
 ## Điều kiện dừng an toàn (không cần hỏi lại)
 

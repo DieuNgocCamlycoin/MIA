@@ -1,52 +1,75 @@
-# Bộ nối Angel AI cho MIA — trạng thái chuẩn bị (28/12/2026)
+# Bộ nối Angel AI cho MIA — contract đã xác minh (29/12/2026)
 
 Bé Ngọc xác nhận tối 28/12/2026: **không cần quyền P2, nàng có API Angel
-AI** (https://angel.fun.rich/). Kế hoạch nâng cấp đã được nàng duyệt cùng
-tối. Tài liệu API tại `/cto/api-docs` yêu cầu đăng nhập; nàng sẽ chụp màn
-hình tài liệu gửi Muse. **Chưa có khóa trong hệ thống, chưa gọi API thật,
-chưa chi tiền.** Không gửi khóa qua chat; khóa chỉ nhập vào secret manager
-của môi trường pilot qua trang bảo mật khi tới cổng kích hoạt.
+AI** (https://angel.fun.rich/). Ngày 29/12/2026 contract đã được kiểm
+chứng bằng một lần gọi thử thật duy nhất: HTTP 200, `prompt_tokens` 8.512,
+`completion_tokens` 87. Từ đó adapter khớp đúng contract thật, không còn
+cấu hình đoán. **Chưa nhập khóa vào môi trường pilot, chưa mở pilot, chưa
+chi thêm.** Không gửi khóa qua chat; khóa chỉ nhập vào secret manager của
+môi trường pilot qua trang bảo mật khi tới cổng kích hoạt.
 
-## Adapter hiện tại: cấu hình được, fail-closed
+## Contract thật: `angel-chat-sse-v1`
 
-`server/intelligence/provider.mjs` hỗ trợ đường `angel` với cấu hình phía
-máy chủ (không chứa secret trong repo):
+```
+POST https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat
+Header: x-api-key: <khóa riêng cho MIA>
+Body: { "messages": [{ "role": "user", "content": "..." }] }
+Phản hồi: text/event-stream
+  data: {"choices":[{"delta":{"content":"..."}}],"model":"gemini-2.5-flash",
+         "usage":{"prompt_tokens":8512,"completion_tokens":87,"total_tokens":8599}}
+  data: [DONE]
+```
 
-| Biến | Ý nghĩa | Trạng thái |
+- Endpoint và model mặc định đã ghim trong code
+  (`server/intelligence/provider.mjs`); biến môi trường nếu đặt phải khớp
+  đúng, sai là khóa cứng (fail-closed).
+- Body chỉ có `messages`: không gửi `model`, `max_tokens` hay `stream` vì
+  các trường này không có trong contract đã xác minh. Hệ quả: không giới
+  hạn được độ dài câu trả lời phía Angel AI; usage vượt bound giữ tiền
+  512 token ra sẽ bị đánh dấu `overOutputBound` và reservation giữ ở trạng
+  thái uncertain để đối soát, không coi là 0.
+- Prompt nền của Angel AI khoảng **8.512 token** (một câu "Hello" đã báo
+  `prompt_tokens` 8.512). Reservation phía MIA cộng phần nền này vào bound
+  đầu vào (`ANGEL_AI_BASE_PROMPT_TOKENS` trong `pricing.mjs`).
+
+## Cấu hình phía máy chủ (không chứa secret trong repo)
+
+| Biến | Giá trị | Trạng thái |
 |---|---|---|
 | `ANGEL_AI_ACCESS_CONFIRMED=true` | Ghi nhận xác nhận của bé Ngọc là nàng có quyền dùng API Angel AI; thay cho cổng P2 cũ | Sẵn sàng đặt khi dựng pilot |
-| `ANGEL_AI_CONTRACT=angel-configurable-v1` | Contract cấu hình được trong danh sách cho phép; chỉ đặt sau khi khớp tài liệu chính thức | **Chờ ảnh chụp tài liệu** |
-| `ANGEL_AI_ENDPOINT` | Địa chỉ gọi đầy đủ, https, đúng origin đã duyệt | **Chờ tài liệu** |
-| `ANGEL_AI_APPROVED_ORIGIN` | Origin được phép; mặc định kỳ vọng `https://angel.fun.rich`, origin khác phải xác minh riêng (`ANGEL_AI_VERIFIED_ORIGIN`) | **Chờ tài liệu** |
-| `ANGEL_AI_MODEL` | Tên model chính thức | **Chờ tài liệu** |
-| `ANGEL_AI_AUTH_HEADER` | `Authorization` (mặc định) / `x-api-key` / `api-key` | **Chờ tài liệu** |
-| `ANGEL_AI_AUTH_SCHEME` | `Bearer` đi với `Authorization`; `none` đi với header khóa trực tiếp | **Chờ tài liệu** |
-| `ANGEL_AI_MAX_TOKENS_FIELD` | `max_tokens` (mặc định) / `max_completion_tokens` | **Chờ tài liệu** |
-| `ANGEL_AI_ANSWER_FIELD` | `choices` (mặc định) / `output_text` | **Chờ tài liệu** |
-| `ANGEL_AI_API_KEY` | Khóa riêng cho MIA, chỉ trong secret manager | Nàng tự nhập khi tới cổng |
+| `ANGEL_AI_CONTRACT=angel-chat-sse-v1` | Contract đã xác minh 29/12/2026 | Đã khớp |
+| `ANGEL_AI_ENDPOINT` | Mặc định endpoint đã xác minh; đặt khác sẽ bị chặn | Đã khớp |
+| `ANGEL_AI_MODEL` | Không gửi đi; nếu đặt phải là `gemini-2.5-flash` (model trong phản hồi) | Đã khớp |
+| `ANGEL_AI_AUTH_HEADER=x-api-key` | Mặc định đúng contract; đặt khác sẽ bị chặn | Đã khớp |
+| `ANGEL_AI_API_KEY` | Khóa riêng cho MIA, chỉ trong secret manager môi trường pilot | Nàng tự nhập khi tới cổng |
 
-Usage đọc được cả hai dạng `prompt_tokens/completion_tokens` và
-`input_tokens/output_tokens`; số liệu bất thường (vượt trần 512 token ra,
-tổng không khớp) bị coi là mơ hồ để giữ reservation, không coi là 0.
+## Giá và trần ngân sách
 
-## Bảo đảm an toàn đã kiểm thử bằng mock
+**Angel AI miễn phí 1.000 lượt/ngày qua API key** theo lời bé Ngọc báo
+29/12/2026 (chưa có bảng giá chính thức trong tay, nguồn ghi
+owner-reported). Phanh pilot một tài khoản: **tối đa 100 lượt/ngày**.
+Trần cứng nàng đã duyệt giữ nguyên làm phanh dự phòng nếu sau này tính
+phí: **1 USD/ngày, tối đa 5 USD/tháng**. Prompt nền ~8.512 token mỗi lượt
+vẫn được tính vào bound; số lượt tối đa mỗi ngày sẽ thấp hơn
+nhiều so với nhà cung cấp độc lập, cần báo nàng trước khi mở pilot.
 
-- Thiếu xác nhận quyền truy cập, contract lạ, header lạ, origin chưa xác
-  minh, thiếu khóa/model: từ chối trước khi gọi mạng (0 lần gọi).
-- Đúng một lần gọi upstream; 401/403/429/5xx, timeout, abort không thử lại
-  mù; lỗi không rò khóa hay nội dung upstream.
-- Validator kích hoạt: cổng `angel_access` thay cổng P2 cũ, thêm cổng
-  `provider_auth_shape`; biến cũ `ANGEL_AI_P2_APPROVED` nếu còn đặt sẽ bị
-  chặn ở cổng biến lạ để tránh cấu hình sót.
-- Trần ngân sách 1 USD/ngày, 5 USD/tháng và Emergency Stop giữ nguyên;
-  giá Angel AI phải xác minh từ tài liệu để đặt pricing bound trước pilot.
+## Bảo đảm an toàn đã kiểm thử bằng mock SSE
 
-## Cần bé Ngọc gửi/bấm tiếp theo
+- Parse SSE có giới hạn 128 KB; chunk lỗi, JSON hỏng, sai model, thiếu
+  usage, thiếu `[DONE]`, sai content-type: coi là mơ hồ (uncertain), giữ
+  reservation, không rò khóa hay nội dung upstream.
+- Đúng một lần gọi upstream; 401/403/429/5xx, timeout, abort không thử
+  lại mù.
+- Thiếu xác nhận quyền truy cập, contract cũ `angel-configurable-v1`,
+  endpoint/model/header lệch contract: từ chối trước khi gọi mạng.
 
-1. Ảnh chụp tài liệu API sau đăng nhập tại angel.fun.rich/cto/api-docs:
-   địa chỉ gọi, đường dẫn chat, tên model, cách gắn khóa, cách tính
-   phí/giới hạn lượt dùng. Không chụp khóa.
-2. Tạo project Supabase pilot `mia-pilot` theo checklist hạ tầng pilot
-   (phát sinh phí thì dừng báo Muse).
-3. Sau khi Muse khớp contract và báo lại: nàng tự nhập khóa Angel AI vào
-   secret manager của môi trường Preview/pilot riêng qua trang bảo mật.
+## Cổng còn lại cần bé Ngọc
+
+Đường đơn giản đã chốt: pilot trên Preview riêng, **không tạo project
+Supabase mới**; allowlist một tài khoản của nàng, Auth hiện có chỉ xác
+thực danh tính, không ghi dữ liệu pilot vào production database.
+
+1. Tự nhập khóa Angel AI vào secret
+   của môi trường Preview riêng qua trang bảo mật.
+2. Cùng diễn tập Emergency Stop thật, rồi duyệt mở pilot một tài khoản;
+   production vẫn khóa. Mở rộng nhiều người mới dựng database riêng.

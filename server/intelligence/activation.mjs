@@ -9,23 +9,38 @@
 // `ready` is true only when every gate is PASS. Anything else must keep the
 // public endpoint locked (HTTP 503 activation_pending).
 //
-// Runtime wiring that code cannot prove (authoritative revocation lookup,
-// durable budget store, secret manager, online ASSETS, drills, concurrency
-// tests) is represented by explicit server-side attestations. An attestation
+// Preview-simple pilot (Owner decision 2026-12-29): no new Supabase
+// project. One allowlisted account on a separate Preview environment,
+// existing Auth for identity only, no pilot writes to the production
+// database, Angel key in the Preview secret, cost brake = key spend limit
+// plus an in-memory server counter whose durability limits are documented
+// in preview-counter.mjs, Emergency Stop via env switch, production locked.
+// Expanding beyond one account requires a separate durable database first.
+// Runtime wiring that code cannot prove (allowlist lookup, counter limits,
+// key limit, secret manager, online ASSETS, drills) is represented by
+// explicit server-side attestations. An attestation
 // is a recorded claim by the operator who verified it, not proof by itself;
 // the runbook (docs/MIA_ACTIVATION_READINESS.md) says what evidence each one
 // requires before it may be set.
 
 export const PILOT_MONTHLY_CEILING_MICROS = 5_000_000; // 5 USD hard pilot ceiling
 export const PILOT_DAILY_CEILING_MICROS = 1_000_000; // 1 USD, Owner-approved frame 28/12/2026
-export const PROVIDER_MAX_OUTPUT_TOKENS = 512; // fixed in provider.mjs
+export const PROVIDER_MAX_OUTPUT_TOKENS = 512; // reservation bound in provider.mjs
+// Angel AI contract verified 2026-12-29 (one real probe, HTTP 200):
+// POST .../functions/v1/angel-chat, x-api-key header, {messages} body,
+// SSE chunks with delta content, model gemini-2.5-flash, usage, [DONE].
+export const ANGEL_AI_CONTRACT = "angel-chat-sse-v1";
+export const ANGEL_AI_ENDPOINT =
+	"https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat";
+export const ANGEL_AI_ORIGIN = "https://zghvgxwdpsapvuvvdgjl.supabase.co";
+export const ANGEL_AI_EXPECTED_MODEL = "gemini-2.5-flash";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PRODUCTION_AUTH_URL = "https://yihylnovezzfutboqyah.supabase.co";
 
 const KNOWN_ENV = new Set([
 	"MIA_EMERGENCY_STOP",
 	"MIA_CLOUD_AI_ENABLED",
+	"MIA_PILOT_MODE",
 	"MIA_SELECTED_PROVIDER",
 	"MIA_AUTH_PROJECT_URL",
 	"MIA_AUTH_PUBLISHABLE_KEY",
@@ -39,12 +54,13 @@ const KNOWN_ENV = new Set([
 	"MIA_PRICING_MAX_INPUT_TOKENS",
 	"MIA_PRICING_SOURCE",
 	"MIA_PRICING_VERIFIED_AT",
+	"MIA_ANGEL_FREE_TIER_TURNS_PER_DAY",
+	"MIA_PILOT_DAILY_TURN_CAP",
 	"ANGEL_AI_API_KEY",
 	"ANGEL_AI_ENDPOINT",
 	"ANGEL_AI_MODEL",
 	"ANGEL_AI_APPROVED_ORIGIN",
 	"ANGEL_AI_CONTRACT",
-	"ANGEL_AI_VERIFIED_ORIGIN",
 	"ANGEL_AI_ACCESS_CONFIRMED",
 	"ANGEL_AI_AUTH_HEADER",
 	"ANGEL_AI_AUTH_SCHEME",
@@ -103,6 +119,13 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 
 	gates.push(switchGate("cloud_switch", env.MIA_CLOUD_AI_ENABLED, "true"));
 	gates.push(switchGate("emergency_stop", env.MIA_EMERGENCY_STOP, "false"));
+	gates.push(
+		env.MIA_PILOT_MODE === undefined
+			? missing("pilot_mode", "pilot_mode_not_selected")
+			: env.MIA_PILOT_MODE === "preview-simple"
+				? pass("pilot_mode", "preview_only_single_account")
+				: blocked("pilot_mode", "pilot_mode_unrecognized"),
+	);
 
 	const provider = env.MIA_SELECTED_PROVIDER;
 	const providerOk = provider === "angel" || provider === "independent";
@@ -117,8 +140,8 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 
 	// Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API
 	// access. The gate now records that explicit confirmation in server
-	// config; the contract gate below still requires verified docs, and
-	// there is no fallback to another provider on denial.
+	// config; the contract was verified 2026-12-29, and there is no
+	// fallback to another provider on denial.
 	if (provider === "angel") {
 		gates.push(
 			env.ANGEL_AI_ACCESS_CONFIRMED === "true"
@@ -141,35 +164,55 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			: contract === undefined
 				? missing("provider_contract", "contract_not_verified")
 				: contract === "openai-compatible-v1" ||
-					  (provider === "angel" && contract === "angel-configurable-v1")
+					  (provider === "angel" && contract === ANGEL_AI_CONTRACT)
 					? pass("provider_contract")
 					: blocked("provider_contract", "contract_unrecognized"),
 	);
 
-	// Configurable auth/shape allowlist (Angel docs pending Owner screenshots).
-	const authHeader = providerOk ? (env[prefix + "_AUTH_HEADER"] ?? "Authorization") : undefined;
+	// Angel shape is pinned to the verified contract: x-api-key header, no
+	// auth scheme, and no max-tokens/answer fields in the request. The
+	// independent fallback keeps its configurable allowlist.
+	const authHeader = providerOk
+		? (env[prefix + "_AUTH_HEADER"] ?? (provider === "angel" ? "x-api-key" : "Authorization"))
+		: undefined;
 	const authScheme = providerOk
 		? (env[prefix + "_AUTH_SCHEME"] ?? (authHeader === "Authorization" ? "Bearer" : "none"))
 		: undefined;
 	const maxTokensField = providerOk ? (env[prefix + "_MAX_TOKENS_FIELD"] ?? "max_tokens") : undefined;
 	const answerField = providerOk ? (env[prefix + "_ANSWER_FIELD"] ?? "choices") : undefined;
+	const angelShapeOk =
+		authHeader === "x-api-key" &&
+		authScheme === "none" &&
+		env.ANGEL_AI_MAX_TOKENS_FIELD === undefined &&
+		env.ANGEL_AI_ANSWER_FIELD === undefined;
 	gates.push(
 		!providerOk
 			? missing("provider_auth_shape", "provider_not_selected")
-			: ["Authorization", "x-api-key", "api-key"].includes(authHeader) &&
-				  (authHeader === "Authorization" ? authScheme === "Bearer" : authScheme === "none") &&
-				  ["max_tokens", "max_completion_tokens"].includes(maxTokensField) &&
-				  ["choices", "output_text"].includes(answerField)
-				? pass("provider_auth_shape")
-				: blocked("provider_auth_shape", "auth_shape_unrecognized"),
+			: provider === "angel"
+				? angelShapeOk
+					? pass("provider_auth_shape")
+					: blocked("provider_auth_shape", "auth_shape_unrecognized")
+				: ["Authorization", "x-api-key", "api-key"].includes(authHeader) &&
+					  (authHeader === "Authorization" ? authScheme === "Bearer" : authScheme === "none") &&
+					  ["max_tokens", "max_completion_tokens"].includes(maxTokensField) &&
+					  ["choices", "output_text"].includes(answerField)
+					? pass("provider_auth_shape")
+					: blocked("provider_auth_shape", "auth_shape_unrecognized"),
 	);
 
 	// Endpoint must be https, credential-free, and exactly on the approved
-	// origin. ANGEL AI additionally pins to its official origin unless an
-	// alternate origin was verified out of band.
+	// origin. Angel defaults to the verified endpoint; any configured
+	// endpoint/origin must match it exactly.
 	let endpointGate;
 	if (!providerOk) endpointGate = missing("provider_endpoint", "provider_not_selected");
-	else {
+	else if (provider === "angel") {
+		const endpoint = env.ANGEL_AI_ENDPOINT ?? ANGEL_AI_ENDPOINT;
+		const approvedOrigin = env.ANGEL_AI_APPROVED_ORIGIN ?? ANGEL_AI_ORIGIN;
+		endpointGate =
+			endpoint === ANGEL_AI_ENDPOINT && approvedOrigin === ANGEL_AI_ORIGIN
+				? pass("provider_endpoint", "verified_default")
+				: blocked("provider_endpoint", "angel_endpoint_unverified");
+	} else {
 		const endpoint = env[prefix + "_ENDPOINT"];
 		const approvedOrigin = env[prefix + "_APPROVED_ORIGIN"];
 		if (!endpoint || !approvedOrigin)
@@ -177,22 +220,15 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 		else {
 			try {
 				const url = new URL(endpoint);
-				if (
+				endpointGate =
 					url.protocol !== "https:" ||
 					url.username ||
 					url.password ||
 					url.search ||
 					url.hash ||
 					url.origin !== approvedOrigin
-				)
-					endpointGate = blocked("provider_endpoint", "endpoint_not_approved");
-				else if (
-					provider === "angel" &&
-					url.origin !== "https://angel.fun.rich" &&
-					env.ANGEL_AI_VERIFIED_ORIGIN !== url.origin
-				)
-					endpointGate = blocked("provider_endpoint", "angel_origin_unverified");
-				else endpointGate = pass("provider_endpoint");
+						? blocked("provider_endpoint", "endpoint_not_approved")
+						: pass("provider_endpoint");
 			} catch {
 				endpointGate = blocked("provider_endpoint", "endpoint_malformed");
 			}
@@ -200,15 +236,21 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	}
 	gates.push(endpointGate);
 
+	// Angel sends no model field; the verified response model is pinned and
+	// ANGEL_AI_MODEL, when set, must match it. Independent requires a model.
 	const model = providerOk ? env[prefix + "_MODEL"] : undefined;
 	gates.push(
 		!providerOk
 			? missing("provider_model", "provider_not_selected")
-			: !model
-				? missing("provider_model", "model_not_configured")
-				: /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model)
-					? pass("provider_model")
-					: blocked("provider_model", "model_malformed"),
+			: provider === "angel"
+				? model === undefined || model === ANGEL_AI_EXPECTED_MODEL
+					? pass("provider_model", "verified_response_model")
+					: blocked("provider_model", "angel_model_unverified")
+				: !model
+					? missing("provider_model", "model_not_configured")
+					: /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/.test(model)
+						? pass("provider_model")
+						: blocked("provider_model", "model_malformed"),
 	);
 
 	// Presence and rough type only. The value itself is never reported.
@@ -263,21 +305,20 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			: pass("unknown_config"),
 	);
 
-	// Isolated Auth pilot: never the production project, publishable key only,
-	// exactly one pilot account.
+	// Preview-simple allowlist: existing Auth for identity only (production
+	// Auth URL allowed for that read-only check), publishable key only,
+	// exactly one allowlisted account, no pilot writes to production DB.
 	const authUrl = env.MIA_AUTH_PROJECT_URL;
 	const authKey = env.MIA_AUTH_PUBLISHABLE_KEY;
 	const pilotId = env.MIA_PILOT_USER_ID;
 	gates.push(
 		!authUrl || !authKey || !pilotId
 			? missing("auth_pilot_config", "auth_pilot_not_configured")
-			: authUrl === PRODUCTION_AUTH_URL
-				? blocked("auth_pilot_config", "production_project_forbidden")
-				: !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(authUrl) ||
+			: !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(authUrl) ||
 					  !/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(authKey) ||
 					  !uuid.test(pilotId)
 					? blocked("auth_pilot_config", "auth_pilot_malformed")
-					: pass("auth_pilot_config"),
+					: pass("auth_pilot_config", "allowlist_identity_only"),
 	);
 
 	// Declared budget caps (integer micro-USD). Zero, negative, "unlimited" or
@@ -316,18 +357,38 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	else budgetGate = pass("budget_caps");
 	gates.push(budgetGate);
 
-	// Pricing bound: verified rates, an input-token ceiling, a named source and
-	// a verification date. The worst-case single reservation must fit inside
-	// the global daily cap, otherwise one request could never be reserved.
+	// Pricing bound. Two honest paths:
+	// (a) Angel AI free tier: Owner reported 2026-12-29 that Angel AI is free
+	// for 1,000 turns/day through the API key. No official price list is in
+	// hand, so the source must say owner-reported and the pilot turn brake
+	// must stay at or below 100 turns/day (one tenth of the free allowance).
+	// Money caps above remain the backstop if charging ever starts.
+	// (b) Verified per-token rates with source + date, worst case in cap.
 	const pricing = {
 		input: positiveInt(env.MIA_PRICING_INPUT_MICROS_PER_MILLION),
 		output: positiveInt(env.MIA_PRICING_OUTPUT_MICROS_PER_MILLION),
 		maxInputTokens: positiveInt(env.MIA_PRICING_MAX_INPUT_TOKENS),
 		source: env.MIA_PRICING_SOURCE,
 		verifiedAt: env.MIA_PRICING_VERIFIED_AT,
+		freeTurnsPerDay: positiveInt(env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY),
+		dailyTurnCap: positiveInt(env.MIA_PILOT_DAILY_TURN_CAP),
 	};
 	let pricingGate;
 	if (
+		provider === "angel" &&
+		(env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY !== undefined ||
+			env.MIA_PILOT_DAILY_TURN_CAP !== undefined)
+	) {
+		if (pricing.freeTurnsPerDay === null || pricing.dailyTurnCap === null)
+			pricingGate = blocked("pricing_bound", "free_tier_not_positive_integer");
+		else if (!pricing.source || !pricing.verifiedAt)
+			pricingGate = missing("pricing_bound", "free_tier_source_not_declared");
+		else if (!/^\d{4}-\d{2}-\d{2}$/.test(pricing.verifiedAt))
+			pricingGate = blocked("pricing_bound", "pricing_date_malformed");
+		else if (pricing.dailyTurnCap > 100 || pricing.dailyTurnCap * 10 > pricing.freeTurnsPerDay)
+			pricingGate = blocked("pricing_bound", "turn_cap_above_pilot_brake");
+		else pricingGate = pass("pricing_bound", "angel_free_tier_owner_reported");
+	} else if (
 		[
 			env.MIA_PRICING_INPUT_MICROS_PER_MILLION,
 			env.MIA_PRICING_OUTPUT_MICROS_PER_MILLION,
@@ -374,8 +435,9 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			typeof store.markUncertain !== "function" ||
 			typeof store.reconcile !== "function"
 			? missing("budget_store", "store_not_wired")
-			: !attested("budgetStoreDurable") || !attested("budgetCapsProvisioned")
-				? missing("budget_store", "store_not_attested")
+			: !(attested("previewCounterLimitsAcknowledged") || attested("budgetStoreDurable")) ||
+				  !attested("budgetCapsProvisioned")
+				? missing("budget_store", "counter_limits_not_attested")
 				: pass("budget_store"),
 	);
 	gates.push(
@@ -393,8 +455,8 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	);
 	for (const [id, name] of [
 		["secret_manager", "secretManager"],
-		["auth_pilot_verified", "authPilotVerified"],
-		["concurrency_tested", "concurrencyTested"],
+		["allowlist_verified", "allowlistVerified"],
+		["provider_key_limit", "providerKeyLimitSet"],
 		["reconciliation_evidence", "reconciliationEvidence"],
 		["emergency_stop_drill", "emergencyStopDrill"],
 	]) {

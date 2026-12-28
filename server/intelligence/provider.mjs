@@ -5,20 +5,82 @@
 // aborts surface as stable error codes with no retry, so a reservation can
 // never be spent twice by this layer. Error codes never carry the upstream
 // body, prompt, or secret.
+//
+// Angel AI contract, verified 2026-12-29 against the Owner's API (one real
+// probe: HTTP 200, prompt_tokens 8512, completion_tokens 87):
+//   POST https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat
+//   header x-api-key: <key>, body {messages:[{role,content}]}
+//   response text/event-stream, chunks `data: {choices:[{delta:{content}}],
+//   model:"gemini-2.5-flash", usage:{prompt_tokens,completion_tokens,
+//   total_tokens}}`, terminated by `data: [DONE]`.
+// No model/max-tokens field is sent: neither was in the verified request,
+// so output length cannot be capped upstream; over-bound usage is flagged
+// for uncertain reconciliation instead of being silently accepted.
+export const ANGEL_AI_CONTRACT = "angel-chat-sse-v1";
+export const ANGEL_AI_ENDPOINT =
+  "https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat";
+export const ANGEL_AI_ORIGIN = "https://zghvgxwdpsapvuvvdgjl.supabase.co";
+export const ANGEL_AI_EXPECTED_MODEL = "gemini-2.5-flash";
+// The verified probe reported 8,512 prompt tokens for a one-word user
+// message: Angel AI prepends its own base prompt. Pricing reservations for
+// the angel path must include this base on top of MIA's messages.
+export const ANGEL_AI_BASE_PROMPT_TOKENS = 8512;
+const MAX_STREAM_BYTES = 131072;
+const MAX_ANSWER_CHARS = 20000;
+
 export async function infer({env, provider, messages, authorize, fetcher=fetch, signal, timeoutMs=25000}) {
   if (env.MIA_EMERGENCY_STOP !== "false" || env.MIA_CLOUD_AI_ENABLED !== "true") throw new Error("disabled");
   if (!["angel","independent"].includes(provider)) throw new Error("provider");
   const angel=provider==="angel";
   // Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API access.
-  // Access must still be explicitly confirmed in server config, and the
-  // contract below must match the official docs before any real call.
   if (angel && env.ANGEL_AI_ACCESS_CONFIRMED !== "true") throw new Error("disabled");
-  const prefix=angel?"ANGEL_AI":"MIA_AI";
-  const contract=env[prefix+"_CONTRACT"];
-  if(contract!=="openai-compatible-v1" && !(angel && contract==="angel-configurable-v1")) throw new Error("contract");
-  // Configurable auth/shape, allowlisted only, to match the official Angel
-  // AI docs once the Owner shares them. Defaults are the common shape;
-  // anything unrecognized fails closed instead of guessing.
+  if (!Array.isArray(messages)||messages.length>9||JSON.stringify(messages).length>40000) throw new Error("input");
+  if(signal?.aborted) throw new Error("aborted");
+  const plan=angel?angelPlan(env):independentPlan(env);
+  if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");
+  if(signal?.aborted) throw new Error("aborted");
+  const timeout=AbortSignal.timeout(timeoutMs);
+  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
+  let res;
+  try{
+    res=await fetcher(plan.url,{method:"POST",redirect:"error",signal:combined,headers:plan.headers,body:JSON.stringify(plan.body(messages))});
+  }catch(error){
+    if(signal?.aborted) throw new Error("aborted");
+    if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
+    throw new Error("upstream_network");
+  }
+  if(!res.ok) throw new Error("upstream_"+res.status);
+  const declared=Number(res.headers?.get?.("content-length"));
+  if(Number.isFinite(declared)&&declared>MAX_STREAM_BYTES) throw new Error("response");
+  return angel?parseAngelStream(res,plan,signal,timeout):parseIndependentJson(res,plan);
+}
+
+// Angel path is pinned to the verified contract. Endpoint/model env values,
+// when set, must match it exactly; anything else fails closed.
+function angelPlan(env){
+  if(env.ANGEL_AI_CONTRACT!==ANGEL_AI_CONTRACT) throw new Error("contract");
+  if(env.ANGEL_AI_AUTH_HEADER!==undefined&&env.ANGEL_AI_AUTH_HEADER!=="x-api-key") throw new Error("contract");
+  if(env.ANGEL_AI_AUTH_SCHEME!==undefined&&env.ANGEL_AI_AUTH_SCHEME!=="none") throw new Error("contract");
+  if(env.ANGEL_AI_MAX_TOKENS_FIELD!==undefined||env.ANGEL_AI_ANSWER_FIELD!==undefined) throw new Error("contract");
+  if(env.ANGEL_AI_ENDPOINT!==undefined&&env.ANGEL_AI_ENDPOINT!==ANGEL_AI_ENDPOINT) throw new Error("endpoint");
+  if(env.ANGEL_AI_APPROVED_ORIGIN!==undefined&&env.ANGEL_AI_APPROVED_ORIGIN!==ANGEL_AI_ORIGIN) throw new Error("endpoint");
+  const expectedModel=env.ANGEL_AI_MODEL??ANGEL_AI_EXPECTED_MODEL;
+  if(expectedModel!==ANGEL_AI_EXPECTED_MODEL) throw new Error("contract");
+  const key=env.ANGEL_AI_API_KEY;
+  if(!key) throw new Error("unconfigured");
+  return {
+    url:new URL(ANGEL_AI_ENDPOINT),
+    expectedModel,
+    headers:{"x-api-key":key,"Content-Type":"application/json",Accept:"text/event-stream"},
+    body:(messages)=>({messages}),
+  };
+}
+
+// Independent fallback keeps the OpenAI-compatible shape verified in
+// docs/MIA_PROVIDER_RESEARCH.vi.md.
+function independentPlan(env){
+  const prefix="MIA_AI";
+  if(env[prefix+"_CONTRACT"]!=="openai-compatible-v1") throw new Error("contract");
   const authHeader=env[prefix+"_AUTH_HEADER"]??"Authorization";
   const authScheme=env[prefix+"_AUTH_SCHEME"]??(authHeader==="Authorization"?"Bearer":"none");
   const maxTokensField=env[prefix+"_MAX_TOKENS_FIELD"]??"max_tokens";
@@ -31,48 +93,100 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch, 
   if(!key||!endpoint||!model) throw new Error("unconfigured");
   const url=new URL(endpoint);
   if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||url.origin!==env[prefix+"_APPROVED_ORIGIN"]) throw new Error("endpoint");
-  if(angel && url.origin!=="https://angel.fun.rich" && env.ANGEL_AI_VERIFIED_ORIGIN!==url.origin) throw new Error("endpoint");
-  if(!Array.isArray(messages)||messages.length>9||JSON.stringify(messages).length>40000) throw new Error("input");
-  if(signal?.aborted) throw new Error("aborted");
-  if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");
-  if(signal?.aborted) throw new Error("aborted");
-  const timeout=AbortSignal.timeout(timeoutMs);
-  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
-  let res;
+  return {
+    url,
+    answerField,
+    headers:{[authHeader]:authScheme==="Bearer"?"Bearer "+key:key,"Content-Type":"application/json"},
+    body:(messages)=>({model,messages,[maxTokensField]:512,stream:false}),
+  };
+}
+
+async function parseIndependentJson(res,plan){
+  const raw=await res.text();
+  if(raw.length>MAX_STREAM_BYTES) throw new Error("response");
+  let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
+  const answer=plan.answerField==="output_text"?data?.output_text:data?.choices?.[0]?.message?.content;
+  if(typeof answer!=="string"||!answer.trim()||answer.length>MAX_ANSWER_CHARS) throw new Error("response");
+  return {answer,usage:parseUsage(data.usage,{capCompletion:true})};
+}
+
+// SSE parsing: bounded total bytes, `data:` lines only, `[DONE]` required.
+// An error chunk, malformed JSON, a model mismatch, missing usage, or a
+// stream that ends without [DONE] is ambiguous: the caller keeps the
+// reservation as uncertain rather than treating unknown cost as zero.
+async function parseAngelStream(res,plan,signal,timeout){
+  const contentType=res.headers?.get?.("content-type")??"";
+  if(contentType&&!contentType.includes("text/event-stream")) throw new Error("response");
+  if(!res.body||typeof res.body.getReader!=="function") throw new Error("response");
+  const reader=res.body.getReader();
+  const decoder=new TextDecoder();
+  let buffer="",bytes=0,answer="",usage=null,model=null,done=false;
+  const handleLine=(line)=>{
+    const trimmed=line.trim();
+    if(!trimmed||trimmed.startsWith(":")) return;
+    if(!trimmed.startsWith("data:")) throw new Error("response");
+    const payload=trimmed.slice(5).trim();
+    if(payload==="[DONE]"){done=true;return;}
+    if(done) throw new Error("response");
+    let chunk; try{chunk=JSON.parse(payload);}catch{throw new Error("response");}
+    if(!chunk||typeof chunk!=="object"||Array.isArray(chunk)||chunk.error) throw new Error("response");
+    if(chunk.model!==undefined){
+      if(typeof chunk.model!=="string"||chunk.model!==plan.expectedModel) throw new Error("response");
+      model=chunk.model;
+    }
+    const delta=chunk.choices?.[0]?.delta?.content;
+    if(delta!==undefined){
+      if(typeof delta!=="string") throw new Error("response");
+      answer+=delta;
+      if(answer.length>MAX_ANSWER_CHARS) throw new Error("response");
+    }
+    if(chunk.usage!==undefined&&chunk.usage!==null) usage=parseUsage(chunk.usage,{capCompletion:false});
+  };
   try{
-    res=await fetcher(url,{method:"POST",redirect:"error",signal:combined,headers:{[authHeader]:authScheme==="Bearer"?"Bearer "+key:key,"Content-Type":"application/json"},body:JSON.stringify({model,messages,[maxTokensField]:512,stream:false})});
+    for(;;){
+      const {done:ended,value}=await reader.read();
+      if(ended) break;
+      bytes+=value?.byteLength??0;
+      if(bytes>MAX_STREAM_BYTES) throw new Error("response");
+      buffer+=decoder.decode(value,{stream:true});
+      let index;
+      while((index=buffer.indexOf("\n"))>=0){
+        handleLine(buffer.slice(0,index));
+        buffer=buffer.slice(index+1);
+      }
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim()) handleLine(buffer);
   }catch(error){
+    try{await reader.cancel();}catch{}
     if(signal?.aborted) throw new Error("aborted");
-    if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
+    if(timeout?.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
+    if(error?.message==="response"||error?.message==="aborted") throw error;
     throw new Error("upstream_network");
   }
-  if(!res.ok) throw new Error("upstream_"+res.status);
-  // Bound the provider response before parsing; never log the body.
-  const declared=Number(res.headers?.get?.("content-length"));
-  if(Number.isFinite(declared)&&declared>131072) throw new Error("response");
-  const raw=await res.text();
-  if(raw.length>131072) throw new Error("response");
-  let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
-  const answer=answerField==="output_text"?data?.output_text:data?.choices?.[0]?.message?.content;
-  if(typeof answer!=="string"||!answer.trim()||answer.length>20000) throw new Error("response");
-  return {answer,usage:parseUsage(data.usage)};
+  if(!done||!answer.trim()) throw new Error("response");
+  if(!usage) throw new Error("response"); // missing usage: cost unknown, uncertain
+  return {answer,model:model??plan.expectedModel,usage};
 }
 
 // Provider-reported usage is evidence for reconciliation, never authoritative
-// billing. Token counts must be non-negative integers, output may not exceed
-// the 512-token cap we requested (reasoning tokens count as output upstream),
-// and a reported total must agree with its parts. Anything else is treated
-// as an ambiguous outcome so the reservation stays committed as uncertain.
-function parseUsage(usage){
+// billing. Token counts must be non-negative integers and a reported total
+// must agree with its parts. On the independent path the 512-token output
+// cap was requested upstream, so exceeding it is malformed. Angel AI takes
+// no max-tokens field in the verified contract, so completion above the
+// 512 reservation bound is flagged (overOutputBound) for uncertain
+// reconciliation instead of discarding a paid answer.
+function parseUsage(usage,{capCompletion}){
   if(usage===undefined||usage===null) return null;
   if(typeof usage!=="object"||Array.isArray(usage)) throw new Error("response");
   const count=(v)=>Number.isSafeInteger(v)&&v>=0?v:null;
   const prompt=count(usage.prompt_tokens??usage.input_tokens), completion=count(usage.completion_tokens??usage.output_tokens), total=count(usage.total_tokens);
   if(prompt===null||completion===null) throw new Error("response");
-  if(completion>512) throw new Error("response");
+  if(capCompletion&&completion>512) throw new Error("response");
+  if(completion>65536) throw new Error("response");
   if(total!==null&&total!==prompt+completion) throw new Error("response");
   const reasoning=count(usage.completion_tokens_details?.reasoning_tokens);
   if(usage.completion_tokens_details!==undefined&&reasoning===null) throw new Error("response");
   if(reasoning!==null&&reasoning>completion) throw new Error("response");
-  return {promptTokens:prompt,completionTokens:completion,totalTokens:total??prompt+completion,reasoningTokens:reasoning};
+  return {promptTokens:prompt,completionTokens:completion,totalTokens:total??prompt+completion,reasoningTokens:reasoning,overOutputBound:completion>512};
 }

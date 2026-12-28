@@ -89,7 +89,7 @@ test("budget store defaults to denial; SQL adapter validates receipts", async ()
 
 test("provider rejects oversized or malformed responses without retry", async () => {
 	const env = {
-		MIA_EMERGENCY_STOP: "false", MIA_CLOUD_AI_ENABLED: "true",
+		MIA_EMERGENCY_STOP: "false", MIA_CLOUD_AI_ENABLED: "true", MIA_PILOT_MODE: "preview-simple",
 		MIA_AI_CONTRACT: "openai-compatible-v1", MIA_AI_API_KEY: "test-only",
 		MIA_AI_ENDPOINT: "https://example.invalid/chat",
 		MIA_AI_APPROVED_ORIGIN: "https://example.invalid", MIA_AI_MODEL: "mock",
@@ -109,12 +109,15 @@ test("auth rejects malformed pilot configuration before network", async () => {
 		headers: { Authorization: "Bearer " + "x".repeat(32) },
 	});
 	const base = {
+		MIA_PILOT_MODE: "preview-simple",
 		MIA_AUTH_PROJECT_URL: "https://abcdefghijklmnopqrst.supabase.co",
 		MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
 	};
 	expect(await authenticate(request, { ...base, MIA_PILOT_USER_ID: "not-a-uuid" }, fetcher)).toBeNull();
 	expect(calls).toBe(0);
 	expect(await authenticate(request, { ...base, MIA_PILOT_USER_ID: pilotId }, fetcher)).toEqual({ id: pilotId });
+	// Without the approved simple mode, identity check refuses entirely.
+	expect(await authenticate(request, { ...base, MIA_PILOT_MODE: undefined, MIA_PILOT_USER_ID: pilotId }, fetcher)).toBeNull();
 });
 
 test("grounding rejects oversized index by declared length", async () => {
@@ -133,7 +136,7 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 	};
 	const events: string[] = [];
 	const env = {
-		MIA_EMERGENCY_STOP: "false", MIA_CLOUD_AI_ENABLED: "true", MIA_SELECTED_PROVIDER: "independent",
+		MIA_EMERGENCY_STOP: "false", MIA_CLOUD_AI_ENABLED: "true", MIA_PILOT_MODE: "preview-simple", MIA_SELECTED_PROVIDER: "independent",
 		MIA_AI_CONTRACT: "openai-compatible-v1", MIA_AI_API_KEY: "test-only",
 		MIA_AI_ENDPOINT: "https://example.invalid/chat", MIA_AI_APPROVED_ORIGIN: "https://example.invalid",
 		MIA_AI_MODEL: "mock",
@@ -161,7 +164,7 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 			markUncertain: async () => { events.push("uncertain"); return true; },
 			reconcile: async () => ({ reconciled: true, overageMicros: 0, blockNewReservations: false }),
 		},
-		attestations: { revocationAuthoritative: true, budgetStoreDurable: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, authPilotVerified: true, concurrencyTested: true, reconciliationEvidence: true, emergencyStopDrill: true },
+		attestations: { revocationAuthoritative: true, previewCounterLimitsAcknowledged: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, allowlistVerified: true, providerKeyLimitSet: true, reconciliationEvidence: true, emergencyStopDrill: true },
 		modelFetch: async () => { events.push("model"); return Response.json({ choices: [{ message: { content: "Kết quả [1]" } }], usage: { prompt_tokens: 5, completion_tokens: 4, total_tokens: 9 } }); },
 		...overrides,
 	};

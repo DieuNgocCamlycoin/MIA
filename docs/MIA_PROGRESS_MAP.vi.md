@@ -48,9 +48,12 @@ dịch, chuyển tiền, ký kết hay hành động bên ngoài khi chưa đư�
 
 ### Xong một phần / mới là code hoặc nội dung trình bày
 
-- Cloud AI: chưa nhà cung cấp, chưa contract ANGEL AI xác minh (bé Ngọc đã có API, không cần P2), chưa secret,
-  chưa ngân sách, chưa pilot database cô lập, chưa kiểm chứng ASSETS
-  online. Gift Budget 0 USD.
+- Cloud AI: contract ANGEL AI đã xác minh 29/12/2026 (`angel-chat-sse-v1`,
+  model `gemini-2.5-flash`, một lần gọi thử HTTP 200) và adapter đã khớp;
+  Angel AI miễn phí 1.000 lượt/ngày theo lời bé Ngọc báo 29/12/2026
+  (phanh pilot 100 lượt/ngày), chưa secret trong môi trường pilot, chưa
+  kiểm chứng ASSETS online.
+  Gift Budget 0 USD.
 - Bộ nhớ cá nhân: có lưu ghi chú theo tài khoản khi bật cờ; chưa phải
   Memory Engine V2 (chưa truy xuất ngữ nghĩa, chưa chính sách ghi nhớ dài
   hạn được kiểm chứng).

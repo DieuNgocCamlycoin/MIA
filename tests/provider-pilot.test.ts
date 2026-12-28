@@ -71,7 +71,7 @@ test("provider parses usage strictly and rejects over-cap output", async () => {
 		env, provider: "independent", messages, authorize: async () => true,
 		fetcher: async () => ok({ prompt_tokens: 100, completion_tokens: 40, total_tokens: 140, completion_tokens_details: { reasoning_tokens: 10 } }),
 	});
-	expect(good.usage).toEqual({ promptTokens: 100, completionTokens: 40, totalTokens: 140, reasoningTokens: 10 });
+	expect(good.usage).toEqual({ promptTokens: 100, completionTokens: 40, totalTokens: 140, reasoningTokens: 10, overOutputBound: false });
 
 	for (const usage of [
 		{ prompt_tokens: 100, completion_tokens: 513, total_tokens: 613 },

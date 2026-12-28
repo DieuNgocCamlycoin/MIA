@@ -1,7 +1,13 @@
 // Verified independent-provider pricing bounds for the controlled pilot.
 // Rates checked 2026-12-28 on official provider pricing pages (see
-// docs/MIA_PROVIDER_RESEARCH.vi.md). No provider is enabled by this module;
-// ANGEL AI contract remains unverified (Owner holds API access; docs pending) and is not represented here.
+// docs/MIA_PROVIDER_RESEARCH.vi.md). No provider is enabled by this module.
+// The Angel AI contract was verified 2026-12-29 (angel-chat-sse-v1, model
+// gemini-2.5-flash). The Owner reported 2026-12-29 that Angel AI is free for
+// 1,000 turns/day through the API key; no official Angel AI price list is in
+// hand, so the source is recorded as owner-reported, not official pricing.
+// The single-account pilot brake is 100 turns/day (one tenth of the free
+// allowance), and the 1 USD/day + 5 USD/month money caps stay as a backstop
+// if Angel AI ever starts charging.
 //
 // Bound rates are deliberately conservative: for OpenAI the input bound uses
 // the cache-write rate (higher than plain input), DeepSeek uses peak rates,
@@ -10,6 +16,12 @@ export const PILOT_DAILY_CAP_MICROS = 1_000_000; // 1 USD, Owner-approved frame
 export const PILOT_MONTHLY_CAP_MICROS = 5_000_000; // 5 USD hard ceiling
 export const PILOT_MAX_INPUT_TOKENS = 12_000;
 export const PILOT_MAX_OUTPUT_TOKENS = 512;
+// Verified Angel AI probe 2026-12-29: a one-word user message reported
+// prompt_tokens 8512, so Angel AI prepends a base prompt of about that size.
+// Angel reservations must include it; see createPriceBound.
+export const ANGEL_AI_BASE_PROMPT_TOKENS = 8512;
+export const ANGEL_AI_FREE_TURNS_PER_DAY = 1000; // owner-reported 2026-12-29
+export const PILOT_DAILY_TURN_CAP = 100; // pilot brake: one tenth of free tier
 
 export const PROVIDER_CANDIDATES = [
 	{
@@ -114,15 +126,19 @@ export function createPriceBound(env) {
 	const input = Number(env?.MIA_PRICING_INPUT_MICROS_PER_MILLION);
 	const output = Number(env?.MIA_PRICING_OUTPUT_MICROS_PER_MILLION);
 	const maxInput = Number(env?.MIA_PRICING_MAX_INPUT_TOKENS);
-	return async ({ messages, maxOutputTokens }) => {
+	return async ({ provider, messages, maxOutputTokens }) => {
 		if (!positiveInt(input) || !positiveInt(output) || !positiveInt(maxInput))
 			return null;
 		if (maxOutputTokens !== PILOT_MAX_OUTPUT_TOKENS) return null;
 		if (!Array.isArray(messages) || messages.length > 9) return null;
 		const bytes = new TextEncoder().encode(JSON.stringify(messages)).length;
-		if (bytes > maxInput) return null;
+		// Angel AI adds its own ~8,512-token base prompt upstream (verified
+		// probe), so the reservation bound includes it on top of MIA's bytes.
+		const inputTokenUpperBound =
+			bytes + (provider === "angel" ? ANGEL_AI_BASE_PROMPT_TOKENS : 0);
+		if (inputTokenUpperBound > maxInput) return null;
 		return {
-			inputTokenUpperBound: bytes,
+			inputTokenUpperBound,
 			maxOutputTokens,
 			inputMicrosPerMillion: input,
 			outputMicrosPerMillion: output,

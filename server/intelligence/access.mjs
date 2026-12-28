@@ -1,5 +1,8 @@
-// Verify identity against an explicitly approved, isolated Supabase Auth project.
-// No service-role key, browser-supplied user ID or decoded-but-unverified JWT.
+// Verify identity only. Preview-simple pilot (Owner decision 2026-12-29):
+// existing Auth confirms who the caller is; exactly one allowlisted account
+// passes, and nothing is written to the production database (this module
+// only reads GET /auth/v1/user). No service-role key, browser-supplied user
+// ID or decoded-but-unverified JWT.
 export async function authenticate(request,env,fetcher=fetch){
  const token=request.headers.get("Authorization");
  if(!token||!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(token))return null;
@@ -7,7 +10,7 @@ export async function authenticate(request,env,fetcher=fetch){
  if(!key||!/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(key))return null;
  const url=env.MIA_AUTH_PROJECT_URL;
  if(!url||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url))return null;
- if(url==="https://yihylnovezzfutboqyah.supabase.co")return null; // production must not be used by this pilot
+ if(env.MIA_PILOT_MODE!=="preview-simple")return null; // simple pilot is the only approved mode
  try{
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.MIA_PILOT_USER_ID??""))return null;
   const res=await fetcher(url+"/auth/v1/user",{headers:{apikey:key,Authorization:token},redirect:"error",signal:AbortSignal.timeout(5000)});

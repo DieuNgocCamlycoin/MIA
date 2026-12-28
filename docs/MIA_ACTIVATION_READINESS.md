@@ -33,14 +33,14 @@ not perform it.
 | Public endpoint locked | Proven | `functions/api/intelligence/{chat,status}.js` return 503/`locked`; readiness script re-checks the code; browser tests prove 0 POST while locked |
 | Composer consent + account isolation | Proven (local) | Package A+B browser tests 11/11; cloud answers personal, threads owner-scoped |
 | Server bundling incl. master instructions | Proven (local) | `npm run check:server-bundle` mock smoke; Pages Functions `ASSETS` online **not** verified |
-| Budget reservation logic | Code + PGlite only | SQL candidate tested single-session; no online database, no multi-session concurrency proof |
+| Budget reservation logic | Preview counter + SQL candidate | In-memory Preview counter (resets on isolate restart, not shared across isolates) plus Angel key spend limit as hard backstop; durable SQL candidate kept for multi-user expansion |
 | Reconciliation / uncertain handling | Code + PGlite only | State machine and SQL keep unknown cost committed; no real billing evidence source yet |
 | Permission / revocation | Code only, denies by default | No authoritative Owner revocation lookup integrated |
 | Rate limiting | Code only | Per-isolate brake, explicitly not a durable quota |
-| ANGEL AI contract | **Missing docs** | Owner confirmed API access 28/12/2026 and no P2 gate applies; schema/pricing still unverified pending signed-in API docs screenshots; adapter is configurable and assumes nothing |
-| Provider + pricing bound | **Missing** | No provider chosen, no verified prices, no billing-unit bound (reasoning/tool charges unknown) |
-| Supabase pilot (Auth + DB) | **Missing** | No isolated project provisioned; production project is rejected in code |
-| Secret manager | **Missing** | No secret configured anywhere; names only in docs |
+| ANGEL AI contract | **Verified 2026-12-29** | `angel-chat-sse-v1`: POST angel-chat, x-api-key, {messages}, SSE deltas, model gemini-2.5-flash, usage, [DONE]; one real probe HTTP 200 (prompt 8512, completion 87); adapter pinned, mock-tested; Angel pricing still unverified |
+| Provider + pricing bound | **Free tier declared** | Angel AI free 1,000 turns/day per Owner report 2026-12-29 (no official price list in hand); pilot brake 100 turns/day; reservation bound includes ~8,512-token Angel base prompt; money caps 1 USD/day, 5 USD/month stay as backstop |
+| Pilot environment | **Preview-simple** | Owner decision 2026-12-29: no new Supabase project; one allowlisted account, existing Auth identity-only, no pilot writes to production DB; durable DB required before multi-user expansion |
+| Secret manager | **Missing** | Angel key not yet entered into the Preview environment secret; names only in docs |
 | Emergency Stop | Code switch only | `MIA_EMERGENCY_STOP` honored fail-closed; no operational drill performed |
 | Retrieval quality | **Missing** | Lexical retrieval unmeasured on real Preview questions |
 | Owner authorization to activate | **Decision needed** | See the Vietnamese approval checklist |
