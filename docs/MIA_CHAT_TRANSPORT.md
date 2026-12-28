@@ -1,0 +1,2 @@
+# Cloud Chat transport preparation
+Client transport is implemented and tested independently. Chat shows verified locked status and retains existing local lookup/WebLLM. Transport is intentionally NOT invoked by the composer until live authorization, durable store, isolated account and provider contract are approved. No automatic fallback or retries. Only the current question, language and task are sent; no history or notes. API remains 503. No secret or infrastructure changes. Production untouched.

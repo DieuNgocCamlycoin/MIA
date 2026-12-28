@@ -189,3 +189,14 @@ test("isolated budget SQL enforces global and user caps and rejects replay",asyn
  expect((await db.query<{n:number}>("select count(*)::int as n from mia_ai_private.reservations")).rows[0].n).toBe(2);
  }finally{await db.close();}
 },30000);
+
+import {requestCloudAnswer} from "../src/cloud-chat";
+test("cloud transport forwards only current question, validates sources, and never retries",async()=>{
+ const controller=new AbortController();let calls=0;
+ const token="x".repeat(32),hash="d".repeat(64);
+ const fetcher:typeof fetch=async(url,init)=>{calls++;expect(url).toBe("/api/intelligence/chat");expect(JSON.parse(String(init?.body))).toEqual({question:"Hello MIA",language:"en",task:0});return Response.json({answer:"Hello [1]",references:[{title:"Source",excerpt:"Text",lang:"en",url:"/knowledge/"+hash+"/#p1"}],requestId:"12345678-1234-1234-1234-123456789abc"})};
+ expect((await requestCloudAnswer("Hello MIA","en",0,token,controller.signal,fetcher)).answer).toBe("Hello [1]");
+ expect(calls).toBe(1);
+ await expect(requestCloudAnswer("Hello MIA","en",0,token,controller.signal,async()=>new Response(null,{status:503}))).rejects.toThrow("activation_pending");
+ await expect(requestCloudAnswer("Hello MIA","en",0,token,controller.signal,async()=>Response.json({answer:"x",references:[{title:"x",excerpt:"x",lang:"en",url:"https://evil.example/"}],requestId:"12345678-1234-1234-1234-123456789abc"}))).rejects.toThrow("cloud_error");
+});

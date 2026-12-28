@@ -1,3 +1,4 @@
+import {readIntelligenceStatus,type IntelligenceStatus} from "./intelligence-status";
 import { saveArtifact } from "./artifacts";
 import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
@@ -106,6 +107,8 @@ export function Chat({ en }: { en: boolean }) {
 	const [notice, say] = useState("");
 	const [progress, loading] = useState<number | null>(null);
 	const [engine, enable] = useState<MLCEngine>();
+	const [gateway,setGateway]=useState<IntelligenceStatus>("checking");
+	useEffect(()=>{const controller=new AbortController();void readIntelligenceStatus(controller.signal).then(v=>{if(!controller.signal.aborted)setGateway(v)});return()=>controller.abort()},[]);
 	const [task, job] = useState(0);
 	useEffect(()=>{const m=new URLSearchParams(location.search).get("mode");if(m==="research")job(1);else if(m==="creation")job(2);else if(m==="writing")job(3);},[]);
 	useEffect(()=>{ if(new URLSearchParams(location.search).get("handoff")!=="1")return; try { const raw=sessionStorage.getItem("mia:task-handoff:1"); sessionStorage.removeItem("mia:task-handoff:1"); if(!raw)return; const v=JSON.parse(raw); if(typeof v.brief!=="string" || v.brief.length>6500 || sensitive(v.brief) || typeof v.created!=="number" || Date.now()-v.created>300000 || v.created>Date.now())return; write(v.brief); job(v.kind==="research"?1:v.kind==="creation"?2:v.kind==="writing"?3:4); }catch{} finally{ const u=new URL(location.href); u.searchParams.delete("handoff"); history.replaceState(null,"",u.pathname+u.search+u.hash); } },[]);
@@ -298,6 +301,7 @@ export function Chat({ en }: { en: boolean }) {
 	async function send(raw: string, retry = false) {
 		const q = raw.trim();
 		if (!q || busy) return;
+		if(q.length>1200){say(t("Tối đa 1200 ký tự mỗi câu hỏi.","Maximum 1200 characters per question."));return;}
 		if (sensitive(q)) {
 			say(
 				t(
@@ -434,6 +438,7 @@ export function Chat({ en }: { en: boolean }) {
 				tokens = part.usage?.total_tokens ?? tokens;
 				show({ q, a, tokens, refs: refs.slice(0, 2) });
 			}
+			if(!stop.current&&a&&!task)show({q,a,tokens,refs:refs.slice(0,2),result:"done"});
 			if (!a && !stop.current) throw Error();
 			if (!stop.current && task) {
 				show({ q, a, tokens, refs: refs.slice(0, 2), deliverable: task });
@@ -482,7 +487,7 @@ export function Chat({ en }: { en: boolean }) {
 					),
 				);
 		} finally {
-			if (stop.current && task)
+			if (stop.current)
 				set((old) => ({
 					...old,
 					turns: old.turns.map((x) =>
@@ -807,6 +812,8 @@ export function Chat({ en }: { en: boolean }) {
 					)}
 				</div>
 				<div className="modelBar">
+					<span role="status" className="miaGatewayStatus">{gateway==="checking"?t("Đang kiểm tra AI Cloud","Checking Cloud AI"):gateway==="locked"?t("AI Cloud: chờ cấp quyền","Cloud AI: activation pending"):t("AI Cloud: chưa xác minh","Cloud AI: unverified")}</span>
+					<a href={en?"/en/intelligence/":"/intelligence/"}>{t("Kết nối ANGEL AI","ANGEL AI connection")} ↗</a>
 					{engine ? (
 						<select
 							aria-label={t("Chế độ AI", "AI mode")}
