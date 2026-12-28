@@ -17,6 +17,7 @@
 // requires before it may be set.
 
 export const PILOT_MONTHLY_CEILING_MICROS = 5_000_000; // 5 USD hard pilot ceiling
+export const PILOT_DAILY_CEILING_MICROS = 1_000_000; // 1 USD, Owner-approved frame 28/12/2026
 export const PROVIDER_MAX_OUTPUT_TOKENS = 512; // fixed in provider.mjs
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -273,6 +274,8 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 		budgetGate = missing("budget_caps", "caps_not_declared");
 	else if (caps.globalMonthly > PILOT_MONTHLY_CEILING_MICROS)
 		budgetGate = blocked("budget_caps", "above_pilot_ceiling");
+	else if (caps.globalDaily > PILOT_DAILY_CEILING_MICROS)
+		budgetGate = blocked("budget_caps", "above_daily_ceiling");
 	else if (
 		caps.globalDaily > caps.globalMonthly ||
 		caps.userDaily > caps.userMonthly ||

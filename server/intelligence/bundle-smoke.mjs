@@ -59,7 +59,7 @@ const deps = {
 		events.push("model");
 		return Response.json({
 			choices: [{ message: { content: "Câu trả lời mô phỏng [1]" } }],
-			usage: { total_tokens: 42 },
+			usage: { prompt_tokens: 30, completion_tokens: 12, total_tokens: 42 },
 		});
 	},
 };

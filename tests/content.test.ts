@@ -143,7 +143,7 @@ function pilotFixture(){
   priceBound:async()=>({inputTokenUpperBound:10000,maxOutputTokens:512,inputMicrosPerMillion:1000000,outputMicrosPerMillion:2000000}),
   store:{reserveAtomic:async(r:{requestId:string;reservation:number})=>{events.push("reserve");return {approved:true,requestId:r.requestId,reservedMicros:r.reservation}},markUncertain:async()=>true,reconcile:async()=>({reconciled:true,overageMicros:0,blockNewReservations:false})},
   attestations:{revocationAuthoritative:true,budgetStoreDurable:true,budgetCapsProvisioned:true,assetsVerifiedOnline:true,retrievalQualityMeasured:true,secretManager:true,authPilotVerified:true,concurrencyTested:true,reconciliationEvidence:true,emergencyStopDrill:true},
-  modelFetch:async()=>{events.push("model");return Response.json({choices:[{message:{content:"Kết quả tổng hợp [1]"}}],usage:{total_tokens:42}})}
+  modelFetch:async()=>{events.push("model");return Response.json({choices:[{message:{content:"Kết quả tổng hợp [1]"}}],usage:{prompt_tokens:30,completion_tokens:12,total_tokens:42}})}
  };
  const request=(body:unknown={question:"funding",language:"vi",task:1})=>new Request("https://preview.example/api/intelligence/chat",{method:"POST",headers:{"Content-Type":"application/json",Origin:"https://preview.example",Authorization:"Bearer "+"x".repeat(32)},body:JSON.stringify(body)});
  return {env,deps,events,request};

@@ -1,6 +1,11 @@
 // Server-only adapter. No provider is enabled by this module.
 // The caller must supply a trusted, server-side authorization/reservation implementation.
-export async function infer({env, provider, messages, authorize, fetcher=fetch}) {
+//
+// Exactly one upstream attempt is ever made: 401/403/429/5xx, timeouts and
+// aborts surface as stable error codes with no retry, so a reservation can
+// never be spent twice by this layer. Error codes never carry the upstream
+// body, prompt, or secret.
+export async function infer({env, provider, messages, authorize, fetcher=fetch, signal, timeoutMs=25000}) {
   if (env.MIA_EMERGENCY_STOP !== "false" || env.MIA_CLOUD_AI_ENABLED !== "true") throw new Error("disabled");
   if (!["angel","independent"].includes(provider)) throw new Error("provider");
   const angel=provider==="angel";
@@ -13,9 +18,20 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch})
   if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||url.origin!==env[prefix+"_APPROVED_ORIGIN"]) throw new Error("endpoint");
   if(angel && url.origin!=="https://angel.fun.rich" && env.ANGEL_AI_VERIFIED_ORIGIN!==url.origin) throw new Error("endpoint");
   if(!Array.isArray(messages)||messages.length>9||JSON.stringify(messages).length>40000) throw new Error("input");
+  if(signal?.aborted) throw new Error("aborted");
   if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");
-  const res=await fetcher(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(25000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages,max_tokens:512,stream:false})});
-  if(!res.ok) throw new Error("upstream");
+  if(signal?.aborted) throw new Error("aborted");
+  const timeout=AbortSignal.timeout(timeoutMs);
+  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
+  let res;
+  try{
+    res=await fetcher(url,{method:"POST",redirect:"error",signal:combined,headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages,max_tokens:512,stream:false})});
+  }catch(error){
+    if(signal?.aborted) throw new Error("aborted");
+    if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
+    throw new Error("upstream_network");
+  }
+  if(!res.ok) throw new Error("upstream_"+res.status);
   // Bound the provider response before parsing; never log the body.
   const declared=Number(res.headers?.get?.("content-length"));
   if(Number.isFinite(declared)&&declared>131072) throw new Error("response");
@@ -24,7 +40,24 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch})
   let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
   const answer=data?.choices?.[0]?.message?.content;
   if(typeof answer!=="string"||!answer.trim()||answer.length>20000) throw new Error("response");
-  const usage=data.usage??null;
-  if(usage!==null&&(!usage||typeof usage!=="object"||Array.isArray(usage)||Object.values(usage).some(v=>v!==null&&typeof v!=="number"&&typeof v!=="object"))) throw new Error("response");
-  return {answer,usage};
+  return {answer,usage:parseUsage(data.usage)};
+}
+
+// Provider-reported usage is evidence for reconciliation, never authoritative
+// billing. Token counts must be non-negative integers, output may not exceed
+// the 512-token cap we requested (reasoning tokens count as output upstream),
+// and a reported total must agree with its parts. Anything else is treated
+// as an ambiguous outcome so the reservation stays committed as uncertain.
+function parseUsage(usage){
+  if(usage===undefined||usage===null) return null;
+  if(typeof usage!=="object"||Array.isArray(usage)) throw new Error("response");
+  const count=(v)=>Number.isSafeInteger(v)&&v>=0?v:null;
+  const prompt=count(usage.prompt_tokens), completion=count(usage.completion_tokens), total=count(usage.total_tokens);
+  if(prompt===null||completion===null) throw new Error("response");
+  if(completion>512) throw new Error("response");
+  if(total!==null&&total!==prompt+completion) throw new Error("response");
+  const reasoning=count(usage.completion_tokens_details?.reasoning_tokens);
+  if(usage.completion_tokens_details!==undefined&&reasoning===null) throw new Error("response");
+  if(reasoning!==null&&reasoning>completion) throw new Error("response");
+  return {promptTokens:prompt,completionTokens:completion,totalTokens:total??prompt+completion,reasoningTokens:reasoning};
 }

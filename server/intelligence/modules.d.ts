@@ -50,3 +50,17 @@ declare module "*/activation.mjs" {
 		deps: Record<string, unknown>,
 	): unknown;
 }
+declare module "*/pricing.mjs" {
+	export const PROVIDER_CANDIDATES: Record<string, unknown>[];
+	export function createPriceBound(
+		env: Record<string, string | undefined>,
+	): (input: {
+		messages: { role: string; content: string }[];
+		maxOutputTokens: number;
+	}) => Promise<{
+		inputTokenUpperBound: number;
+		maxOutputTokens: number;
+		inputMicrosPerMillion: number;
+		outputMicrosPerMillion: number;
+	} | null>;
+}

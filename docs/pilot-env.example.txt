@@ -1,0 +1,37 @@
+# MIA controlled-pilot environment template (Package D-prep).
+# Names and non-secret values only. NEVER put a real secret in this file,
+# in Git, in chat, or in any VITE_ variable. Secrets go straight into the
+# pilot environment's secret manager by the Owner (see
+# docs/MIA_PILOT_INFRA_CHECKLIST.vi.md step 6).
+#
+# Starting state is fully locked: cloud off, emergency stop engaged.
+
+MIA_CLOUD_AI_ENABLED=false
+MIA_EMERGENCY_STOP=true
+MIA_SELECTED_PROVIDER=independent
+
+# Independent provider (proposed primary: OpenAI gpt-6-luna, checked
+# 2026-12-28; re-verify price and contract on activation day).
+MIA_AI_CONTRACT=openai-compatible-v1
+MIA_AI_ENDPOINT=https://api.openai.com/v1/chat/completions
+MIA_AI_APPROVED_ORIGIN=https://api.openai.com
+MIA_AI_MODEL=gpt-6-luna
+# MIA_AI_API_KEY=            <- secret manager only, never written here
+
+# Isolated Supabase pilot project (never production).
+# MIA_AUTH_PROJECT_URL=https://<pilot-project-ref>.supabase.co
+# MIA_AUTH_PUBLISHABLE_KEY=sb_publishable_<pilot publishable key>
+# MIA_PILOT_USER_ID=<uuid of the single pilot account>
+
+# Approved caps, integer micro-USD: 1 USD/day, 5 USD/month hard ceiling.
+MIA_PILOT_GLOBAL_DAILY_MICROS=1000000
+MIA_PILOT_GLOBAL_MONTHLY_MICROS=5000000
+MIA_PILOT_USER_DAILY_MICROS=1000000
+MIA_PILOT_USER_MONTHLY_MICROS=5000000
+
+# Verified pricing bound (bound input = cache-write rate, conservative).
+MIA_PRICING_INPUT_MICROS_PER_MILLION=125000
+MIA_PRICING_OUTPUT_MICROS_PER_MILLION=500000
+MIA_PRICING_MAX_INPUT_TOKENS=12000
+MIA_PRICING_SOURCE=https://developers.openai.com/api/docs/pricing
+MIA_PRICING_VERIFIED_AT=2026-12-28

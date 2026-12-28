@@ -162,7 +162,7 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 			reconcile: async () => ({ reconciled: true, overageMicros: 0, blockNewReservations: false }),
 		},
 		attestations: { revocationAuthoritative: true, budgetStoreDurable: true, budgetCapsProvisioned: true, assetsVerifiedOnline: true, retrievalQualityMeasured: true, secretManager: true, authPilotVerified: true, concurrencyTested: true, reconciliationEvidence: true, emergencyStopDrill: true },
-		modelFetch: async () => { events.push("model"); return Response.json({ choices: [{ message: { content: "Kết quả [1]" } }], usage: { total_tokens: 9 } }); },
+		modelFetch: async () => { events.push("model"); return Response.json({ choices: [{ message: { content: "Kết quả [1]" } }], usage: { prompt_tokens: 5, completion_tokens: 4, total_tokens: 9 } }); },
 		...overrides,
 	};
 	const request = () => new Request("https://preview.example/api/intelligence/chat", {
@@ -175,7 +175,7 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 
 test("pilot marks reservation uncertain on ambiguous model failure", async () => {
 	const f = pilotDeps({ modelFetch: async () => { f.events.push("model"); throw Error("timeout"); } });
-	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("timeout");
+	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("upstream_network");
 	expect(f.events).toEqual(["reserve", "model", "uncertain"]);
 });
 
