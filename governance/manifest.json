@@ -15,6 +15,13 @@
 		"sha256": "568f3a8ab06948b81b2a3faa8d90725c000d49b998fd36dd3e3d159210f3a8a9",
 		"approvedBy": "Co-Creator"
 	},
+	"chaBeLyGuidance": {
+		"version": "1.0",
+		"file": "cha-be-ly.ts",
+		"sources": 15,
+		"manifest": "knowledge/cha-be-ly-manifest.json",
+		"state": "supplemental layer; 15 source items approved by bé Ngọc 2026-12-29"
+	},
 	"localPolicy": {
 		"version": "1.0",
 		"file": "local.ts"

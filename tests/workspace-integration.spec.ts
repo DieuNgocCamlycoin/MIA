@@ -70,6 +70,8 @@ test("Chat reflects locked gateway without sending question to cloud",async({pag
  await page.goto("/en/chat/");
  await page.getByRole("button",{name:"Tools & modes"}).click();
  await expect(page.locator(".miaGatewayStatus")).toHaveText("Cloud AI: activation pending");
+ await expect(page.getByRole("button",{name:/on-device AI/i})).toHaveCount(0);
+ await expect(page.locator("body")).not.toContainText("Hugging Face");
  await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
  await page.getByRole("button",{name:"Send",exact:true}).click();
  await expect(page.locator(".exchange")).toHaveCount(1);

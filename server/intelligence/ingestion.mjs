@@ -12,6 +12,7 @@ export const KNOWLEDGE_KINDS = [
 	"be-ly-writing",
 	"be-ly-meditation",
 	"angel-ai-daily",
+	"cha-be-ly-guidance",
 	"foundation",
 ];
 const LANGS = ["vi", "en"];

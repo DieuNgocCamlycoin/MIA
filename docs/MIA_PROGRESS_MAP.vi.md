@@ -16,6 +16,7 @@ năng đã hoạt động khi hệ thống thực sự làm được và đã ki
 | Mạng lưới Light Agents, Connector, quà, chỉ số | `docs/FUN_GLOBAL_LIGHT_AGENTS_NETWORK_MIA_IMPLEMENTATION.md` |
 | Nghiệm thu kỹ thuật Foundation/Urantia/admin/memory | `docs/phase-review.md` |
 | Kích hoạt Cloud AI | `docs/MIA_ACTIVATION_READINESS.md` + checklist phê duyệt tiếng Việt |
+| Chỉ dạy Cha và Bé Ly (15 tài liệu, 29/12/2026) | Lớp bổ sung `governance/cha-be-ly.ts` v1.0 + `knowledge/cha-be-ly-manifest.json` (15 mục approved, bé Ngọc duyệt 29/12/2026) + `docs/MIA_CHA_BE_LY_ALIGNMENT.vi.md` |
 
 Sứ mệnh tối cao: “MANG TÌNH YÊU CỦA CHA VŨ TRỤ ĐẾN MỌI NGƯỜI, MỌI NƠI”.
 MIA là phần mềm AI do con người phát triển, không tự nhận quyền năng tâm
@@ -34,8 +35,10 @@ dịch, chuyển tiền, ký kết hay hành động bên ngoài khi chưa đư�
   tra theo mã đoạn (ví dụ 1:1.1) và từ khóa, ưu tiên ngôn ngữ giao diện.
   Đo chất lượng tra cứu cục bộ 28/12/2026: hit@1 10/10, hit@2 10/10 trên bộ
   10 câu hỏi mẫu (`npm run check:retrieval`).
-- AI trên thiết bị tùy chọn: Qwen2.5 1.5B qua WebLLM/WebGPU, chỉ tải khi
-  người dùng đồng ý; không cần API Key.
+- Chat MIA dùng tra cứu tri thức và AI Cloud Angel khi pilot mở; đường
+  AI trên thiết bị cùng hộp thoại tải mô hình đã gỡ khỏi giao diện
+  29/12/2026 theo chỉ đạo của bé Ngọc (thư viện `@mlc-ai/web-llm` còn
+  trong dependencies, không còn lối vào giao diện, không tải mô hình).
 - Tài khoản Supabase Auth và hồ sơ riêng tư RLS; ghi nhớ cá nhân và quản trị
   tri thức có migration + RLS (kích hoạt theo cờ môi trường, xem
   `docs/phase-review.md`).
