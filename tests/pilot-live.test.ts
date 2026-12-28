@@ -80,12 +80,20 @@ test("status is ready only with the full pilot env, locked otherwise", async () 
 		angel: "enabled",
 		reason: "ready",
 	});
+	// Regression 2026-12-29: live Preview had the full env but no ASSETS
+	// binding and stayed locked. Status must be ready without ASSETS;
+	// chat grounding falls back to the same-origin knowledge index.
+	const noAssets = await handleStatus(previewEnv({ ASSETS: undefined }));
+	expect(await noAssets.json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
 	for (const env of [
 		{},
 		previewEnv({ MIA_EMERGENCY_STOP: "true" }),
 		previewEnv({ MIA_CLOUD_AI_ENABLED: "false" }),
 		previewEnv({ ANGEL_AI_API_KEY: undefined }),
-		previewEnv({ ASSETS: undefined }),
 	]) {
 		const res = await handleStatus(env);
 		expect(await res.json()).toEqual({
@@ -162,4 +170,39 @@ test("emergency stop locks chat with 503 and zero Angel calls", async () => {
 	expect(res.status).toBe(503);
 	expect(await res.json()).toEqual({ error: "activation_pending" });
 	expect(modelCalls).toBe(0);
+});
+
+test("exact Preview env incl legacy vars, no ASSETS: ready + fallback grounding", async () => {
+	const env = previewEnv({
+		ASSETS: undefined,
+		NODE_VERSION: "24",
+		VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
+		MIA_AUTH_PROJECT_URL: "https://yihylnovezzfutboqyah.supabase.co",
+	});
+	expect(await (await handleStatus(env)).json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
+	const fetched: string[] = [];
+	let modelCalls = 0;
+	const res = await handleChat(request("x".repeat(32)), env, {
+		authFetch: async () =>
+			Response.json({ id: pilotId, role: "authenticated" }),
+		assetFetch: async (url: string) => {
+			fetched.push(url);
+			return Response.json({ documents: [], parts: {} });
+		},
+		modelFetch: async () => {
+			modelCalls++;
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(200);
+	expect(modelCalls).toBe(1);
+	expect(fetched.length).toBeGreaterThan(0);
+	for (const url of fetched)
+		expect(url).toMatch(
+			/^https:\/\/preview\.example\/knowledge\/[A-Za-z0-9-]+\.json$/,
+		);
 });

@@ -54,8 +54,13 @@ dịch, chuyển tiền, ký kết hay hành động bên ngoài khi chưa đư�
 - Cloud AI: contract ANGEL AI đã xác minh 29/12/2026 (`angel-chat-sse-v1`,
   model `gemini-2.5-flash`, một lần gọi thử HTTP 200) và adapter đã khớp;
   Angel AI miễn phí 1.000 lượt/ngày theo lời bé Ngọc báo 29/12/2026
-  (phanh pilot 100 lượt/ngày), chưa secret trong môi trường pilot, chưa
-  kiểm chứng ASSETS online.
+  (phanh pilot 100 lượt/ngày). Pilot Preview đã bật env + secret, nhưng
+  deployment thiếu binding ASSETS nên status từng locked; grounding nay
+  có đường dự phòng cùng origin `/knowledge/*.json`. Hướng dẫn API mới
+  29/12/2026 thêm `knowledge-search` (cổng đọc bộ nhớ, vào ingestion
+  chờ kiểm duyệt), `api-key-status` (hạn mức), `generate-image`/
+  `edit-image` sau cổng phê duyệt riêng mặc định tắt; code + mock tại
+  `server/intelligence/angel-api.mjs`, chưa gọi thật các cổng mới.
   Gift Budget 0 USD.
 - Bộ nhớ cá nhân: có lưu ghi chú theo tài khoản khi bật cờ; chưa phải
   Memory Engine V2 (chưa truy xuất ngữ nghĩa, chưa chính sách ghi nhớ dài

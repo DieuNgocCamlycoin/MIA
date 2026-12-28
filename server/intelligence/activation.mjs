@@ -445,13 +445,25 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			? missing("price_bound_runtime", "price_bound_not_wired")
 			: pass("price_bound_runtime"),
 	);
+	// Grounding reads the knowledge index either through the Pages ASSETS
+	// binding or, when that binding is absent on the deployment (observed
+	// on Preview 2026-12-29: full env still locked), through a same-origin
+	// fallback fetch of /knowledge/*.json with the same size limits. The
+	// fallback is attested wiring, not a silent bypass: retrieval quality
+	// must still be measured.
 	gates.push(
-		typeof deps?.assets?.fetch !== "function"
+		typeof deps?.assets?.fetch !== "function" &&
+			!attested("assetsFallbackSameOrigin")
 			? missing("assets_retrieval", "assets_not_wired")
-			: !attested("assetsVerifiedOnline") ||
-				  !attested("retrievalQualityMeasured")
+			: !attested("retrievalQualityMeasured") ||
+				  !(attested("assetsVerifiedOnline") || attested("assetsFallbackSameOrigin"))
 				? missing("assets_retrieval", "assets_not_attested")
-				: pass("assets_retrieval"),
+				: pass(
+						"assets_retrieval",
+						typeof deps?.assets?.fetch === "function"
+							? "assets_binding"
+							: "same_origin_fallback",
+					),
 	);
 	for (const [id, name] of [
 		["secret_manager", "secretManager"],

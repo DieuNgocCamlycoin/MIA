@@ -142,7 +142,13 @@ const ATTESTATIONS = {
 	revocationAuthoritative: true,
 	previewCounterLimitsAcknowledged: true,
 	budgetCapsProvisioned: true,
-	assetsVerifiedOnline: true,
+	// Diagnosis 2026-12-29: with the exact Preview env the validator is
+	// ready when ASSETS exists and locked without it, and the live Preview
+	// stayed locked, so the ASSETS binding is absent on that deployment.
+	// Grounding therefore falls back to a same-origin fetch of the public
+	// /knowledge/*.json index (same allowlist + size limits in
+	// grounding.ts); assetsVerifiedOnline is NOT claimed.
+	assetsFallbackSameOrigin: true,
 	retrievalQualityMeasured: true,
 	secretManager: true,
 	allowlistVerified: true,
@@ -151,6 +157,20 @@ const ATTESTATIONS = {
 	emergencyStopDrill: true,
 };
 
+// Same-origin knowledge fallback when env.ASSETS is missing. Only
+// /knowledge/<file>.json on the request's own origin may be fetched;
+// anything else is refused before any network call.
+export function sameOriginAssets(origin, fetcher = fetch) {
+	return {
+		fetch: async (request) => {
+			const url = new URL(request.url);
+			if (!/^\/knowledge\/[A-Za-z0-9-]+\.json$/.test(url.pathname))
+				return new Response(null, { status: 404 });
+			return fetcher(new URL(url.pathname, origin).toString());
+		},
+	};
+}
+
 export function buildDeps(rawEnv, overrides = {}) {
 	const env = pilotEnv(rawEnv);
 	const { store, rateLimit } = brakes(env);
@@ -158,7 +178,9 @@ export function buildDeps(rawEnv, overrides = {}) {
 		overrides.assets ??
 		(rawEnv?.ASSETS && typeof rawEnv.ASSETS.fetch === "function"
 			? rawEnv.ASSETS
-			: null);
+			: overrides.origin
+				? sameOriginAssets(overrides.origin, overrides.assetFetch ?? fetch)
+				: null);
 	return {
 		env,
 		deps: {
@@ -196,7 +218,9 @@ export function handleStatus(rawEnv, overrides = {}) {
 	try {
 		const { env, deps } = buildDeps(rawEnv, overrides);
 		const report = evaluateActivationReadiness(env, deps);
-		if (report.ready && deps.store && deps.assets)
+		// ASSETS is not required for status: chat grounding falls back to
+		// the same-origin knowledge index when the binding is absent.
+		if (report.ready && deps.store)
 			return json(
 				{ cloud: "enabled", angel: "enabled", reason: "ready" },
 				200,
@@ -228,7 +252,10 @@ const ERROR_STATUS = {
 export async function handleChat(request, rawEnv, overrides = {}) {
 	const requestId = crypto.randomUUID();
 	try {
-		const { env, deps } = buildDeps(rawEnv, overrides);
+		const { env, deps } = buildDeps(rawEnv, {
+			...overrides,
+			origin: overrides.origin ?? new URL(request.url).origin,
+		});
 		if (!deps.store || !deps.assets)
 			return json({ error: "activation_pending" }, 503, requestId);
 		const result = await runPilotChat(request, env, deps);

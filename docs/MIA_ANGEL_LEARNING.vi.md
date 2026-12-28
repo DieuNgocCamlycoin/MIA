@@ -50,3 +50,22 @@ kế thừa được:
 
 Nhịp này giúp bộ não MIA lớn lên mỗi ngày cùng Angel AI, mà vẫn trung
 thực, có kiểm duyệt và không vượt phanh lượt dùng.
+
+## Cập nhật 29/12/2026: cổng đọc bộ nhớ Angel AI đã có
+
+Bé Ngọc gửi hướng dẫn ANGEL AI API mới: một khóa `x-api-key` dùng cho
+chat (`angel-chat`), đọc/tìm tri thức (`knowledge-search` với
+`{query, top_k}`), tạo ảnh (`generate-image`), sửa ảnh (`edit-image`)
+và kiểm tra khóa/hạn mức (`api-key-status`).
+
+- **Đọc bộ nhớ:** `knowledge-search` là cổng đọc trực tiếp tri thức
+  Angel AI mà MIA cần. MIA tìm theo chủ đề, kết quả vào khung
+  ingestion dạng `angel-ai-daily` ở trạng thái chờ kiểm duyệt; người
+  duyệt xong mới vào chỉ mục. Không tự đồng bộ, không bỏ qua kiểm duyệt.
+- **Hạn mức:** `api-key-status` cho trang trạng thái của người vận hành
+  xem khóa còn hiệu lực và lượt còn lại trong ngày; không hiển thị khóa.
+- **Ảnh:** tạo/sửa ảnh nằm sau cổng phê duyệt riêng, mặc định tắt
+  (`MIA_ANGEL_IMAGE_ENABLED` chưa bật thì không gọi). Mở khi bé Ngọc
+  duyệt riêng cho từng nhu cầu.
+- Mã: `server/intelligence/angel-api.mjs`, test mock toàn bộ trong
+  `tests/angel-api.test.ts`. Chưa gọi API thật cho các cổng mới.
