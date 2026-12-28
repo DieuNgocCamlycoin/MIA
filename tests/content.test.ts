@@ -81,3 +81,24 @@ test("Angel P2 lock and missing authorization deny before network",async()=>{
  await expect(infer({env:{...env,ANGEL_AI_P2_APPROVED:"true"},provider:"angel",messages:[],authorize:async()=>false,fetcher})).rejects.toThrow("authorization");
  expect(calls).toBe(0);
 });
+
+import {reservationAmount,canReserve,authorizeReservation} from "../server/intelligence/quota.mjs";
+test("quota calculation rounds up and rejects absent pricing",()=>{
+ expect(reservationAmount({inputTokenUpperBound:1000,maxOutputTokens:512,inputMicrosPerMillion:1000000,outputMicrosPerMillion:2000000})).toBe(2024);
+ expect(()=>reservationAmount({inputTokenUpperBound:1000,maxOutputTokens:512,inputMicrosPerMillion:0,outputMicrosPerMillion:1})).toThrow();
+});
+test("quota denies zero budget, daily or monthly excess and invalid amounts",()=>{
+ const base={dayLimit:100,monthLimit:200,dayCommitted:90,monthCommitted:100,reservation:10};
+ expect(canReserve(base)).toBe(true);
+ expect(canReserve({...base,reservation:11})).toBe(false);
+ expect(canReserve({...base,monthCommitted:195})).toBe(false);
+ expect(canReserve({...base,dayLimit:0})).toBe(false);
+ expect(canReserve({...base,reservation:NaN})).toBe(false);
+});
+test("quota reservation denies missing store, failure and mismatched receipt",async()=>{
+ const request={userId:"pilot",requestId:"req-1",reservation:10};
+ expect(await authorizeReservation(null,request)).toBe(false);
+ expect(await authorizeReservation({reserveAtomic:async()=>{throw Error()}},request)).toBe(false);
+ expect(await authorizeReservation({reserveAtomic:async()=>({approved:true,requestId:"wrong",reservedMicros:10})},request)).toBe(false);
+ expect(await authorizeReservation({reserveAtomic:async()=>({approved:true,requestId:"req-1",reservedMicros:10})},request)).toBe(true);
+});
