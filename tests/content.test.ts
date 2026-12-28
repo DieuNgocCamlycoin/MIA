@@ -102,3 +102,22 @@ test("quota reservation denies missing store, failure and mismatched receipt",as
  expect(await authorizeReservation({reserveAtomic:async()=>({approved:true,requestId:"wrong",reservedMicros:10})},request)).toBe(false);
  expect(await authorizeReservation({reserveAtomic:async()=>({approved:true,requestId:"req-1",reservedMicros:10})},request)).toBe(true);
 });
+
+import {assetReader,prepareGroundedChat} from "../server/intelligence/grounding";
+import {bucket} from "../src/knowledge";
+test("server grounding uses only deployment assets and original source passages",async()=>{
+ const hash="a".repeat(64), part="terms-"+"b".repeat(64);
+ const fixtures:Record<string,unknown>={catalog:{documents:[{id:"funding",title:"FUN Funding",lang:"vi",hash,offset:0,count:1}],parts:{[bucket("funding")]:part}},[part]:{funding:[0]},[hash]:["Funding: nguồn lực cần được xác minh."]};
+ const assets={fetch:async(request:Request)=>{const url=new URL(request.url);expect(url.origin).toBe("https://mia.invalid");const file=url.pathname.split("/").at(-1)!.replace(/\.json$/,"");return file in fixtures?Response.json(fixtures[file]):new Response(null,{status:404});}};
+ const result=await prepareGroundedChat(assets,{question:"funding",language:"vi",task:1});
+ expect(result.references[0].excerpt).toBe("Funding: nguồn lực cần được xác minh.");
+ expect(result.references[0].url).toBe("/knowledge/"+hash+"/#p1");
+ expect(JSON.parse(result.messages.at(-1)!.content).references[0].text).toBe(result.references[0].excerpt);
+ await expect(assetReader(assets)("../private")).rejects.toThrow("invalid index path");
+ await expect(prepareGroundedChat(assets,{question:"unmatched",language:"vi",task:1})).rejects.toThrow("insufficient evidence");
+});
+test("server grounding rejects malformed input and unavailable knowledge",async()=>{
+ const assets={fetch:async()=>new Response(null,{status:404})};
+ await expect(prepareGroundedChat(assets,{question:"x",language:"vi",task:99})).rejects.toThrow("input");
+ await expect(prepareGroundedChat(assets,{question:"funding",language:"en",task:0})).rejects.toThrow("knowledge unavailable");
+});
