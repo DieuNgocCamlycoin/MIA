@@ -1,7 +1,7 @@
 // Verified independent-provider pricing bounds for the controlled pilot.
 // Rates checked 2026-12-28 on official provider pricing pages (see
 // docs/MIA_PROVIDER_RESEARCH.vi.md). No provider is enabled by this module;
-// ANGEL AI contract/P2 remains unverified and is not represented here.
+// ANGEL AI contract remains unverified (Owner holds API access; docs pending) and is not represented here.
 //
 // Bound rates are deliberately conservative: for OpenAI the input bound uses
 // the cache-write rate (higher than plain input), DeepSeek uses peak rates,

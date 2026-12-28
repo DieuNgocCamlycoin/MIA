@@ -137,7 +137,7 @@ test("budget caps refuse unlimited, zero, inconsistent and over-ceiling values",
 	}
 });
 
-test("ANGEL AI requires P2 and a verified origin; no silent fallback", () => {
+test("ANGEL AI requires confirmed access and a verified origin; no silent fallback", () => {
 	const angel = {
 		MIA_SELECTED_PROVIDER: "angel",
 		ANGEL_AI_CONTRACT: "openai-compatible-v1",
@@ -146,18 +146,18 @@ test("ANGEL AI requires P2 and a verified origin; no silent fallback", () => {
 		ANGEL_AI_APPROVED_ORIGIN: "https://angel.fun.rich",
 		ANGEL_AI_MODEL: "angel",
 	};
-	const noP2 = evaluateActivationReadiness(fullEnv(angel), fullDeps());
-	expect(gate(noP2, "angel_p2")?.status).toBe("BLOCKED");
-	expect(noP2.ready).toBe(false);
-	const withP2 = evaluateActivationReadiness(
-		fullEnv({ ...angel, ANGEL_AI_P2_APPROVED: "true" }),
+	const noAccess = evaluateActivationReadiness(fullEnv(angel), fullDeps());
+	expect(gate(noAccess, "angel_access")?.status).toBe("BLOCKED");
+	expect(noAccess.ready).toBe(false);
+	const withAccess = evaluateActivationReadiness(
+		fullEnv({ ...angel, ANGEL_AI_ACCESS_CONFIRMED: "true" }),
 		fullDeps(),
 	);
-	expect(withP2.ready).toBe(true);
+	expect(withAccess.ready).toBe(true);
 	const wrongOrigin = evaluateActivationReadiness(
 		fullEnv({
 			...angel,
-			ANGEL_AI_P2_APPROVED: "true",
+			ANGEL_AI_ACCESS_CONFIRMED: "true",
 			ANGEL_AI_ENDPOINT: "https://evil.example/chat",
 			ANGEL_AI_APPROVED_ORIGIN: "https://evil.example",
 		}),

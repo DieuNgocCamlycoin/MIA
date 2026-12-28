@@ -1,7 +1,7 @@
 # Checklist hạ tầng pilot MIA — từng bước khi tới cổng (Gói D-prep)
 
 Khung bé Ngọc đã duyệt tối 28/12/2026: project pilot cô lập, một tài khoản
-pilot, role database server-only, ANGEL AI+P2 hoặc nhà cung cấp độc lập, nàng
+pilot, role database server-only, ANGEL AI (bé Ngọc đã có API, không cần P2) hoặc nhà cung cấp độc lập, nàng
 tự nhập API Key qua trang bảo mật, trần cứng 1 USD/ngày tối đa 5 USD/tháng,
 nguồn thu hồi quyền Owner, Emergency Stop + diễn tập, pilot một tài khoản
 trên Preview riêng, production vẫn khóa, báo cáo trước khi mở rộng.
@@ -48,7 +48,7 @@ không đi tiếp.
 
 ## Bước 5 — Chọn đường nhà cung cấp [Ngọc quyết]
 
-- ANGEL AI: chỉ khi có contract xác minh + phê duyệt P2 + khóa riêng cho MIA.
+- ANGEL AI: đường ưu tiên; bé Ngọc đã có API và xác nhận không cần P2, chỉ còn khớp contract từ tài liệu chính thức + nàng tự nhập khóa vào secret manager.
 - Độc lập: đề xuất chính OpenAI `gpt-6-luna`, dự phòng DeepSeek
   `deepseek-flash` (xem `docs/MIA_PROVIDER_RESEARCH.vi.md`, kiểm tra lại giá
   đúng ngày này).

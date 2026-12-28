@@ -45,7 +45,15 @@ const KNOWN_ENV = new Set([
 	"ANGEL_AI_APPROVED_ORIGIN",
 	"ANGEL_AI_CONTRACT",
 	"ANGEL_AI_VERIFIED_ORIGIN",
-	"ANGEL_AI_P2_APPROVED",
+	"ANGEL_AI_ACCESS_CONFIRMED",
+	"ANGEL_AI_AUTH_HEADER",
+	"ANGEL_AI_AUTH_SCHEME",
+	"ANGEL_AI_MAX_TOKENS_FIELD",
+	"ANGEL_AI_ANSWER_FIELD",
+	"MIA_AI_AUTH_HEADER",
+	"MIA_AI_AUTH_SCHEME",
+	"MIA_AI_MAX_TOKENS_FIELD",
+	"MIA_AI_ANSWER_FIELD",
 	"MIA_AI_API_KEY",
 	"MIA_AI_ENDPOINT",
 	"MIA_AI_MODEL",
@@ -107,20 +115,23 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	);
 	const prefix = provider === "angel" ? "ANGEL_AI" : "MIA_AI";
 
-	// ANGEL AI requires Owner-approved P2; no fallback to another provider.
+	// Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API
+	// access. The gate now records that explicit confirmation in server
+	// config; the contract gate below still requires verified docs, and
+	// there is no fallback to another provider on denial.
 	if (provider === "angel") {
 		gates.push(
-			env.ANGEL_AI_P2_APPROVED === "true"
-				? pass("angel_p2")
-				: env.ANGEL_AI_P2_APPROVED === undefined ||
-					  env.ANGEL_AI_P2_APPROVED === "false"
-					? blocked("angel_p2", "p2_not_approved")
-					: blocked("angel_p2", "switch_ambiguous"),
+			env.ANGEL_AI_ACCESS_CONFIRMED === "true"
+				? pass("angel_access")
+				: env.ANGEL_AI_ACCESS_CONFIRMED === undefined ||
+					  env.ANGEL_AI_ACCESS_CONFIRMED === "false"
+					? blocked("angel_access", "access_not_confirmed")
+					: blocked("angel_access", "switch_ambiguous"),
 		);
 	} else if (providerOk) {
-		gates.push(pass("angel_p2", "not_applicable"));
+		gates.push(pass("angel_access", "not_applicable"));
 	} else {
-		gates.push(missing("angel_p2", "provider_not_selected"));
+		gates.push(missing("angel_access", "provider_not_selected"));
 	}
 
 	const contract = providerOk ? env[prefix + "_CONTRACT"] : undefined;
@@ -129,9 +140,28 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			? missing("provider_contract", "provider_not_selected")
 			: contract === undefined
 				? missing("provider_contract", "contract_not_verified")
-				: contract === "openai-compatible-v1"
+				: contract === "openai-compatible-v1" ||
+					  (provider === "angel" && contract === "angel-configurable-v1")
 					? pass("provider_contract")
 					: blocked("provider_contract", "contract_unrecognized"),
+	);
+
+	// Configurable auth/shape allowlist (Angel docs pending Owner screenshots).
+	const authHeader = providerOk ? (env[prefix + "_AUTH_HEADER"] ?? "Authorization") : undefined;
+	const authScheme = providerOk
+		? (env[prefix + "_AUTH_SCHEME"] ?? (authHeader === "Authorization" ? "Bearer" : "none"))
+		: undefined;
+	const maxTokensField = providerOk ? (env[prefix + "_MAX_TOKENS_FIELD"] ?? "max_tokens") : undefined;
+	const answerField = providerOk ? (env[prefix + "_ANSWER_FIELD"] ?? "choices") : undefined;
+	gates.push(
+		!providerOk
+			? missing("provider_auth_shape", "provider_not_selected")
+			: ["Authorization", "x-api-key", "api-key"].includes(authHeader) &&
+				  (authHeader === "Authorization" ? authScheme === "Bearer" : authScheme === "none") &&
+				  ["max_tokens", "max_completion_tokens"].includes(maxTokensField) &&
+				  ["choices", "output_text"].includes(answerField)
+				? pass("provider_auth_shape")
+				: blocked("provider_auth_shape", "auth_shape_unrecognized"),
 	);
 
 	// Endpoint must be https, credential-free, and exactly on the approved

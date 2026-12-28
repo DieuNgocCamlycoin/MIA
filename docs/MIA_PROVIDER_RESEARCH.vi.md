@@ -1,7 +1,7 @@
 # Nghiên cứu nhà cung cấp độc lập cho pilot MIA (Gói D-prep)
 
 Kiểm tra giá ngày **28/12/2026** trên trang giá chính thức của từng nhà cung
-cấp. Đây là chuẩn bị dự phòng khi ANGEL AI/P2 chưa có contract xác minh —
+cấp. Đây là chuẩn bị dự phòng khi ANGEL AI chưa có contract xác minh —
 không khẳng định gì về ANGEL AI, không chọn thay Owner, chưa gọi model thật,
 chưa chi tiền. Giá có thể đổi; phải kiểm tra lại đúng ngày kích hoạt và ghi
 nguồn + ngày vào biến `MIA_PRICING_SOURCE` / `MIA_PRICING_VERIFIED_AT`.

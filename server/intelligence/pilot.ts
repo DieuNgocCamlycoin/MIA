@@ -32,7 +32,7 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
  const fail=(code:string)=>Object.assign(Error(code),{correlationId});
  try{
   // Fail closed unless every activation gate passes: switches, provider
-  // contract/P2, secret hygiene, isolated auth, declared budget caps and
+  // contract/access, secret hygiene, isolated auth, declared budget caps and
   // pricing bound, plus attested revocation/budget/assets wiring.
   try{assertActivationReady(env,deps)}catch{throw fail("activation_not_ready")}
   const provider=env.MIA_SELECTED_PROVIDER as "angel"|"independent";

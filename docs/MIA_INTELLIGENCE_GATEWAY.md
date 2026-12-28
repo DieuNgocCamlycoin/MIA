@@ -3,11 +3,11 @@ The current HTTP routes are intentionally locked; this is not live chat. No paid
 
 ## Secret configuration (names only)
 Cloudflare Pages preview environment, separately from production:
-- ANGEL_AI_API_KEY (secret issued specifically to MIA by Owner after P2 approval)
+- ANGEL_AI_API_KEY (secret entered by Owner into the pilot secret manager; Owner confirmed Angel AI API access 28/12/2026, no P2 gate)
 - ANGEL_AI_ENDPOINT, ANGEL_AI_MODEL, ANGEL_AI_APPROVED_ORIGIN
 - ANGEL_AI_CONTRACT (only openai-compatible-v1 after verification)
 - ANGEL_AI_VERIFIED_ORIGIN (only if official alternate origin is verified)
-- ANGEL_AI_P2_APPROVED=false
+- ANGEL_AI_ACCESS_CONFIRMED=true (Owner confirmed API access 28/12/2026; no P2 gate)
 - MIA_AI_API_KEY (separate independent provider secret)
 - MIA_AI_ENDPOINT, MIA_AI_MODEL, MIA_AI_APPROVED_ORIGIN, MIA_AI_CONTRACT
 - MIA_CLOUD_AI_ENABLED=false

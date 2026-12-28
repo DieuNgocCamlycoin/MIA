@@ -21,8 +21,8 @@ cấu hình.
    duyệt riêng.
 3. **Role database server-only:** tạo role riêng quyền tối thiểu cho máy chủ
    ghi ngân sách; trình duyệt không có quyền gì trên bảng ngân sách.
-4. **Nhà cung cấp và P2:** chọn một đường duy nhất — ANGEL AI (cần xác minh
-   contract chính thức và phê duyệt P2, khóa riêng cấp cho MIA) hoặc nhà
+4. **Nhà cung cấp và P2:** chọn một đường duy nhất — ANGEL AI (bé Ngọc đã xác nhận có API,
+   không cần P2; cần xác minh contract chính thức, khóa nhập qua secret manager) hoặc nhà
    cung cấp độc lập (cần chọn nhà cung cấp và model). Không tự chuyển đường
    khi bị từ chối.
 5. **Secret manager:** API Key do bé Ngọc tự nhập thẳng vào secret manager

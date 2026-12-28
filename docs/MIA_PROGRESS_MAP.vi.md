@@ -48,7 +48,7 @@ dịch, chuyển tiền, ký kết hay hành động bên ngoài khi chưa đư�
 
 ### Xong một phần / mới là code hoặc nội dung trình bày
 
-- Cloud AI: chưa nhà cung cấp, chưa contract ANGEL AI/P2, chưa secret,
+- Cloud AI: chưa nhà cung cấp, chưa contract ANGEL AI xác minh (bé Ngọc đã có API, không cần P2), chưa secret,
   chưa ngân sách, chưa pilot database cô lập, chưa kiểm chứng ASSETS
   online. Gift Budget 0 USD.
 - Bộ nhớ cá nhân: có lưu ghi chú theo tài khoản khi bật cờ; chưa phải
@@ -76,7 +76,7 @@ dịch, chuyển tiền, ký kết hay hành động bên ngoài khi chưa đư�
    độ, đo chất lượng tra cứu, sửa nội dung sai lệch.
 2. **Cổng phê duyệt một lần:** checklist trong
    `docs/MIA_ACTIVATION_APPROVAL_CHECKLIST.vi.md` (project pilot cô lập,
-   tài khoản pilot, role database, nhà cung cấp/P2, secret manager, trần
+   tài khoản pilot, role database, nhà cung cấp/contract, secret manager, trần
    chi phí, thu hồi quyền, Emergency Stop, pilot có kiểm soát).
 3. **Gói D:** pilot trực tiếp giới hạn một tài khoản trên môi trường cô lập,
    đối soát từng yêu cầu, báo cáo trước khi mở rộng.

@@ -37,7 +37,7 @@ not perform it.
 | Reconciliation / uncertain handling | Code + PGlite only | State machine and SQL keep unknown cost committed; no real billing evidence source yet |
 | Permission / revocation | Code only, denies by default | No authoritative Owner revocation lookup integrated |
 | Rate limiting | Code only | Per-isolate brake, explicitly not a durable quota |
-| ANGEL AI contract / P2 | **Missing** | Actual schema, scopes, registration, citation and revocation semantics unverified; P2 not approved; adapter assumes nothing |
+| ANGEL AI contract | **Missing docs** | Owner confirmed API access 28/12/2026 and no P2 gate applies; schema/pricing still unverified pending signed-in API docs screenshots; adapter is configurable and assumes nothing |
 | Provider + pricing bound | **Missing** | No provider chosen, no verified prices, no billing-unit bound (reasoning/tool charges unknown) |
 | Supabase pilot (Auth + DB) | **Missing** | No isolated project provisioned; production project is rejected in code |
 | Secret manager | **Missing** | No secret configured anywhere; names only in docs |
@@ -53,8 +53,8 @@ Switches must be exactly `true`/`false`; anything else is `BLOCKED`.
   (`angel` or `independent`; no fallback between them)
 - Provider: `<ANGEL_AI|MIA_AI>_CONTRACT` (`openai-compatible-v1` only after
   verification), `_ENDPOINT`, `_APPROVED_ORIGIN`, `_MODEL`, `_API_KEY`
-  (secret manager only). ANGEL AI also needs `ANGEL_AI_P2_APPROVED=true`
-  after Owner P2 approval and an official/verified origin.
+  (secret manager only). ANGEL AI also needs `ANGEL_AI_ACCESS_CONFIRMED=true`
+  (Owner confirmed API access 28/12/2026; no P2 gate) and an official/verified origin.
 - Isolated auth: `MIA_AUTH_PROJECT_URL`, `MIA_AUTH_PUBLISHABLE_KEY`,
   `MIA_PILOT_USER_ID` (exactly one pilot account; production rejected).
 - Declared caps, integer micro-USD: `MIA_PILOT_GLOBAL_DAILY_MICROS`,
@@ -88,7 +88,7 @@ the evidence; a flag is a recorded claim, not proof): `secretManager`,
 3. Run multi-session concurrency, replay, UTC-boundary, exhaustion and
    revocation tests against the pilot database; record evidence.
 4. Verify the provider contract and pricing bound from official sources
-   (ANGEL AI: schema, scopes, P2, revocation/kill-switch semantics). Record
+   (ANGEL AI: schema, scopes, pricing, revocation/kill-switch semantics). Record
    source and date in the pricing variables.
 5. Put the provider secret directly into the isolated environment's secret
    manager. Never into chat, GitHub, frontend, or `VITE_` variables.

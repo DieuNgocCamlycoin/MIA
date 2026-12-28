@@ -5,7 +5,7 @@ No live provider calls or secrets are needed for unit tests.
 Before activation:
 1. Verify isolated Auth project and pilot account.
 2. Implement a durable atomic reservation store with concurrency and replay tests, global/day/month caps and usage reconciliation.
-3. Verify provider billing bounds and official API schema. ANGEL AI requires Owner-approved P2, agent-specific credentials, and authoritative permission/revocation checks. No provider fallback on denial.
+3. Verify provider billing bounds and official API schema. ANGEL AI requires verified official contract docs, Owner-entered credentials, and authoritative permission/revocation checks. Owner confirmed API access 28/12/2026; no P2 gate. No provider fallback on denial.
 4. Verify Cloudflare deployment packaging and trusted ASSETS retrieval, including approved master prompt bundling. Test real indexed documents and bilingual answers.
 5. Wire HTTP handler and Chat UI only after these gates; use explicit consent for cloud processing and never transmit private notes or previous conversations in this pilot.
 6. Keep production unchanged, Gift Budget zero, all live switches OFF until authorized. Secrets go directly into the isolated environment's secret manager, not chat or GitHub.
@@ -29,7 +29,7 @@ Mock tests do not certify live inference, factual citation entailment or actual 
 
 ## Package C continuation (2026-12-28, local branch, not deployed)
 - Activation readiness validator (`server/intelligence/activation.mjs`) is
-  fail-closed: switches, provider contract/P2, secret hygiene, isolated
+  fail-closed: switches, provider contract/access, secret hygiene, isolated
   auth, declared budget caps (hard 5 USD/month pilot ceiling), verified
   pricing bound, and attested revocation/budget/assets wiring must all PASS
   before `runPilotChat` proceeds. Runtime pricing must stay inside the

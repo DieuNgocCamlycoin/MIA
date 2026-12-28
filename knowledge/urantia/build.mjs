@@ -12,8 +12,30 @@ export async function papers() {
 			if (rows.length !== 1 || !rows[0].content.trim())
 				throw Error("Missing " + lang + id);
 			const { content, updated_at } = rows[0];
+			// Paper titles live in the content header (e.g. "BÀI 1 — CHA VŨ TRỤ"
+			// or "PAPER 2 / THE NATURE OF GOD"). Carrying the real title into
+			// the catalog lets retrieval rank the paper a question is about
+			// above incidental mentions elsewhere in the book.
+			let paperTitle = "";
+			if (i) {
+				const lines = content.split("\n").map((l) => l.trim());
+				const head = lines.findIndex((l) =>
+					new RegExp(`^(BÀI|BAI|Bài|PAPER)\\s+${i}\\b`).test(l),
+				);
+				if (head >= 0) {
+					const inline = lines[head]
+						.replace(new RegExp(`^(BÀI|BAI|Bài|PAPER)\\s+${i}\\s*[—–-]?\\s*`), "")
+						.trim();
+					paperTitle =
+						inline ||
+						lines.slice(head + 1).find((l) => l && !/^\d+:\d+\.\d+/.test(l)) ||
+						"";
+				}
+			}
 			const title = i
-				? (lang === "vi" ? "Bài " : "Paper ") + i
+				? (lang === "vi" ? "Bài " : "Paper ") +
+					i +
+					(paperTitle ? " — " + paperTitle : "")
 				: lang === "vi"
 					? "Giới thiệu các phần · mục Lời nói đầu"
 					: "Parts overview · Foreword entry";
