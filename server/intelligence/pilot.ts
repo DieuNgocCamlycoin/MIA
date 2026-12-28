@@ -2,37 +2,77 @@ import {authenticate,readChatInput} from "./access.mjs";
 import {infer} from "./provider.mjs";
 import {prepareGroundedChat} from "./grounding";
 import {authorizeReservation,reservationAmount} from "./quota.mjs";
+import type {Citation} from "../../src/knowledge";
+
+export type PilotEnv = Record<string,string|undefined>;
+export type PilotDeps = {
+ checkPermission:(input:{userId:string;provider:string})=>Promise<boolean>;
+ priceBound:(input:{provider:string;messages:{role:string;content:string}[];maxOutputTokens:number})=>Promise<{inputTokenUpperBound:number;maxOutputTokens:number;inputMicrosPerMillion:number;outputMicrosPerMillion:number}|null>;
+ store:{
+  reserveAtomic:(request:{userId:string;requestId:string;provider:string;reservation:number})=>Promise<{approved:boolean;requestId?:string;reservedMicros?:number}>;
+  markUncertain?:(requestId:string)=>Promise<boolean>;
+  reconcile?:(requestId:string,actualMicros:number)=>Promise<unknown>;
+ };
+ assets:{fetch(request:Request):Promise<Response>};
+ authFetch?:typeof fetch;
+ modelFetch?:typeof fetch;
+ rateLimit?:{check(key:string):boolean};
+};
+export type PilotResult = {answer:string;references:Citation[];requestId:string;correlationId:string;usage:unknown};
 
 // Internal composition only. Public HTTP route remains locked until integration gate.
-// Dependencies must be server-owned, never supplied by the browser.
-export async function runPilotChat(request,env,deps){
- if(env.MIA_EMERGENCY_STOP!=="false"||env.MIA_CLOUD_AI_ENABLED!=="true")throw Error("disabled");
- const provider=env.MIA_SELECTED_PROVIDER;
- if(!["angel","independent"].includes(provider))throw Error("provider");
- if(provider==="angel"&&env.ANGEL_AI_P2_APPROVED!=="true")throw Error("disabled");
- if(typeof deps?.checkPermission!=="function"||typeof deps?.priceBound!=="function"||!deps?.store||typeof deps?.store.reserveAtomic!=="function")throw Error("authorization");
- const input=await readChatInput(request);
- const user=await authenticate(request,env,deps.authFetch);
- if(!user)throw Error("authentication");
- if(await deps.checkPermission({userId:user.id,provider})!==true)throw Error("authorization");
- const grounded=await prepareGroundedChat(deps.assets,input);
- const requestId=crypto.randomUUID();
- let reserved=false;
- const result=await infer({env,provider,messages:grounded.messages,fetcher:deps.modelFetch,authorize:async({maxOutputTokens})=>{
-  if(reserved)return false;
-  if(await deps.checkPermission({userId:user.id,provider})!==true)return false;
-  const pricing=await deps.priceBound({provider,messages:grounded.messages,maxOutputTokens});
-  if(!pricing||pricing.maxOutputTokens!==maxOutputTokens)return false;
-  const reservation=reservationAmount(pricing);
-  reserved=await authorizeReservation(deps.store,{userId:user.id,requestId,provider,reservation});
-  if(!reserved)return false;
-  // Keep reservation on revocation or ambiguous outcome, reconcile separately.
-  return await deps.checkPermission({userId:user.id,provider})===true;
- }});
- // Model text is untrusted; return only server-retrieved references.
- // Reject unknown numeric citation markers rather than invent matching sources.
- for(const match of result.answer.matchAll(/\[(\d+)\]/g))if(Number(match[1])<1||Number(match[1])>grounded.references.length)throw Error("citation");
- if(await deps.checkPermission({userId:user.id,provider})!==true)throw Error("authorization");
- // Usage is provider-reported and not authoritative billing. No automatic refund.
- return {answer:result.answer,references:grounded.references,requestId,usage:result.usage};
+// Dependencies must be server-owned, never supplied by the browser. Errors carry a
+// correlation ID and a stable code only; prompts and secrets are never logged here.
+export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):Promise<PilotResult>{
+ const correlationId=crypto.randomUUID();
+ const fail=(code:string)=>Object.assign(Error(code),{correlationId});
+ try{
+  if(env.MIA_EMERGENCY_STOP!=="false"||env.MIA_CLOUD_AI_ENABLED!=="true")throw fail("disabled");
+  const provider=env.MIA_SELECTED_PROVIDER;
+  if(provider!=="angel"&&provider!=="independent")throw fail("provider");
+  if(provider==="angel"&&env.ANGEL_AI_P2_APPROVED!=="true")throw fail("disabled");
+  if(typeof deps?.checkPermission!=="function"||typeof deps?.priceBound!=="function"||!deps?.store||typeof deps?.store.reserveAtomic!=="function")throw fail("authorization");
+  const input=await readChatInput(request);
+  const user=await authenticate(request,env,deps.authFetch);
+  if(!user)throw fail("authentication");
+  if(deps.rateLimit&&deps.rateLimit.check(user.id)!==true)throw fail("quota");
+  if(await deps.checkPermission({userId:user.id,provider})!==true)throw fail("authorization");
+  const grounded=await prepareGroundedChat(deps.assets,input);
+  const requestId=crypto.randomUUID();
+  let reserved=false;
+  let result:{answer:string;usage:unknown};
+  try{
+   result=await infer({env,provider,messages:grounded.messages,fetcher:deps.modelFetch,authorize:async({maxOutputTokens}:{maxOutputTokens:number})=>{
+    if(reserved)return false;
+    if(await deps.checkPermission({userId:user.id,provider})!==true)return false;
+    const pricing=await deps.priceBound({provider,messages:grounded.messages,maxOutputTokens});
+    if(!pricing||pricing.maxOutputTokens!==maxOutputTokens)return false;
+    const reservation=reservationAmount(pricing);
+    reserved=await authorizeReservation(deps.store,{userId:user.id,requestId,provider,reservation});
+    if(!reserved)return false;
+    // Keep reservation on revocation or ambiguous outcome, reconcile separately.
+    return await deps.checkPermission({userId:user.id,provider})===true;
+   }});
+  }catch(error){
+   // Ambiguous outcome after reservation: keep it committed as uncertain.
+   // Never release it and never treat unknown cost as zero.
+   if(reserved)await deps.store.markUncertain?.(requestId).catch(()=>false);
+   throw error;
+  }
+  // Model text is untrusted; return only server-retrieved references.
+  // Reject unknown numeric citation markers rather than invent matching sources.
+  for(const match of result.answer.matchAll(/\[(\d+)\]/g))if(Number(match[1])<1||Number(match[1])>grounded.references.length){
+   if(reserved)await deps.store.markUncertain?.(requestId).catch(()=>false);
+   throw fail("citation");
+  }
+  if(await deps.checkPermission({userId:user.id,provider})!==true){
+   if(reserved)await deps.store.markUncertain?.(requestId).catch(()=>false);
+   throw fail("authorization");
+  }
+  // Usage is provider-reported and not authoritative billing. No automatic refund.
+  return {answer:result.answer,references:grounded.references,requestId,correlationId,usage:result.usage};
+ }catch(error){
+  if(error instanceof Error&&"correlationId" in error)throw error;
+  throw Object.assign(error instanceof Error?error:Error("cloud_error"),{correlationId});
+ }
 }

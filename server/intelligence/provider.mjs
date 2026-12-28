@@ -16,8 +16,15 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch})
   if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");
   const res=await fetcher(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(25000),headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages,max_tokens:512,stream:false})});
   if(!res.ok) throw new Error("upstream");
-  const data=await res.json();
+  // Bound the provider response before parsing; never log the body.
+  const declared=Number(res.headers?.get?.("content-length"));
+  if(Number.isFinite(declared)&&declared>131072) throw new Error("response");
+  const raw=await res.text();
+  if(raw.length>131072) throw new Error("response");
+  let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
   const answer=data?.choices?.[0]?.message?.content;
   if(typeof answer!=="string"||!answer.trim()||answer.length>20000) throw new Error("response");
-  return {answer,usage:data.usage??null};
+  const usage=data.usage??null;
+  if(usage!==null&&(!usage||typeof usage!=="object"||Array.isArray(usage)||Object.values(usage).some(v=>v!==null&&typeof v!=="number"&&typeof v!=="object"))) throw new Error("response");
+  return {answer,usage};
 }

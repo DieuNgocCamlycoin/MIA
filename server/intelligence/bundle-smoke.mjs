@@ -1,0 +1,76 @@
+// Mock-inference smoke test for the bundled server pilot. Uses only local
+// fixtures: fake auth, fake model, in-memory reservation receipt, and the
+// built knowledge assets in dist/. No network, no real provider, no secrets.
+import { readFile } from "node:fs/promises";
+import { runPilotChat } from "../../node_modules/.cache/mia-server-bundle/pilot.js";
+
+const id = "12345678-1234-1234-1234-123456789abc";
+const env = {
+	MIA_EMERGENCY_STOP: "false",
+	MIA_CLOUD_AI_ENABLED: "true",
+	MIA_SELECTED_PROVIDER: "independent",
+	MIA_AI_CONTRACT: "openai-compatible-v1",
+	MIA_AI_API_KEY: "test-only",
+	MIA_AI_ENDPOINT: "https://example.invalid/chat",
+	MIA_AI_APPROVED_ORIGIN: "https://example.invalid",
+	MIA_AI_MODEL: "mock",
+	MIA_AUTH_PROJECT_URL: "https://abcdefghijklmnopqrst.supabase.co",
+	MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
+	MIA_PILOT_USER_ID: id,
+};
+const events = [];
+const deps = {
+	authFetch: async () => Response.json({ id, role: "authenticated" }),
+	assets: {
+		fetch: async (request) => {
+			const file = new URL(request.url).pathname.split("/").at(-1);
+			try {
+				return new Response(await readFile("dist/knowledge/" + file), {
+					headers: { "Content-Type": "application/json" },
+				});
+			} catch {
+				return new Response(null, { status: 404 });
+			}
+		},
+	},
+	checkPermission: async () => true,
+	priceBound: async () => ({
+		inputTokenUpperBound: 10000,
+		maxOutputTokens: 512,
+		inputMicrosPerMillion: 1000000,
+		outputMicrosPerMillion: 2000000,
+	}),
+	store: {
+		reserveAtomic: async (r) => {
+			events.push("reserve");
+			return { approved: true, requestId: r.requestId, reservedMicros: r.reservation };
+		},
+		markUncertain: async () => true,
+	},
+	modelFetch: async () => {
+		events.push("model");
+		return Response.json({
+			choices: [{ message: { content: "Câu trả lời mô phỏng [1]" } }],
+			usage: { total_tokens: 42 },
+		});
+	},
+};
+const request = new Request("https://preview.example/api/intelligence/chat", {
+	method: "POST",
+	headers: {
+		"Content-Type": "application/json",
+		Origin: "https://preview.example",
+		Authorization: "Bearer " + "x".repeat(32),
+	},
+	body: JSON.stringify({ question: "funding", language: "vi", task: 1 }),
+});
+const result = await runPilotChat(request, env, deps);
+if (!result.answer.includes("[1]") || !result.references.length)
+	throw Error("bundle smoke: unexpected result");
+if (events.join(",") !== "reserve,model") throw Error("bundle smoke: order " + events);
+console.log(
+	"server bundle smoke PASS: mock inference with",
+	result.references.length,
+	"reference(s), correlation",
+	result.correlationId.slice(0, 8),
+);

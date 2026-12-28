@@ -10,3 +10,19 @@ Before activation:
 5. Wire HTTP handler and Chat UI only after these gates; use explicit consent for cloud processing and never transmit private notes or previous conversations in this pilot.
 6. Keep production unchanged, Gift Budget zero, all live switches OFF until authorized. Secrets go directly into the isolated environment's secret manager, not chat or GitHub.
 Mock tests do not certify live inference, factual citation entailment or actual billing.
+
+## Package A+B continuation (2026-12-28, local branch, not deployed)
+- Server modules are typechecked (`tsconfig.server.json`, included in `npm run typecheck`).
+- `npm run check:server-bundle` bundles the pilot with Vite SSR (including the
+  approved master instructions via `?raw`) and runs a mock-inference smoke test
+  against the built knowledge assets. This verifies bundling locally; it does
+  not verify Cloudflare Pages Functions `ASSETS` behavior online.
+- Budget store contract (`server/intelligence/budget-store.mjs`) defaults to
+  denial. The SQL adapter requires a server-only role on an isolated pilot
+  database; `mark_uncertain`/`reconcile` SQL functions keep unknown cost
+  committed and report overage. No online database is provisioned.
+- Permission checker (`permission.mjs`) fails closed without an authoritative
+  revocation lookup. Rate limiter (`rate-limit.mjs`) is a per-isolate brake,
+  not a durable quota.
+- Public endpoints remain locked: status reports `locked`, chat returns
+  HTTP 503 `activation_pending`, both with a correlation `X-Request-Id`.

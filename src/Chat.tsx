@@ -2,7 +2,8 @@ import {readIntelligenceStatus,type IntelligenceStatus} from "./intelligence-sta
 import { saveArtifact } from "./artifacts";
 import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
-import { cloud, published, memories, watchUser } from "./Cloud";
+import { cloud, cloudChat, cloudAccessToken, published, memories, watchUser } from "./Cloud";
+import { requestCloudAnswer } from "./cloud-chat";
 import { messages } from "../governance/context";
 import { jobs, contextWindow } from "../governance/local";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ type Turn = {
 	source?: string;
 	tokens?: number;
 };
-type Thread = { id: string; name: string; turns: Turn[] };
+type Thread = { id: string; name: string; turns: Turn[]; ownerId?: string };
 const prefix = "mia:chat:1:";
 const blank = (): Thread => ({ id: "", name: "", turns: [] });
 const model = "Qwen2.5-1.5B-Instruct-q4f32_1-MLC";
@@ -123,6 +124,8 @@ export function Chat({ en }: { en: boolean }) {
 	}, []);
 	const [useMemory, remember] = useState(false);
 	const [useCloud, searchCloud] = useState(false);
+	const [cloudConsent, consentCloud] = useState(false);
+	const cloudAbort = useRef<AbortController | null>(null);
 	const [busy, working] = useState(false);
 	const [mode, choose] = useState(0);
 	const box = useRef<HTMLDivElement>(null);
@@ -137,6 +140,8 @@ export function Chat({ en }: { en: boolean }) {
 			if (!active || id === last) return;
 			if (last) {
 				stop.current = true;
+				cloudAbort.current?.abort();
+				consentCloud(false);
 				remember(false);
 				note("");
 				set((old) => (old.turns.some((x) => x.personal) ? blank() : old));
@@ -172,7 +177,13 @@ export function Chat({ en }: { en: boolean }) {
 				.filter((k) => k.startsWith(prefix))
 				.map((k) => JSON.parse(localStorage.getItem(k) ?? "null"))
 				.filter(
-					(x) => x && typeof x.name === "string" && Array.isArray(x.turns),
+					(x) =>
+						x &&
+						typeof x.id === "string" &&
+						typeof x.name === "string" &&
+						Array.isArray(x.turns) &&
+						(x.ownerId === undefined || typeof x.ownerId === "string") &&
+						!x.turns.some((y: Turn) => y?.personal),
 				);
 			saveList(items);
 		} catch {
@@ -212,6 +223,7 @@ export function Chat({ en }: { en: boolean }) {
 				...x,
 				name: name.slice(0, 90),
 				id: x.id || crypto.randomUUID(),
+				ownerId: owner || undefined,
 			};
 			localStorage.setItem(prefix + item.id, JSON.stringify(item));
 			saveList([item, ...saved.filter((s) => s.id !== item.id)]);
@@ -329,6 +341,75 @@ export function Chat({ en }: { en: boolean }) {
 			});
 		if (!retry) write("");
 		say("");
+		if (gateway === "enabled" && cloudChat && owner && cloudConsent) {
+			working(true);
+			stop.current = false;
+			const controller = new AbortController();
+			cloudAbort.current = controller;
+			show({ q, a: "" });
+			try {
+				const token = await cloudAccessToken();
+				if (!token) throw Error("authorization");
+				const result = await requestCloudAnswer(
+					q,
+					en ? "en" : "vi",
+					task,
+					token,
+					controller.signal,
+				);
+				if (stop.current) return;
+				set({
+					...thread,
+					turns: [
+						...previous,
+						{
+							q,
+							a: result.answer,
+							refs: result.references,
+							jobId: task,
+							started,
+							result: "done" as const,
+							personal: true,
+							source: "cloud",
+						},
+					],
+				});
+			} catch (error) {
+				if (stop.current || controller.signal.aborted) {
+					say(
+						t(
+							"Đã dừng chờ. Máy chủ có thể vẫn xử lý và tính chi phí cho yêu cầu đã gửi.",
+							"Stopped waiting. The server may still process and charge for the sent request.",
+						),
+					);
+					return;
+				}
+				const code = error instanceof Error ? error.message : "cloud_error";
+				show({
+					q,
+					result: "blocked",
+					a:
+						code === "activation_pending"
+							? t("AI Cloud đang chờ cấp quyền, câu hỏi chưa được xử lý trên máy chủ.", "Cloud AI is pending activation; the server did not process this question.")
+							: code === "authorization"
+								? t("Tài khoản chưa được phép dùng AI Cloud. Hãy đăng nhập lại hoặc liên hệ người quản trị.", "This account is not authorized for Cloud AI. Sign in again or contact the administrator.")
+								: code === "quota"
+									? t("Đã chạm giới hạn sử dụng AI Cloud. MIA không tự gửi lại yêu cầu.", "Cloud AI usage limit reached. MIA does not retry automatically.")
+									: t("AI Cloud chưa trả lời được. MIA không tự gửi lại để tránh tính phí trùng.", "Cloud AI could not answer. MIA does not retry automatically, to avoid duplicate charges."),
+				});
+			} finally {
+				if (cloudAbort.current === controller) cloudAbort.current = null;
+				working(false);
+			}
+			return;
+		}
+		if (gateway === "enabled" && cloudChat && (!owner || !cloudConsent))
+			say(
+				t(
+					"AI Cloud cần đăng nhập và đồng ý xử lý dữ liệu; MIA trả lời bằng tra cứu trên máy.",
+					"Cloud AI needs sign-in and data-processing consent; MIA answers with on-device lookup.",
+				),
+			);
 		const preset = guide(q, en);
 		const exact = /\b\d+:\d+\.\d+\b/.test(q);
 		const query = normalize(q);
@@ -812,7 +893,21 @@ export function Chat({ en }: { en: boolean }) {
 					)}
 				</div>
 				<div className="modelBar">
-					<span role="status" className="miaGatewayStatus">{gateway==="checking"?t("Đang kiểm tra AI Cloud","Checking Cloud AI"):gateway==="locked"?t("AI Cloud: chờ cấp quyền","Cloud AI: activation pending"):t("AI Cloud: chưa xác minh","Cloud AI: unverified")}</span>
+					{gateway === "enabled" && cloudChat && owner && (
+						<label>
+							<input
+								type="checkbox"
+								checked={cloudConsent}
+								disabled={busy}
+								onChange={(e) => consentCloud(e.target.checked)}
+							/>{" "}
+							{t(
+								"Đồng ý gửi câu hỏi hiện tại lên máy chủ AI Cloud để MIA trả lời (không gửi ghi chú hay lịch sử cũ)",
+								"Consent to send the current question to the Cloud AI server (notes and old history are not sent)",
+							)}
+						</label>
+					)}
+					<span role="status" className="miaGatewayStatus">{gateway==="checking"?t("Đang kiểm tra AI Cloud","Checking Cloud AI"):gateway==="locked"?t("AI Cloud: chờ cấp quyền","Cloud AI: activation pending"):gateway==="enabled"?t("AI Cloud: đã sẵn sàng","Cloud AI: ready"):t("AI Cloud: chưa xác minh","Cloud AI: unverified")}</span>
 					<a href={en?"/en/intelligence/":"/intelligence/"}>{t("Kết nối ANGEL AI","ANGEL AI connection")} ↗</a>
 					{engine ? (
 						<select
@@ -892,6 +987,7 @@ export function Chat({ en }: { en: boolean }) {
 							aria-label={t("Dừng", "Stop")}
 							onClick={() => {
 								stop.current = true;
+								cloudAbort.current?.abort();
 								engine?.interruptGenerate();
 							}}
 						>
@@ -926,7 +1022,7 @@ export function Chat({ en }: { en: boolean }) {
 					<p className="miaHistoryCaption">{t("Hội thoại đã lưu trên thiết bị", "Chats saved on this device")}</p>
 					{!saved.length &&
 						t("Chưa có cuộc trò chuyện nào được lưu.", "No saved chats yet.")}
-					{saved.filter((x) => x.name.toLocaleLowerCase().includes(archiveQuery.trim().toLocaleLowerCase())).map((x) => (
+					{saved.filter((x) => (x.ownerId ?? "") === owner && x.name.toLocaleLowerCase().includes(archiveQuery.trim().toLocaleLowerCase())).map((x) => (
 						<div key={x.id}>
 							<button type="button" disabled={busy} onClick={() => switchTo(x)}>
 								{x.name}

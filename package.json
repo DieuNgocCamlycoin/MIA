@@ -7,17 +7,18 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "vitest run tests/content.test.ts",
+    "test": "vitest run tests/content.test.ts tests/intelligence.test.ts",
     "build": "vite build && node render.mjs",
     "dev": "vite",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "lint": "biome lint src",
     "e2e": "playwright test tests/site.spec.ts",
     "check:supabase": "node check-supabase.mjs",
     "prebuild": "node knowledge/build.mjs",
     "predev": "node knowledge/build.mjs",
-    "knowledge": "node knowledge/build.mjs"
+    "knowledge": "node knowledge/build.mjs",
+    "check:server-bundle": "vite build --config server/vite.server.config.ts && node server/intelligence/bundle-smoke.mjs"
   },
   "keywords": [],
   "author": "",

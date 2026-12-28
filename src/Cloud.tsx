@@ -46,6 +46,19 @@ export async function watchUser(change: (id: string) => void) {
 		change(session?.user.id ?? ""),
 	).data.subscription;
 }
+// Cloud chat stays off unless this deployment is explicitly built for it AND
+// the gateway reports enabled AND the user consents in the composer. A pilot
+// deployment must also point the account backend at its isolated project.
+export const cloudChat = Boolean(
+	cloud && import.meta.env.VITE_MIA_CLOUD_CHAT === "enabled",
+);
+export async function cloudAccessToken(): Promise<string> {
+	if (!key || !cloudChat) return "";
+	const db = await connect(key);
+	const { data, error } = await db.auth.getSession();
+	if (error || !data.session?.user.id) return "";
+	return data.session.access_token ?? "";
+}
 export async function memories(owner: string) {
 	if (!key || !cloud) return "";
 	const db = await connect(key);

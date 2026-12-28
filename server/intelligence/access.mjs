@@ -9,9 +9,12 @@ export async function authenticate(request,env,fetcher=fetch){
  if(!url||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url))return null;
  if(url==="https://yihylnovezzfutboqyah.supabase.co")return null; // production must not be used by this pilot
  try{
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(env.MIA_PILOT_USER_ID??""))return null;
   const res=await fetcher(url+"/auth/v1/user",{headers:{apikey:key,Authorization:token},redirect:"error",signal:AbortSignal.timeout(5000)});
   if(!res.ok)return null;
-  const user=await res.json();
+  const raw=await res.text();
+  if(raw.length>32768)return null;
+  const user=JSON.parse(raw);
   if(typeof user.id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id))||user.role!=="authenticated")return null;
   if(user.id!==env.MIA_PILOT_USER_ID)return null;
   return {id:user.id};

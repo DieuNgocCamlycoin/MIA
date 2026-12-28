@@ -55,3 +55,35 @@ BEGIN
  RETURN true;
 END $$;
 REVOKE ALL ON FUNCTION mia_ai_private.reserve(uuid,uuid,text,bigint) FROM PUBLIC;
+
+-- Ambiguous provider outcome: keep the reservation committed, never release it.
+CREATE FUNCTION mia_ai_private.mark_uncertain(p_request uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+BEGIN
+ IF p_request IS NULL THEN RETURN false; END IF;
+ UPDATE mia_ai_private.reservations SET state='uncertain'
+  WHERE request_id=p_request AND state='reserved';
+ RETURN FOUND;
+END $$;
+REVOKE ALL ON FUNCTION mia_ai_private.mark_uncertain(uuid) FROM PUBLIC;
+
+-- Reconcile only with evidenced actual cost. Overage is reported so the caller
+-- can block new reservations and alert the Owner; committed spend in reserve()
+-- already counts GREATEST(reserved, actual), so overage is never hidden.
+CREATE FUNCTION mia_ai_private.reconcile(p_request uuid,p_actual bigint)
+RETURNS TABLE(ok boolean, overage_micros bigint)
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE r mia_ai_private.reservations%ROWTYPE;
+BEGIN
+ IF p_request IS NULL OR p_actual IS NULL OR p_actual NOT BETWEEN 0 AND 9007199254740991 THEN
+  RETURN QUERY SELECT false, 0::bigint; RETURN;
+ END IF;
+ SELECT * INTO r FROM mia_ai_private.reservations WHERE request_id=p_request FOR UPDATE;
+ IF NOT FOUND OR r.state='reconciled' THEN
+  RETURN QUERY SELECT false, 0::bigint; RETURN;
+ END IF;
+ UPDATE mia_ai_private.reservations SET state='reconciled', actual_micros=p_actual
+  WHERE request_id=p_request;
+ RETURN QUERY SELECT true, GREATEST(0::bigint, p_actual - r.reserved_micros);
+END $$;
+REVOKE ALL ON FUNCTION mia_ai_private.reconcile(uuid,bigint) FROM PUBLIC;

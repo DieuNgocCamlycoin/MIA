@@ -1,0 +1,37 @@
+// Typed contracts for the server .mjs modules (kept as plain ESM for Pages Functions).
+declare module "*/access.mjs" {
+	export function authenticate(
+		request: Request,
+		env: Record<string, string | undefined>,
+		fetcher?: typeof fetch,
+	): Promise<{ id: string } | null>;
+	export function readChatInput(
+		request: Request,
+	): Promise<{ question: string; language: "vi" | "en"; task: number }>;
+}
+declare module "*/provider.mjs" {
+	export function infer(input: {
+		env: Record<string, string | undefined>;
+		provider: string;
+		messages: { role: string; content: string }[];
+		authorize: (input: { provider: string; maxOutputTokens: number }) => Promise<boolean>;
+		fetcher?: typeof fetch;
+	}): Promise<{ answer: string; usage: unknown }>;
+}
+declare module "*/quota.mjs" {
+	export function reservationAmount(input: {
+		inputTokenUpperBound: number;
+		maxOutputTokens: number;
+		inputMicrosPerMillion: number;
+		outputMicrosPerMillion: number;
+	}): number;
+	export function canReserve(input: Record<string, number>): boolean;
+	export function authorizeReservation(
+		store: unknown,
+		request: { userId: string; requestId: string; provider: string; reservation: number },
+	): Promise<boolean>;
+}
+declare module "*.md?raw" {
+	const content: string;
+	export default content;
+}

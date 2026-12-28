@@ -6,9 +6,13 @@ export function assetReader(assets:AssetBinding):KnowledgeReader {
   if(!/^(?:catalog|urantia-(?:vi|en)(?:-refs)?|(?:terms-)?[a-f0-9]{64})$/.test(file))throw Error("invalid index path");
   const response=await assets.fetch(new Request("https://mia.invalid/knowledge/"+file+".json"));
   if(!response.ok)throw Error("knowledge unavailable");
+  const declared=Number(response.headers.get("content-length"));
+  if(Number.isFinite(declared)&&declared>16000000)throw Error("index too large");
   const raw=await response.text();
   if(raw.length>16000000)throw Error("index too large");
-  return JSON.parse(raw) as T;
+  const parsed:unknown=JSON.parse(raw);
+  if(!parsed||typeof parsed!=="object")throw Error("knowledge unavailable");
+  return parsed as T;
  };
 }
 export async function prepareGroundedChat(assets:AssetBinding,input:{question:string;language:"vi"|"en";task:number}){

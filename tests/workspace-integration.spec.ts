@@ -75,3 +75,23 @@ test("Chat reflects locked gateway without sending question to cloud",async({pag
  await expect(page.locator(".exchange")).toHaveCount(1);
  expect(posts).toBe(0);
 });
+
+test("enabled gateway without cloud-chat build flag still sends nothing",async({page})=>{
+ let posts=0;
+ await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"enabled",angel:"locked",reason:"ready"}}));
+ await page.route("**/api/intelligence/chat",route=>{posts++;return route.fulfill({status:503,json:{error:"activation_pending"}})});
+ await page.goto("/en/chat/");
+ await page.getByRole("button",{name:"Tools & modes"}).click();
+ await expect(page.locator(".miaGatewayStatus")).toHaveText("Cloud AI: ready");
+ await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
+ await page.getByRole("button",{name:"Send",exact:true}).click();
+ await expect(page.locator(".exchange")).toHaveCount(1);
+ expect(posts).toBe(0);
+});
+test("mobile chat composer fits without horizontal overflow",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"locked",angel:"locked",reason:"activation_pending"}}));
+ await page.goto("/chat/");
+ await expect(page.locator(".compose textarea")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
