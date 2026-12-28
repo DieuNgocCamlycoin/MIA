@@ -121,3 +121,11 @@ test("server grounding rejects malformed input and unavailable knowledge",async(
  await expect(prepareGroundedChat(assets,{question:"x",language:"vi",task:99})).rejects.toThrow("input");
  await expect(prepareGroundedChat(assets,{question:"funding",language:"en",task:0})).rejects.toThrow("knowledge unavailable");
 });
+
+test("exact Urantia reference retrieves through server reader, not browser fetch",async()=>{
+ const hash="c".repeat(64);
+ const fixtures:Record<string,unknown>={"urantia-vi":{documents:[{id:"paper",title:"Urantia",lang:"vi",hash,offset:0,count:1}],parts:{}},"urantia-vi-refs":{"1:1.1":[[0,0]]},[hash]:["1:1.1 Đoạn kiểm thử."]};
+ const assets={fetch:async(request:Request)=>{const file=new URL(request.url).pathname.split("/").at(-1)!.replace(/\.json$/,"");return file in fixtures?Response.json(fixtures[file]):new Response(null,{status:404});}};
+ const result=await prepareGroundedChat(assets,{question:"1:1.1",language:"vi",task:0});
+ expect(result.references[0].excerpt).toBe("1:1.1 Đoạn kiểm thử.");
+});
