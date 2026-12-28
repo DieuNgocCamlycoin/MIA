@@ -43,6 +43,7 @@ export function bucket(word: string) {
 	for (const c of word) n = (n * 31 + c.charCodeAt(0)) % 16;
 	return String(n);
 }
+export type KnowledgeReader = <T>(file: string) => Promise<T>;
 async function read<T>(file: string): Promise<T> {
 	const response = await fetch(`/knowledge/${file}.json`, {
 		signal: AbortSignal.timeout(5000),
@@ -54,11 +55,12 @@ export async function lookup(
 	question: string,
 	en: boolean,
 	book = false,
+	reader: KnowledgeReader = read,
 ): Promise<Citation[]> {
 	const match = question.match(/\b(\d{1,3}:\d+\.\d+)\b/);
 	if (match) {
-		const refs = await exact(match[1], en);
-		return refs.length || en ? refs : exact(match[1], true);
+		const refs = await exact(match[1], en, reader);
+		return refs.length || en ? refs : exact(match[1], true, reader);
 	}
 	const query = normalize(question);
 	const foundation =
@@ -73,7 +75,7 @@ export async function lookup(
 				: question,
 	).slice(0, 16);
 	if (!words.length) return [];
-	const { documents, parts } = await read<Catalog>(
+	const { documents, parts } = await reader<Catalog>(
 		book ? `urantia-${en ? "en" : "vi"}` : "catalog",
 	);
 	const keys = [...new Set(words.map(bucket))].filter((k) => parts[k]);
@@ -81,7 +83,7 @@ export async function lookup(
 		await Promise.all(
 			keys.map(
 				async (k) =>
-					[k, await read<Record<string, number[]>>(parts[k])] as const,
+					[k, await reader<Record<string, number[]>>(parts[k])] as const,
 			),
 		),
 	);
@@ -120,7 +122,7 @@ export async function lookup(
 	const texts = new Map(
 		await Promise.all(
 			[...new Set(ranked.map((r) => r.doc.hash))].map(
-				async (h) => [h, await read<string[]>(h)] as const,
+				async (h) => [h, await reader<string[]>(h)] as const,
 			),
 		),
 	);
@@ -147,11 +149,11 @@ export async function lookup(
 		.slice(0, 3);
 }
 
-export async function exact(ref: string, en: boolean): Promise<Citation[]> {
+export async function exact(ref: string, en: boolean, reader: KnowledgeReader = read): Promise<Citation[]> {
 	const scope = en ? "urantia-en" : "urantia-vi";
 	const [catalog, refs] = await Promise.all([
-		read<Catalog>(scope),
-		read<Record<string, [number, number][]>>(`${scope}-refs`),
+		reader<Catalog>(scope),
+		reader<Record<string, [number, number][]>>(`${scope}-refs`),
 	]);
 	if (!/^\d+:\d+\.\d+$/.test(ref) || !refs[ref]) return [];
 	return Promise.all(
