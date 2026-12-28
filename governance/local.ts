@@ -1,4 +1,4 @@
-import master from "./MIA_MASTER_SYSTEM_INSTRUCTIONS_V1.0.md?raw";
+import { masterInstructions as master } from "./master-text";
 export const contextWindow = 12288;
 export const jobs = [
 	["Trò chuyện", "Chat", "Respond to the user directly."],

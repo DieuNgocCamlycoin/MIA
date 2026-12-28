@@ -1,0 +1,165 @@
+import { test, expect } from "vitest";
+import { readFileSync } from "node:fs";
+// @ts-expect-error plain ESM gateway, same module Pages Functions import
+import { handleChat, handleStatus } from "../server/intelligence/pages-gateway.mjs";
+import { masterInstructions } from "../governance/master-text";
+
+const pilotId = "12345678-1234-1234-1234-123456789abc";
+const otherId = "22345678-1234-1234-1234-123456789abc";
+
+// Mirrors the Preview environment the Owner approved 2026-12-29: switches
+// on, emergency stop off, Angel free tier, 100-turn brake, legacy unknown
+// variables present, no explicit pricing rates (backstop defaults apply).
+function previewEnv(overrides: Record<string, unknown> = {}) {
+	return {
+		MIA_CLOUD_AI_ENABLED: "true",
+		MIA_EMERGENCY_STOP: "false",
+		MIA_PILOT_MODE: "preview-simple",
+		MIA_SELECTED_PROVIDER: "angel",
+		ANGEL_AI_ACCESS_CONFIRMED: "true",
+		ANGEL_AI_CONTRACT: "angel-chat-sse-v1",
+		ANGEL_AI_API_KEY: "test-only-key",
+		MIA_AUTH_PROJECT_URL: "https://abcdefghijklmnopqrst.supabase.co",
+		MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "x".repeat(32),
+		MIA_PILOT_USER_ID: pilotId,
+		MIA_PILOT_GLOBAL_DAILY_MICROS: "1000000",
+		MIA_PILOT_GLOBAL_MONTHLY_MICROS: "5000000",
+		MIA_PILOT_USER_DAILY_MICROS: "1000000",
+		MIA_PILOT_USER_MONTHLY_MICROS: "5000000",
+		MIA_ANGEL_FREE_TIER_TURNS_PER_DAY: "1000",
+		MIA_PILOT_DAILY_TURN_CAP: "100",
+		MIA_PRICING_SOURCE: "owner-reported-free-tier",
+		MIA_PRICING_VERIFIED_AT: "2026-12-29",
+		MIA_PILOT_UID: pilotId,
+		MIA_PUBLIC_KEY: "sb_publishable_" + "x".repeat(32),
+		VITE_MIA_CLOUD_CHAT: "enabled",
+		ASSETS: {
+			fetch: async () => Response.json({ documents: [], parts: {} }),
+		},
+		...overrides,
+	};
+}
+
+const request = (token?: string) =>
+	new Request("https://preview.example/api/intelligence/chat", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			Origin: "https://preview.example",
+			...(token ? { Authorization: "Bearer " + token } : {}),
+		},
+		body: JSON.stringify({ question: "Chào MIA", language: "vi", task: 0 }),
+	});
+
+const angelSse = () =>
+	new Response(
+		"data: " +
+			JSON.stringify({
+				choices: [{ delta: { content: "Chào bạn, MIA đây!" } }],
+				model: "gemini-2.5-flash",
+				usage: {
+					prompt_tokens: 8600,
+					completion_tokens: 10,
+					total_tokens: 8610,
+				},
+			}) +
+			"\n\ndata: [DONE]\n\n",
+		{ headers: { "Content-Type": "text/event-stream" } },
+	);
+
+test("master-text.ts is byte-identical to the approved master file", () => {
+	expect(masterInstructions).toBe(
+		readFileSync("governance/MIA_MASTER_SYSTEM_INSTRUCTIONS_V1.0.md", "utf8"),
+	);
+});
+
+test("status is ready only with the full pilot env, locked otherwise", async () => {
+	const ready = await handleStatus(previewEnv());
+	expect(await ready.json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
+	for (const env of [
+		{},
+		previewEnv({ MIA_EMERGENCY_STOP: "true" }),
+		previewEnv({ MIA_CLOUD_AI_ENABLED: "false" }),
+		previewEnv({ ANGEL_AI_API_KEY: undefined }),
+		previewEnv({ ASSETS: undefined }),
+	]) {
+		const res = await handleStatus(env);
+		expect(await res.json()).toEqual({
+			cloud: "locked",
+			angel: "locked",
+			reason: "activation_pending",
+		});
+	}
+});
+
+test("chat without sign-in is blocked before any Angel call", async () => {
+	let modelCalls = 0;
+	const res = await handleChat(request(), previewEnv(), {
+		authFetch: async () => new Response(null, { status: 401 }),
+		modelFetch: async () => {
+			modelCalls++;
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(401);
+	expect(modelCalls).toBe(0);
+});
+
+test("chat from a non-allowlisted account is blocked before Angel", async () => {
+	let modelCalls = 0;
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: async () =>
+			Response.json({ id: otherId, role: "authenticated" }),
+		modelFetch: async () => {
+			modelCalls++;
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(401);
+	expect(modelCalls).toBe(0);
+});
+
+test("allowlisted pilot chat reaches mock Angel exactly once", async () => {
+	let modelCalls = 0;
+	let seenKey: string | null = null;
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: async () =>
+			Response.json({ id: pilotId, role: "authenticated" }),
+		modelFetch: async (_url: unknown, init: { headers: Record<string, string> }) => {
+			modelCalls++;
+			seenKey = init.headers["x-api-key"];
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(200);
+	const body = await res.json();
+	expect(body.answer).toContain("MIA đây");
+	expect(body.references).toEqual([]);
+	expect(body.requestId).toMatch(/^[a-f0-9-]{36}$/i);
+	expect(modelCalls).toBe(1);
+	expect(seenKey).toBe("test-only-key");
+	expect(JSON.stringify(body)).not.toContain("test-only-key");
+});
+
+test("emergency stop locks chat with 503 and zero Angel calls", async () => {
+	let modelCalls = 0;
+	const res = await handleChat(
+		request("x".repeat(32)),
+		previewEnv({ MIA_EMERGENCY_STOP: "true" }),
+		{
+			authFetch: async () =>
+				Response.json({ id: pilotId, role: "authenticated" }),
+			modelFetch: async () => {
+				modelCalls++;
+				return angelSse();
+			},
+		},
+	);
+	expect(res.status).toBe(503);
+	expect(await res.json()).toEqual({ error: "activation_pending" });
+	expect(modelCalls).toBe(0);
+});

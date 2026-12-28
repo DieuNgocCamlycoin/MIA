@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "vitest run tests/content.test.ts tests/intelligence.test.ts tests/activation.test.ts tests/retrieval.test.ts tests/provider-pilot.test.ts tests/angel-adapter.test.ts tests/brain-step1.test.ts tests/angel-free-tier.test.ts tests/cha-be-ly-alignment.test.ts",
+    "test": "vitest run tests/content.test.ts tests/intelligence.test.ts tests/activation.test.ts tests/retrieval.test.ts tests/provider-pilot.test.ts tests/angel-adapter.test.ts tests/brain-step1.test.ts tests/angel-free-tier.test.ts tests/cha-be-ly-alignment.test.ts tests/pilot-live.test.ts",
     "build": "vite build && node render.mjs",
     "dev": "vite",
     "preview": "vite preview",
