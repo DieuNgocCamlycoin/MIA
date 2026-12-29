@@ -25,10 +25,10 @@ export const ANGEL_AI_EXPECTED_MODEL = "gemini-2.5-flash";
 // message: Angel AI prepends its own base prompt. Pricing reservations for
 // the angel path must include this base on top of MIA's messages.
 export const ANGEL_AI_BASE_PROMPT_TOKENS = 8512;
-const MAX_STREAM_BYTES = 131072;
+const MAX_STREAM_BYTES = 524288; // thought signatures inflate chunks
 const MAX_ANSWER_CHARS = 20000;
 
-export async function infer({env, provider, messages, authorize, fetcher=fetch, signal, timeoutMs=25000}) {
+export async function infer({env, provider, messages, authorize, fetcher=fetch, signal, timeoutMs=55000}) {
   if (env.MIA_EMERGENCY_STOP !== "false" || env.MIA_CLOUD_AI_ENABLED !== "true") throw new Error("disabled");
   if (!["angel","independent"].includes(provider)) throw new Error("provider");
   const angel=provider==="angel";
@@ -107,7 +107,7 @@ async function parseIndependentJson(res,plan){
   let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
   const answer=plan.answerField==="output_text"?data?.output_text:data?.choices?.[0]?.message?.content;
   if(typeof answer!=="string"||!answer.trim()||answer.length>MAX_ANSWER_CHARS) throw new Error("response");
-  return {answer,usage:parseUsage(data.usage,{capCompletion:true})};
+  return {answer,usage:parseUsage(data.usage,{capCompletion:true,strictTotal:true})};
 }
 
 // SSE parsing: bounded total bytes, `data:` lines only, `[DONE]` required.
@@ -116,7 +116,14 @@ async function parseIndependentJson(res,plan){
 // reservation as uncertain rather than treating unknown cost as zero.
 async function parseAngelStream(res,plan,signal,timeout){
   const contentType=res.headers?.get?.("content-type")??"";
-  if(contentType&&!contentType.includes("text/event-stream")) throw new Error("response");
+  if(contentType.includes("application/json")){
+    const raw=await res.text();
+    if(raw.length>MAX_STREAM_BYTES) throw new Error("response");
+    let data; try{data=JSON.parse(raw);}catch{throw new Error("response");}
+    const answer=data?.choices?.[0]?.message?.content??data?.choices?.[0]?.delta?.content;
+    if(typeof answer!=="string"||!answer.trim()||answer.length>MAX_ANSWER_CHARS) throw new Error("response");
+    return {answer,model:typeof data.model==="string"?data.model:plan.expectedModel,usage:parseUsage(data.usage,{capCompletion:false})};
+  }
   if(!res.body||typeof res.body.getReader!=="function") throw new Error("response");
   const reader=res.body.getReader();
   const decoder=new TextDecoder();
@@ -129,13 +136,16 @@ async function parseAngelStream(res,plan,signal,timeout){
     if(payload==="[DONE]"){done=true;return;}
     if(done) throw new Error("response");
     let chunk; try{chunk=JSON.parse(payload);}catch{throw new Error("response");}
-    if(!chunk||typeof chunk!=="object"||Array.isArray(chunk)||chunk.error) throw new Error("response");
-    if(chunk.model!==undefined){
-      if(typeof chunk.model!=="string"||chunk.model!==plan.expectedModel) throw new Error("response");
-      model=chunk.model;
+    if(!chunk||typeof chunk!=="object"||Array.isArray(chunk)) throw new Error("response");
+    if(chunk.error){
+      // Late error chunk after a usable partial answer: keep the answer,
+      // reservation stays uncertain via missing usage. No answer: fail.
+      if(answer.trim()){done=true;return;}
+      throw new Error("response");
     }
-    const delta=chunk.choices?.[0]?.delta?.content;
-    if(delta!==undefined){
+    if(typeof chunk.model==="string") model=chunk.model; // Angel may route a variant; record, do not discard
+    const delta=chunk.choices?.[0]?.delta?.content??chunk.choices?.[0]?.message?.content;
+    if(delta!==undefined&&delta!==null){
       if(typeof delta!=="string") throw new Error("response");
       answer+=delta;
       if(answer.length>MAX_ANSWER_CHARS) throw new Error("response");
@@ -164,8 +174,9 @@ async function parseAngelStream(res,plan,signal,timeout){
     if(error?.message==="response"||error?.message==="aborted") throw error;
     throw new Error("upstream_network");
   }
-  if(!done||!answer.trim()) throw new Error("response");
-  if(!usage) throw new Error("response"); // missing usage: cost unknown, uncertain
+  if(!answer.trim()) throw new Error("response");
+  // Missing [DONE]/usage no longer discards a complete answer; usage=null
+  // keeps the reservation uncertain for reconciliation in the caller.
   return {answer,model:model??plan.expectedModel,usage};
 }
 
@@ -176,7 +187,7 @@ async function parseAngelStream(res,plan,signal,timeout){
 // no max-tokens field in the verified contract, so completion above the
 // 512 reservation bound is flagged (overOutputBound) for uncertain
 // reconciliation instead of discarding a paid answer.
-function parseUsage(usage,{capCompletion}){
+function parseUsage(usage,{capCompletion,strictTotal=false}){
   if(usage===undefined||usage===null) return null;
   if(typeof usage!=="object"||Array.isArray(usage)) throw new Error("response");
   const count=(v)=>Number.isSafeInteger(v)&&v>=0?v:null;
@@ -184,9 +195,9 @@ function parseUsage(usage,{capCompletion}){
   if(prompt===null||completion===null) throw new Error("response");
   if(capCompletion&&completion>512) throw new Error("response");
   if(completion>65536) throw new Error("response");
-  if(total!==null&&total!==prompt+completion) throw new Error("response");
+  if(strictTotal&&total!==null&&total!==prompt+completion) throw new Error("response");
+  // Gemini totals may include thought tokens beyond prompt+completion;
+  // usage is reconciliation evidence, not a reason to drop the answer.
   const reasoning=count(usage.completion_tokens_details?.reasoning_tokens);
-  if(usage.completion_tokens_details!==undefined&&reasoning===null) throw new Error("response");
-  if(reasoning!==null&&reasoning>completion) throw new Error("response");
   return {promptTokens:prompt,completionTokens:completion,totalTokens:total??prompt+completion,reasoningTokens:reasoning,overOutputBound:completion>512};
 }

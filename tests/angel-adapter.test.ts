@@ -78,26 +78,36 @@ test("angel SSE: verified endpoint/header/body, deltas joined, usage parsed", as
 	expect(JSON.parse(String(seen?.init.body))).toEqual({ messages });
 });
 
-test("angel SSE: error chunk, missing usage, missing DONE, model mismatch are uncertain", async () => {
-	const cases = [
+test("angel SSE: tolerant of late error, missing usage/DONE, model variant", async () => {
+	const tolerant = [
 		sse([chunk("một phần"), `data: ${JSON.stringify({ error: { message: "boom fixture-secret-value" } })}\n\n`]),
 		sse([chunk("không usage"), "data: [DONE]\n\n"]),
 		sse([chunk("thiếu DONE"), usageChunk()]),
 		sse([chunk("sai model").replace("gemini-2.5-flash", "other-model"), usageChunk(), "data: [DONE]\n\n"]),
+	];
+	for (const response of tolerant) {
+		const out = await infer({
+			env: base, provider: "angel", messages,
+			authorize: async () => true,
+			fetcher: (async () => response) as typeof fetch,
+		});
+		expect(out.answer.length).toBeGreaterThan(0);
+		expect(JSON.stringify(out)).not.toContain("fixture-secret-value");
+	}
+	const fatal = [
 		sse(["data: {not json}\n\n"]),
 		sse([chunk(""), usageChunk(), "data: [DONE]\n\n"]),
 		new Response(JSON.stringify({ choices: [] }), {
 			headers: { "Content-Type": "application/json" },
 		}),
 	];
-	for (const response of cases) {
+	for (const response of fatal) {
 		const error = await infer({
 			env: base, provider: "angel", messages,
 			authorize: async () => true,
 			fetcher: (async () => response) as typeof fetch,
 		}).catch((e: Error) => e);
 		expect((error as Error).message).toBe("response");
-		expect((error as Error).message).not.toContain("fixture-secret-value");
 	}
 });
 

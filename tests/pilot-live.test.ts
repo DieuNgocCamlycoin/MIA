@@ -224,7 +224,7 @@ test("emergency stop locks chat with 503 and zero Angel calls", async () => {
 		},
 	);
 	expect(res.status).toBe(503);
-	expect(await res.json()).toEqual({ error: "activation_pending" });
+	expect(await res.json()).toEqual({ error: "activation_pending", reason: "activation_not_ready" });
 	expect(modelCalls).toBe(0);
 });
 
@@ -304,4 +304,56 @@ test("Angel secret name ANGEL_AI_API_KEY opens gate; missing both locks", async 
 	expect(locked.gates).toEqual([
 		"provider_secret:missing:secret_not_configured",
 	]);
+});
+
+const authOk = async () =>
+	Response.json({ id: pilotId, aud: "authenticated", email: "pilot@example.com" });
+
+test("greeting survives knowledge 404, unknown citation, odd Angel SSE", async () => {
+	// Same-origin grounding 404 (SPA/HTML fallback on Preview) must not
+	// kill a general greeting; unknown [2] marker is stripped, not fatal;
+	// Angel model variant + thought-token total + missing [DONE] tolerated.
+	const res = await handleChat(request("x".repeat(32)), previewEnv({ ASSETS: undefined }), {
+		authFetch: authOk,
+		assetFetch: async () => new Response("<html>fallback</html>", { status: 404 }),
+		modelFetch: async () =>
+			new Response(
+				"data: " +
+					JSON.stringify({
+						choices: [{ delta: { content: "Chào bé Ngọc, MIA đây! [2]" } }],
+						model: "gemini-2.5-flash-preview",
+						usage: { prompt_tokens: 14512, completion_tokens: 600, total_tokens: 16000, completion_tokens_details: { reasoning_tokens: 888 } },
+					}) +
+					"\n\n",
+				{ headers: { "Content-Type": "text/event-stream" } },
+			),
+	});
+	expect(res.status).toBe(200);
+	const body = await res.json();
+	expect(body.answer).toBe("Chào bé Ngọc, MIA đây!");
+	expect(body.references).toEqual([]);
+});
+
+test("Angel JSON response and missing usage still answer", async () => {
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: authOk,
+		modelFetch: async () =>
+			Response.json({
+				choices: [{ message: { content: "Xin chào, MIA đây!" } }],
+				model: "gemini-2.5-flash",
+			}),
+	});
+	expect(res.status).toBe(200);
+	expect((await res.json()).answer).toContain("MIA đây");
+});
+
+test("upstream failure returns safe short reason code", async () => {
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: authOk,
+		modelFetch: async () => new Response("secret upstream body", { status: 401 }),
+	});
+	expect(res.status).toBe(502);
+	const body = await res.json();
+	expect(body).toEqual({ error: "cloud_error", reason: "upstream_401" });
+	expect(JSON.stringify(body)).not.toContain("secret upstream");
 });

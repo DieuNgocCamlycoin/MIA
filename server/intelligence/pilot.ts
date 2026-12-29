@@ -68,7 +68,11 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
   }
   // Model text is untrusted; return only server-retrieved references.
   // Reject unknown numeric citation markers rather than invent matching sources.
-  for(const match of result.answer.matchAll(/\[(\d+)\]/g))if(Number(match[1])<1||Number(match[1])>grounded.references.length){
+  // Strip citation markers that do not match a supplied reference instead
+  // of discarding a paid answer (a greeting may cite [2] with one ref).
+  const answer=result.answer.replace(/\[(\d+)\]/g,(marker,n)=>
+   Number(n)>=1&&Number(n)<=grounded.references.length?marker:"").replace(/[ \t]{2,}/g," ").trim();
+  if(!answer){
    if(reserved)await deps.store.markUncertain?.(requestId).catch(()=>false);
    throw fail("citation");
   }
@@ -81,9 +85,9 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
   // beyond the reserved bound keeps the reservation uncertain for
   // reconciliation instead of pretending the reservation covered it.
   const usage=result.usage as {promptTokens?:number;completionTokens?:number;overOutputBound?:boolean}|null;
-  if(reserved&&(usage?.overOutputBound||(usage?.promptTokens??0)>Number(env.MIA_PRICING_MAX_INPUT_TOKENS)))
+  if(reserved&&(!usage||usage.overOutputBound||(usage.promptTokens??0)>Number(env.MIA_PRICING_MAX_INPUT_TOKENS)))
    await deps.store.markUncertain?.(requestId).catch(()=>false);
-  return {answer:result.answer,references:grounded.references,requestId,correlationId,usage:result.usage};
+  return {answer,references:grounded.references,requestId,correlationId,usage:result.usage};
  }catch(error){
   if(error instanceof Error&&"correlationId" in error)throw error;
   throw Object.assign(error instanceof Error?error:Error("cloud_error"),{correlationId});

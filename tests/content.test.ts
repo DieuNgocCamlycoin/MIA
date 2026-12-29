@@ -116,10 +116,12 @@ test("server grounding uses only deployment assets and original source passages"
  await expect(assetReader(assets)("../private")).rejects.toThrow("invalid index path");
  await expect(prepareGroundedChat(assets,{question:"unmatched",language:"vi",task:1})).rejects.toThrow("insufficient evidence");
 });
-test("server grounding rejects malformed input and unavailable knowledge",async()=>{
+test("server grounding rejects malformed input; general chat degrades without knowledge",async()=>{
  const assets={fetch:async()=>new Response(null,{status:404})};
  await expect(prepareGroundedChat(assets,{question:"x",language:"vi",task:99})).rejects.toThrow("input");
- await expect(prepareGroundedChat(assets,{question:"funding",language:"en",task:0})).rejects.toThrow("knowledge unavailable");
+ const general=await prepareGroundedChat(assets,{question:"xin chào MIA",language:"vi",task:0});
+ expect(general.references).toEqual([]);
+ await expect(prepareGroundedChat(assets,{question:"funding",language:"en",task:1})).rejects.toThrow("insufficient evidence");
 });
 
 test("exact Urantia reference retrieves through server reader, not browser fetch",async()=>{
@@ -163,9 +165,10 @@ test("pilot refuses revocation, zero quota and injected request fields before in
  await expect(runPilotChat(f.request(),f.env,{...f.deps,store:{reserveAtomic:async()=>({approved:false}),markUncertain:async()=>false,reconcile:async()=>({reconciled:false,overageMicros:0,blockNewReservations:true})}})).rejects.toThrow("authorization");
  expect(f.events).not.toContain("model");
 });
-test("pilot rejects unknown citation and does not retry a charged request",async()=>{
+test("pilot strips unknown citation and does not retry a charged request",async()=>{
  const f=pilotFixture();
- await expect(runPilotChat(f.request(),f.env,{...f.deps,modelFetch:async()=>{f.events.push("model");return new Response('data: '+JSON.stringify({choices:[{delta:{content:"Unknown [99]"}}],model:"gemini-2.5-flash",usage:{prompt_tokens:8542,completion_tokens:5,total_tokens:8547}})+'\n\ndata: [DONE]\n\n',{headers:{"Content-Type":"text/event-stream"}})}})).rejects.toThrow("citation");
+ const result=await runPilotChat(f.request(),f.env,{...f.deps,modelFetch:async()=>{f.events.push("model");return new Response('data: '+JSON.stringify({choices:[{delta:{content:"Unknown [99] kept"}}],model:"gemini-2.5-flash",usage:{prompt_tokens:8542,completion_tokens:5,total_tokens:8547}})+'\n\ndata: [DONE]\n\n',{headers:{"Content-Type":"text/event-stream"}})}});
+ expect(result.answer).toBe("Unknown kept");
  expect(f.events.filter(x=>x==="model")).toHaveLength(1);
 });
 

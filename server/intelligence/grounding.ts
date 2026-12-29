@@ -19,7 +19,16 @@ export async function prepareGroundedChat(assets:AssetBinding,input:{question:st
  if(!input.question.trim()||input.question.length>4000||!["vi","en"].includes(input.language)||!Number.isInteger(input.task)||input.task<0||input.task>4)throw Error("input");
  const en=input.language==="en";
  const book=/\burantia\b|\bpaper \d+|\b\d{1,3}:\d+\.\d+\b/.test(normalize(input.question))||/\b\d{1,3}:\d+\.\d+\b/.test(input.question);
- const refs=(await lookup(input.question,en,book,assetReader(assets))).slice(0,2);
+ let refs:Awaited<ReturnType<typeof lookup>>=[];
+ try{refs=(await lookup(input.question,en,book,assetReader(assets))).slice(0,2)}
+ catch(error){
+  // A same-origin knowledge fetch hiccup (404/HTML fallback/timeout on the
+  // Preview origin) must not kill an ordinary greeting: general chat
+  // answers from MIA/Angel knowledge with no references. Book/research
+  // questions still fail closed as insufficient evidence.
+  if(book||input.task===1)throw Error("insufficient evidence");
+  refs=[];
+ }
  if((book||input.task===1)&&!refs.length)throw Error("insufficient evidence");
  return {messages:messages(en,book?"Urantia":"General",input.task,input.question,refs,"",[]),references:refs};
 }

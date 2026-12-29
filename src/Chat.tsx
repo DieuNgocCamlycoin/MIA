@@ -348,7 +348,7 @@ export function Chat({ en }: { en: boolean }) {
 								? t("Tài khoản chưa được phép dùng AI Cloud. Hãy đăng nhập lại hoặc liên hệ người quản trị.", "This account is not authorized for Cloud AI. Sign in again or contact the administrator.")
 								: code === "quota"
 									? t("Đã chạm giới hạn sử dụng AI Cloud. MIA không tự gửi lại yêu cầu.", "Cloud AI usage limit reached. MIA does not retry automatically.")
-									: t("AI Cloud chưa trả lời được. MIA không tự gửi lại để tránh tính phí trùng.", "Cloud AI could not answer. MIA does not retry automatically, to avoid duplicate charges."),
+									: t("AI Cloud chưa trả lời được (" + code + "). MIA không tự gửi lại để tránh tính phí trùng.", "Cloud AI could not answer (" + code + "). MIA does not retry automatically, to avoid duplicate charges."),
 				});
 			} finally {
 				if (cloudAbort.current === controller) cloudAbort.current = null;

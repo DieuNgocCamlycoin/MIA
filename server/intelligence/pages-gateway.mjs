@@ -180,7 +180,7 @@ export function sameOriginAssets(origin, fetcher = fetch) {
 			const url = new URL(request.url);
 			if (!/^\/knowledge\/[A-Za-z0-9-]+\.json$/.test(url.pathname))
 				return new Response(null, { status: 404 });
-			return fetcher(new URL(url.pathname, origin).toString());
+			return fetcher(new URL(url.pathname, origin).toString(), { signal: AbortSignal.timeout(8000) });
 		},
 	};
 }
@@ -309,6 +309,9 @@ export async function handleChat(request, rawEnv, overrides = {}) {
 			(code.startsWith("upstream_") || code === "response"
 				? [502, "cloud_error"]
 				: [500, "cloud_error"]);
-		return json({ error: mapped[1] }, mapped[0], requestId);
+		// Safe short reason code for the client to display (no values,
+		// no upstream body): e.g. upstream_401, upstream_timeout, response.
+		const reason = /^[a-z_]+(_\d+)?$/.test(code) ? code : "cloud_error";
+		return json({ error: mapped[1], reason }, mapped[0], requestId);
 	}
 }

@@ -18,7 +18,7 @@ export async function authenticate(request,env,fetcher=fetch){
   const raw=await res.text();
   if(raw.length>32768)return null;
   const user=JSON.parse(raw);
-  if(typeof user.id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id))||user.role!=="authenticated")return null;
+  if(typeof user.id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id))||(user.role!=="authenticated"&&user.aud!=="authenticated"))return null;
   if(user.id!==env.MIA_PILOT_USER_ID)return null;
   return {id:user.id};
  }catch{return null}
@@ -29,7 +29,7 @@ export async function readChatInput(request){
  const reader=request.body?.getReader();if(!reader)throw Error("input");
  const decoder=new TextDecoder("utf-8",{fatal:true});let size=0,text="";
  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384)throw Error("input");text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
- const data=JSON.parse(text);
+ let data; try{data=JSON.parse(text);}catch{throw Error("input");}
  if(!data||typeof data!=="object"||Array.isArray(data)||Object.keys(data).some(k=>!["question","language","task"].includes(k)))throw Error("input");
  if(typeof data.question!=="string"||!data.question.trim()||data.question.length>4000||!["vi","en"].includes(data.language)||!Number.isInteger(data.task)||data.task<0||data.task>4)throw Error("input");
  return {question:data.question.trim(),language:data.language,task:data.task};
