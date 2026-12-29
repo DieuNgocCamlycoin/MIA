@@ -2,8 +2,8 @@ import type {Citation} from "./knowledge";
 import {sensitive} from "./privacy";
 export type CloudAnswer={answer:string;references:Citation[];requestId:string};
 export async function requestCloudAnswer(question:string,language:"vi"|"en",task:number,token:string,signal:AbortSignal,fetcher:typeof fetch=fetch):Promise<CloudAnswer>{
- if(!question.trim()||question.length>1200||sensitive(question)||!["vi","en"].includes(language)||!Number.isInteger(task)||task<0||task>4||!/^[-A-Za-z0-9._]{20,8192}$/.test(token))throw Error("invalid_request");
- const response=await fetcher("/api/intelligence/chat",{method:"POST",cache:"no-store",credentials:"same-origin",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({question,language,task}),signal:AbortSignal.any([signal,AbortSignal.timeout(70000)])});
+ if(!question.trim()||question.length>1200||sensitive(question)||!["vi","en"].includes(language)||!Number.isInteger(task)||task<0||task>4||(token!==""&&!/^[-A-Za-z0-9._]{20,8192}$/.test(token)))throw Error("invalid_request");
+ const response=await fetcher("/api/intelligence/chat",{method:"POST",cache:"no-store",credentials:"same-origin",redirect:"error",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({question,language,task,consent:true}),signal:AbortSignal.any([signal,AbortSignal.timeout(70000)])});
  if(!response.ok){
   let reason="cloud_error";
   try{const body=await response.json();if(typeof body?.reason==="string"&&/^[a-z_]+(_\d+)?$/.test(body.reason))reason=body.reason;}catch{}

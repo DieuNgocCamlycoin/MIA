@@ -79,6 +79,8 @@ test("status is ready only with the full pilot env, locked otherwise", async () 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	// Regression 2026-12-29: live Preview had the full env but no ASSETS
 	// binding and stayed locked. Status must be ready without ASSETS;
@@ -88,6 +90,8 @@ test("status is ready only with the full pilot env, locked otherwise", async () 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	for (const env of [
 		{},
@@ -147,6 +151,8 @@ test("exact live Preview env values are ready, stray whitespace trimmed", async 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	// Regression: dashboard paste whitespace around copied values
 	// (allowlist UUID, publishable key, switches) must not lock pilot.
@@ -157,6 +163,8 @@ test("exact live Preview env values are ready, stray whitespace trimmed", async 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 });
 
@@ -239,6 +247,8 @@ test("exact Preview env incl legacy vars, no ASSETS: ready + fallback grounding"
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	const fetched: string[] = [];
 	let modelCalls = 0;
@@ -269,6 +279,8 @@ test("Angel secret name ANGEL_AI_API_KEY opens gate; missing both locks", async 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	// Alias MIA_AI_API_KEY alone also opens the gate and is the key sent.
 	const aliasEnv = previewEnv({
@@ -279,6 +291,8 @@ test("Angel secret name ANGEL_AI_API_KEY opens gate; missing both locks", async 
 		cloud: "enabled",
 		angel: "enabled",
 		reason: "ready",
+		experience: "pilot",
+		requiresLogin: true,
 	});
 	let seenKey: string | null = null;
 	const res = await handleChat(request("x".repeat(32)), aliasEnv, {
@@ -356,4 +370,77 @@ test("upstream failure returns safe short reason code", async () => {
 	const body = await res.json();
 	expect(body).toEqual({ error: "cloud_error", reason: "upstream_401" });
 	expect(JSON.stringify(body)).not.toContain("secret upstream");
+});
+
+const publicEnv = (overrides: Record<string, unknown> = {}) =>
+	previewEnv({
+		MIA_PUBLIC_EXPERIENCE: "true",
+		MIA_PUBLIC_DAILY_TURN_CAP: "500",
+		MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP: "20",
+		MIA_PUBLIC_REQUIRE_LOGIN: "false",
+		MIA_PILOT_GLOBAL_DAILY_MICROS: "2000000",
+		MIA_PILOT_GLOBAL_MONTHLY_MICROS: "10000000",
+		...overrides,
+	});
+
+test("public experience is opt-in: status reports public only when enabled", async () => {
+	const body = await (await handleStatus(publicEnv())).json();
+	expect(body).toMatchObject({ cloud: "enabled", reason: "ready", experience: "public", requiresLogin: false });
+	const capped = await (await handleStatus(publicEnv({ MIA_PUBLIC_DAILY_TURN_CAP: "501" }))).json();
+	expect(capped.cloud).toBe("locked");
+	expect(capped.gates).toContain("public_experience:blocked:public_cap_above_brake");
+});
+
+test("anonymous public visitor needs consent, then reaches mock Angel", async () => {
+	let modelCalls = 0;
+	const make = (consent: boolean) =>
+		new Request("https://preview.example/api/intelligence/chat", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.9" },
+			body: JSON.stringify({ question: "Chào MIA", language: "vi", task: 0, consent }),
+		});
+	const deps = {
+		authFetch: async () => new Response(null, { status: 401 }),
+		modelFetch: async () => { modelCalls++; return angelSse(); },
+	};
+	const denied = await handleChat(make(false), publicEnv(), deps);
+	expect(denied.status).toBe(403);
+	expect(modelCalls).toBe(0);
+	const ok = await handleChat(make(true), publicEnv(), deps);
+	expect(ok.status).toBe(200);
+	expect((await ok.json()).answer).toContain("MIA đây");
+	expect(modelCalls).toBe(1);
+});
+
+test("upstream redirect same-origin is followed once; cross-origin fails closed", async () => {
+	let calls = 0;
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: authOk,
+		modelFetch: async (url: string, init: { redirect: string }) => {
+			calls++;
+			expect(init.redirect).toBe("manual");
+			if (calls === 1)
+				return new Response(null, { status: 307, headers: { Location: "https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1/angel-chat/" } });
+			expect(url).toContain("angel-chat/");
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(200);
+	expect(calls).toBe(2);
+	const evil = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: authOk,
+		modelFetch: async () =>
+			new Response(null, { status: 307, headers: { Location: "https://evil.example/steal" } }),
+	});
+	expect(evil.status).toBe(502);
+	expect(await evil.json()).toEqual({ error: "cloud_error", reason: "upstream_redirect" });
+});
+
+test("network failure reports fetch stage code", async () => {
+	const res = await handleChat(request("x".repeat(32)), previewEnv(), {
+		authFetch: authOk,
+		modelFetch: async () => { throw new TypeError("fetch failed"); },
+	});
+	expect(res.status).toBe(502);
+	expect(await res.json()).toEqual({ error: "cloud_error", reason: "upstream_network_fetch" });
 });

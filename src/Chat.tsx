@@ -1,4 +1,4 @@
-import {readIntelligenceStatus,type IntelligenceStatus} from "./intelligence-status";
+import {readIntelligenceStatus,gatewayEnabled,type IntelligenceStatus} from "./intelligence-status";
 import { saveArtifact } from "./artifacts";
 import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
@@ -278,12 +278,13 @@ export function Chat({ en }: { en: boolean }) {
 					},
 				],
 			});
-		if (gateway === "enabled" && cloudChat && (!owner || !cloudConsent)) {
+		const anonPublic = gateway === "enabled-public-anon";
+		if (gatewayEnabled(gateway) && cloudChat && ((!owner && !anonPublic) || !cloudConsent)) {
 			say(
-				!owner
+				!owner && !anonPublic
 					? t(
-							"AI Cloud Angel đã sẵn sàng. Hãy đăng nhập tài khoản pilot rồi tick đồng ý để MIA trả lời trực tiếp.",
-							"Angel Cloud AI is ready. Sign in with the pilot account and tick consent so MIA can answer directly.",
+							"AI Cloud Angel đã sẵn sàng. Hãy đăng nhập rồi tick đồng ý để MIA trả lời trực tiếp.",
+							"Angel Cloud AI is ready. Sign in and tick consent so MIA can answer directly.",
 						)
 					: t(
 							"Hãy tick ô đồng ý phía trên để gửi câu hỏi cho AI Cloud Angel.",
@@ -294,7 +295,7 @@ export function Chat({ en }: { en: boolean }) {
 		}
 		if (!retry) write("");
 		say("");
-		if (gateway === "enabled" && cloudChat && owner && cloudConsent) {
+		if (gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && cloudConsent) {
 			working(true);
 			stop.current = false;
 			const controller = new AbortController();
@@ -302,7 +303,7 @@ export function Chat({ en }: { en: boolean }) {
 			show({ q, a: "" });
 			try {
 				const token = await cloudAccessToken();
-				if (!token) throw Error("authorization");
+				if (!token && gateway !== "enabled-public-anon") throw Error("authorization");
 				const result = await requestCloudAnswer(
 					q,
 					en ? "en" : "vi",
@@ -509,7 +510,7 @@ export function Chat({ en }: { en: boolean }) {
 			</div></aside>
 			<div className="miaChatCanvas">
 			<div className="talkBar">
-				<span className="miaChatStatus">{gateway === "enabled" && cloudChat ? t("MIA · AI Cloud Angel", "MIA · Angel Cloud AI") : t("Tra cứu tri thức", "Knowledge lookup")}</span>
+				<span className="miaChatStatus">{gatewayEnabled(gateway) && cloudChat ? t("MIA · AI Cloud Angel", "MIA · Angel Cloud AI") : t("Tra cứu tri thức", "Knowledge lookup")}</span>
 				<button
 					type="button"
 					aria-expanded={open}
@@ -683,18 +684,18 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
-				{gateway === "enabled" && cloudChat && !owner && (
+				{gatewayEnabled(gateway) && cloudChat && !owner && gateway !== "enabled-public-anon" && (
 					<p className="miaCloudLogin">
 						{t(
-							"AI Cloud Angel đã sẵn sàng cho tài khoản pilot.",
-							"Angel Cloud AI is ready for the pilot account.",
+							"AI Cloud Angel đã sẵn sàng.",
+							"Angel Cloud AI is ready.",
 						)}{" "}
 						<a className="btn primary" href={en ? "/en/login/" : "/login/"}>
 							{t("Đăng nhập để trò chuyện với MIA", "Sign in to chat with MIA")}
 						</a>
 					</p>
 				)}
-				{gateway === "enabled" && cloudChat && owner && (
+				{gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && (
 					<label className="miaCloudConsent">
 						<input
 							type="checkbox"
@@ -754,7 +755,7 @@ export function Chat({ en }: { en: boolean }) {
 					)}
 				</form>
 				<small className="miaLeanStatus">
-					<span role="status" className="miaGatewayStatus">{gateway==="enabled"&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
+					<span role="status" className="miaGatewayStatus">{gatewayEnabled(gateway)&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
 					{" · "}
 					{t(
 						"MIA V1.0 · AI có thể mắc lỗi. Kiểm tra nguồn trước khi sử dụng.",

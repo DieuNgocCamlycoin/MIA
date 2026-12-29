@@ -16,3 +16,18 @@ export function createPilotPermissionChecker({ pilotUserId, isRevoked } = {}) {
 		}
 	};
 }
+// Public experience: any verified account (UUID) or hashed anonymous
+// identity passes; revocation (emergency stop / cloud switch) still binds
+// on every check. Only wired when MIA_PUBLIC_EXPERIENCE=true.
+export function createPublicPermissionChecker({ isRevoked } = {}) {
+	return async ({ userId, provider } = {}) => {
+		try {
+			if (!uuid.test(userId ?? "") && !/^anon:[a-f0-9]{32}$/.test(userId ?? "")) return false;
+			if (!["angel", "independent"].includes(provider)) return false;
+			if (typeof isRevoked !== "function") return false;
+			return (await isRevoked({ userId, provider })) === false;
+		} catch {
+			return false;
+		}
+	};
+}

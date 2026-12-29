@@ -20,7 +20,7 @@
 // without her JWT never reaches Angel AI. Errors are stable codes only:
 // no prompt, secret, or upstream body ever leaves this module.
 import { evaluateActivationReadiness } from "./activation.mjs";
-import { createPilotPermissionChecker } from "./permission.mjs";
+import { createPilotPermissionChecker, createPublicPermissionChecker } from "./permission.mjs";
 import { createPreviewCounter } from "./preview-counter.mjs";
 import { createPriceBound } from "./pricing.mjs";
 import { createRateLimiter } from "./rate-limit.mjs";
@@ -50,6 +50,10 @@ const KNOWN_ENV = [
 	"MIA_PRICING_VERIFIED_AT",
 	"MIA_ANGEL_FREE_TIER_TURNS_PER_DAY",
 	"MIA_PILOT_DAILY_TURN_CAP",
+	"MIA_PUBLIC_EXPERIENCE",
+	"MIA_PUBLIC_DAILY_TURN_CAP",
+	"MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP",
+	"MIA_PUBLIC_REQUIRE_LOGIN",
 	"ANGEL_AI_API_KEY",
 	"ANGEL_AI_ENDPOINT",
 	"ANGEL_AI_MODEL",
@@ -117,12 +121,16 @@ export function pilotEnv(rawEnv = {}) {
 let counterState = null;
 let rateLimiter = null;
 function brakes(env) {
+	const publicExperience = env.MIA_PUBLIC_EXPERIENCE === "true";
 	const signature = [
 		env.MIA_PILOT_GLOBAL_DAILY_MICROS,
 		env.MIA_PILOT_GLOBAL_MONTHLY_MICROS,
 		env.MIA_PILOT_USER_DAILY_MICROS,
 		env.MIA_PILOT_USER_MONTHLY_MICROS,
 		env.MIA_PILOT_DAILY_TURN_CAP,
+		env.MIA_PUBLIC_EXPERIENCE,
+		env.MIA_PUBLIC_DAILY_TURN_CAP,
+		env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP,
 	].join("|");
 	if (!counterState || counterState.signature !== signature) {
 		try {
@@ -133,15 +141,21 @@ function brakes(env) {
 					globalMonthlyMicros: Number(env.MIA_PILOT_GLOBAL_MONTHLY_MICROS),
 					userDailyMicros: Number(env.MIA_PILOT_USER_DAILY_MICROS),
 					userMonthlyMicros: Number(env.MIA_PILOT_USER_MONTHLY_MICROS),
-					dailyTurnCap: Number(env.MIA_PILOT_DAILY_TURN_CAP ?? 100),
+					dailyTurnCap: Number(publicExperience ? (env.MIA_PUBLIC_DAILY_TURN_CAP ?? 500) : (env.MIA_PILOT_DAILY_TURN_CAP ?? 100)),
+					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 20) : null,
 				}),
 			};
 		} catch {
 			counterState = { signature, store: null };
 		}
 	}
-	if (!rateLimiter)
-		rateLimiter = createRateLimiter({ limit: 20, windowMs: 10 * 60 * 1000 });
+	if (!rateLimiter || rateLimiter.signature !== signature) {
+		rateLimiter = createRateLimiter({
+			limit: publicExperience ? 5 : 20,
+			windowMs: 10 * 60 * 1000,
+		});
+		rateLimiter.signature = signature;
+	}
 	return { store: counterState.store, rateLimit: rateLimiter };
 }
 
@@ -198,7 +212,9 @@ export function buildDeps(rawEnv, overrides = {}) {
 	return {
 		env,
 		deps: {
-			checkPermission: createPilotPermissionChecker({
+			checkPermission: (env.MIA_PUBLIC_EXPERIENCE === "true"
+				? createPublicPermissionChecker
+				: createPilotPermissionChecker)({
 				pilotUserId: env.MIA_PILOT_USER_ID,
 				// Emergency stop / cloud switch off = revoked, re-read per check.
 				isRevoked: async () =>
@@ -240,7 +256,13 @@ export function handleStatus(rawEnv, overrides = {}) {
 		// the same-origin knowledge index when the binding is absent.
 		if (report.ready && deps.store)
 			return json(
-				{ cloud: "enabled", angel: "enabled", reason: "ready" },
+				{
+					cloud: "enabled",
+					angel: "enabled",
+					reason: "ready",
+					experience: env.MIA_PUBLIC_EXPERIENCE === "true" ? "public" : "pilot",
+					requiresLogin: env.MIA_PUBLIC_EXPERIENCE === "true" ? env.MIA_PUBLIC_REQUIRE_LOGIN !== "false" : true,
+				},
 				200,
 				requestId,
 			);

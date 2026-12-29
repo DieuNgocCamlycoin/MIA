@@ -5,9 +5,14 @@ declare module "*/access.mjs" {
 		env: Record<string, string | undefined>,
 		fetcher?: typeof fetch,
 	): Promise<{ id: string } | null>;
+	export function authenticatePublic(
+		request: Request,
+		env: Record<string, string | undefined>,
+		fetcher?: typeof fetch,
+	): Promise<{ id: string; anonymous: boolean } | null>;
 	export function readChatInput(
 		request: Request,
-	): Promise<{ question: string; language: "vi" | "en"; task: number }>;
+	): Promise<{ question: string; language: "vi" | "en"; task: number; consent: boolean }>;
 }
 declare module "*/provider.mjs" {
 	export function infer(input: {

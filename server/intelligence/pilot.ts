@@ -1,4 +1,4 @@
-import {authenticate,readChatInput} from "./access.mjs";
+import {authenticate,authenticatePublic,readChatInput} from "./access.mjs";
 import {infer} from "./provider.mjs";
 import {prepareGroundedChat} from "./grounding";
 import {authorizeReservation,reservationAmount} from "./quota.mjs";
@@ -38,7 +38,11 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
   const provider=env.MIA_SELECTED_PROVIDER as "angel"|"independent";
   if(typeof deps?.checkPermission!=="function"||typeof deps?.priceBound!=="function"||!deps?.store||typeof deps?.store.reserveAtomic!=="function")throw fail("authorization");
   const input=await readChatInput(request);
-  const user=await authenticate(request,env,deps.authFetch);
+  const publicExperience=env.MIA_PUBLIC_EXPERIENCE==="true";
+  // Server-side consent: public visitors must explicitly consent per
+  // question; the pilot client sends the same flag from its checkbox.
+  if(publicExperience&&input.consent!==true)throw fail("authorization");
+  const user=publicExperience?await authenticatePublic(request,env,deps.authFetch):await authenticate(request,env,deps.authFetch);
   if(!user)throw fail("authentication");
   if(deps.rateLimit&&deps.rateLimit.check(user.id)!==true)throw fail("quota");
   if(await deps.checkPermission({userId:user.id,provider})!==true)throw fail("authorization");

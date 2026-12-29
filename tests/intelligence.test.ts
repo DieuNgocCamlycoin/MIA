@@ -178,7 +178,7 @@ function pilotDeps(overrides: Record<string, unknown> = {}) {
 
 test("pilot marks reservation uncertain on ambiguous model failure", async () => {
 	const f = pilotDeps({ modelFetch: async () => { f.events.push("model"); throw Error("timeout"); } });
-	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("upstream_network");
+	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("upstream_network_fetch");
 	expect(f.events).toEqual(["reserve", "model", "uncertain"]);
 });
 

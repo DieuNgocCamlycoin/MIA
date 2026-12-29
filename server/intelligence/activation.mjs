@@ -56,6 +56,10 @@ const KNOWN_ENV = new Set([
 	"MIA_PRICING_VERIFIED_AT",
 	"MIA_ANGEL_FREE_TIER_TURNS_PER_DAY",
 	"MIA_PILOT_DAILY_TURN_CAP",
+	"MIA_PUBLIC_EXPERIENCE",
+	"MIA_PUBLIC_DAILY_TURN_CAP",
+	"MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP",
+	"MIA_PUBLIC_REQUIRE_LOGIN",
 	"ANGEL_AI_API_KEY",
 	"ANGEL_AI_ENDPOINT",
 	"ANGEL_AI_MODEL",
@@ -137,6 +141,24 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 				: blocked("provider_selected", "unknown_provider"),
 	);
 	const prefix = provider === "angel" ? "ANGEL_AI" : "MIA_AI";
+	// Public experience is opt-in only: absent/false keeps the single-account
+	// pilot; anything ambiguous blocks. Default remains off.
+	const publicExperience = env.MIA_PUBLIC_EXPERIENCE === "true";
+	const publicCap = positiveInt(env.MIA_PUBLIC_DAILY_TURN_CAP);
+	const identityCap = positiveInt(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP);
+	gates.push(
+		env.MIA_PUBLIC_EXPERIENCE === undefined || env.MIA_PUBLIC_EXPERIENCE === "false"
+			? pass("public_experience", "off_single_account_pilot")
+			: !publicExperience
+				? blocked("public_experience", "switch_ambiguous")
+				: env.MIA_PUBLIC_REQUIRE_LOGIN !== undefined && !["true","false"].includes(env.MIA_PUBLIC_REQUIRE_LOGIN)
+					? blocked("public_experience", "require_login_ambiguous")
+					: publicCap === null || publicCap > 500
+						? blocked("public_experience", "public_cap_above_brake")
+						: identityCap === null || identityCap > 20
+							? blocked("public_experience", "identity_cap_above_brake")
+							: pass("public_experience", "controlled_public_brakes"),
+	);
 
 	// Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API
 	// access. The gate now records that explicit confirmation in server
@@ -350,9 +372,9 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 		budgetGate = blocked("budget_caps", "cap_not_positive_integer");
 	else if (capValues.some((v) => v === null))
 		budgetGate = missing("budget_caps", "caps_not_declared");
-	else if (caps.globalMonthly > PILOT_MONTHLY_CEILING_MICROS)
+	else if (caps.globalMonthly > (publicExperience ? 10_000_000 : PILOT_MONTHLY_CEILING_MICROS))
 		budgetGate = blocked("budget_caps", "above_pilot_ceiling");
-	else if (caps.globalDaily > PILOT_DAILY_CEILING_MICROS)
+	else if (caps.globalDaily > (publicExperience ? 2_000_000 : PILOT_DAILY_CEILING_MICROS))
 		budgetGate = blocked("budget_caps", "above_daily_ceiling");
 	else if (
 		caps.globalDaily > caps.globalMonthly ||
@@ -392,7 +414,7 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			pricingGate = missing("pricing_bound", "free_tier_source_not_declared");
 		else if (!/^\d{4}-\d{2}-\d{2}$/.test(pricing.verifiedAt))
 			pricingGate = blocked("pricing_bound", "pricing_date_malformed");
-		else if (pricing.dailyTurnCap > 100 || pricing.dailyTurnCap * 10 > pricing.freeTurnsPerDay)
+		else if (publicExperience ? (publicCap === null || publicCap * 2 > pricing.freeTurnsPerDay) : (pricing.dailyTurnCap > 100 || pricing.dailyTurnCap * 10 > pricing.freeTurnsPerDay))
 			pricingGate = blocked("pricing_bound", "turn_cap_above_pilot_brake");
 		else pricingGate = pass("pricing_bound", "angel_free_tier_owner_reported");
 	} else if (

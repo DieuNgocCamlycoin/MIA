@@ -40,14 +40,32 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch, 
   if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");
   if(signal?.aborted) throw new Error("aborted");
   const timeout=AbortSignal.timeout(timeoutMs);
-  const combined=signal?AbortSignal.any([signal,timeout]):timeout;
-  let res;
-  try{
-    res=await fetcher(plan.url,{method:"POST",redirect:"error",signal:combined,headers:plan.headers,body:JSON.stringify(plan.body(messages))});
-  }catch(error){
-    if(signal?.aborted) throw new Error("aborted");
-    if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
-    throw new Error("upstream_network");
+  const combined=signal&&typeof AbortSignal.any==="function"?AbortSignal.any([signal,timeout]):timeout;
+  // Workers/Pages Functions fetch: redirect:"error" turns any upstream
+  // redirect into a bare network TypeError (observed live 2026-12-29 as
+  // upstream_network while a direct default-follow call returned 200 SSE).
+  // Use manual and follow at most one 307/308 redirect that stays on the
+  // approved origin, resending the same body; every other redirect fails
+  // closed with its own stage code, never leaking the secret cross-origin.
+  const body=JSON.stringify(plan.body(messages));
+  const attempt=async(url)=>{
+    try{
+      return await fetcher(url,{method:"POST",redirect:"manual",signal:combined,headers:plan.headers,body});
+    }catch(error){
+      if(signal?.aborted) throw new Error("aborted");
+      if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
+      throw new Error("upstream_network_fetch");
+    }
+  };
+  let res=await attempt(String(plan.url));
+  if([301,302,303,307,308].includes(res.status)){
+    const location=res.headers?.get?.("location");
+    let target=null;
+    try{target=location?new URL(location,plan.url):null;}catch{}
+    if(![307,308].includes(res.status)||!target||target.origin!==plan.url.origin||target.protocol!=="https:")
+      throw new Error("upstream_redirect");
+    res=await attempt(target.toString());
+    if([301,302,303,307,308].includes(res.status)) throw new Error("upstream_redirect");
   }
   if(!res.ok) throw new Error("upstream_"+res.status);
   const declared=Number(res.headers?.get?.("content-length"));
@@ -172,7 +190,7 @@ async function parseAngelStream(res,plan,signal,timeout){
     if(signal?.aborted) throw new Error("aborted");
     if(timeout?.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
     if(error?.message==="response"||error?.message==="aborted") throw error;
-    throw new Error("upstream_network");
+    throw new Error("upstream_network_stream");
   }
   if(!answer.trim()) throw new Error("response");
   // Missing [DONE]/usage no longer discards a complete answer; usage=null

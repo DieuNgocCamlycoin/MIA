@@ -15,10 +15,16 @@ export function createPreviewCounter({
 	userDailyMicros,
 	userMonthlyMicros,
 	dailyTurnCap = 100,
+	identityDailyTurnCap = null,
 	now = () => new Date(),
 } = {}) {
 	const caps = [globalDailyMicros, globalMonthlyMicros, userDailyMicros, userMonthlyMicros];
-	if (!caps.every((v) => Number.isSafeInteger(v) && v > 0) || !Number.isSafeInteger(dailyTurnCap) || dailyTurnCap <= 0 || dailyTurnCap > 100)
+	// Pilot brake stays 100/day; the opt-in public experience may raise the
+	// global brake to at most 500/day (half the Angel free allowance), with
+	// a per-identity brake so one visitor cannot drain the day.
+	if (!caps.every((v) => Number.isSafeInteger(v) && v > 0) || !Number.isSafeInteger(dailyTurnCap) || dailyTurnCap <= 0 || dailyTurnCap > 500)
+		throw new Error("counter_caps");
+	if (identityDailyTurnCap !== null && (!Number.isSafeInteger(identityDailyTurnCap) || identityDailyTurnCap <= 0 || identityDailyTurnCap > 50))
 		throw new Error("counter_caps");
 	const reservations = new Map(); // requestId -> {userId, micros, state, day, month}
 	const dayKey = (d) => d.toISOString().slice(0, 10);
@@ -47,6 +53,10 @@ export function createPreviewCounter({
 			const used = committed(userId, day, month);
 			const turnsToday = [...reservations.values()].filter((r) => r.day === day).length;
 			if (turnsToday >= dailyTurnCap) return { approved: false };
+			if (identityDailyTurnCap !== null) {
+				const mine = [...reservations.values()].filter((r) => r.day === day && r.userId === userId).length;
+				if (mine >= identityDailyTurnCap) return { approved: false };
+			}
 			if (
 				used.globalDay + reservation > globalDailyMicros ||
 				used.globalMonth + reservation > globalMonthlyMicros ||

@@ -13,7 +13,7 @@ test("ready gateway without sign-in shows login prompt and does not fall back to
 	await expect(page.getByRole("link", { name: "Đăng nhập để trò chuyện với MIA" })).toBeVisible();
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
-	await expect(page.getByRole("status").first()).toContainText("đăng nhập tài khoản pilot");
+	await expect(page.getByRole("status").first()).toContainText("đăng nhập");
 	await expect(page.locator(".exchange")).toHaveCount(0);
 	expect(posts).toBe(0);
 });
@@ -58,4 +58,26 @@ test("locked gateway still uses knowledge lookup", async ({ page }) => {
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toHaveCount(1);
 	expect(posts).toBe(0);
+});
+
+test("public anonymous experience: consent then cloud answer without sign-in", async ({ page }) => {
+	let posts = 0;
+	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
+	await page.route("**/api/intelligence/chat", (r) => {
+		posts++;
+		const body = r.request().postDataJSON();
+		expect(body.consent).toBe(true);
+		expect(r.request().headers()["authorization"]).toBeUndefined();
+		return r.fulfill({ json: { answer: "Chào bạn, MIA đây!", references: [], requestId: "123e4567-e89b-42d3-a456-426614174000" } });
+	});
+	await page.goto("/chat/");
+	await expect(page.getByRole("link", { name: "Đăng nhập để trò chuyện với MIA" })).toHaveCount(0);
+	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.getByRole("status").first()).toContainText("tick ô đồng ý");
+	expect(posts).toBe(0);
+	await page.getByRole("checkbox").check();
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.locator(".exchange")).toContainText("Chào bạn, MIA đây!");
+	expect(posts).toBe(1);
 });
