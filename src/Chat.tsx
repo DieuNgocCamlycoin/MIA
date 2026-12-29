@@ -124,7 +124,7 @@ export function Chat({ en }: { en: boolean }) {
 	const turns = thread.turns;
 	const [owner, account] = useState("");
 	useEffect(() => {
-		if (!cloud) return;
+		if (!cloud && !cloudChat) return;
 		let active = true,
 			last = "";
 		const listener = watchUser((id) => {
@@ -278,6 +278,20 @@ export function Chat({ en }: { en: boolean }) {
 					},
 				],
 			});
+		if (gateway === "enabled" && cloudChat && (!owner || !cloudConsent)) {
+			say(
+				!owner
+					? t(
+							"AI Cloud Angel đã sẵn sàng. Hãy đăng nhập tài khoản pilot rồi tick đồng ý để MIA trả lời trực tiếp.",
+							"Angel Cloud AI is ready. Sign in with the pilot account and tick consent so MIA can answer directly.",
+						)
+					: t(
+							"Hãy tick ô đồng ý phía trên để gửi câu hỏi cho AI Cloud Angel.",
+							"Tick the consent box above to send your question to Angel Cloud AI.",
+						),
+			);
+			return;
+		}
 		if (!retry) write("");
 		say("");
 		if (gateway === "enabled" && cloudChat && owner && cloudConsent) {
@@ -342,13 +356,6 @@ export function Chat({ en }: { en: boolean }) {
 			}
 			return;
 		}
-		if (gateway === "enabled" && cloudChat && (!owner || !cloudConsent))
-			say(
-				t(
-					"AI Cloud cần đăng nhập và đồng ý xử lý dữ liệu; MIA trả lời bằng tra cứu tri thức.",
-					"Cloud AI needs sign-in and data-processing consent; MIA answers with knowledge lookup.",
-				),
-			);
 		const preset = guide(q, en);
 		const exact = /\b\d+:\d+\.\d+\b/.test(q);
 		const query = normalize(q);
@@ -676,6 +683,17 @@ export function Chat({ en }: { en: boolean }) {
 			</div>
 			<div className="compose">
 				<div role="status">{notice}</div>
+				{gateway === "enabled" && cloudChat && !owner && (
+					<p className="miaCloudLogin">
+						{t(
+							"AI Cloud Angel đã sẵn sàng cho tài khoản pilot.",
+							"Angel Cloud AI is ready for the pilot account.",
+						)}{" "}
+						<a className="btn primary" href={en ? "/en/login/" : "/login/"}>
+							{t("Đăng nhập để trò chuyện với MIA", "Sign in to chat with MIA")}
+						</a>
+					</p>
+				)}
 				{gateway === "enabled" && cloudChat && owner && (
 					<label className="miaCloudConsent">
 						<input
