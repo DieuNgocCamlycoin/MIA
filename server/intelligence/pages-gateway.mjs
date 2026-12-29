@@ -83,11 +83,15 @@ const FREE_TIER_BACKSTOP = {
 
 export function pilotEnv(rawEnv = {}) {
 	const env = {};
+	// Dashboard-entered values can carry stray surrounding whitespace
+	// (manual paste, copied between variables); no config value here is
+	// whitespace-significant, and an untrimmed UUID/publishable key would
+	// fail its format gate and lock the pilot with no visible reason.
 	for (const name of KNOWN_ENV)
-		if (typeof rawEnv[name] === "string") env[name] = rawEnv[name];
+		if (typeof rawEnv[name] === "string") env[name] = rawEnv[name].trim();
 	for (const name of Object.keys(rawEnv))
 		if (name.startsWith("VITE_") && typeof rawEnv[name] === "string")
-			env[name] = rawEnv[name];
+			env[name] = rawEnv[name].trim();
 	if (
 		env.MIA_SELECTED_PROVIDER === "angel" &&
 		env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY !== undefined
@@ -213,8 +217,12 @@ function json(body, status, requestId) {
 
 // Public capability status only; never exposes configuration or secrets.
 // Ready only when every activation gate passes against the live env.
+// Locked responses carry safe diagnostic gate codes (id:status:reason,
+// reason truncated before any variable-name detail) so a locked pilot
+// can be diagnosed from the status endpoint alone, without values.
 export function handleStatus(rawEnv, overrides = {}) {
 	const requestId = crypto.randomUUID();
+	let gates = ["runtime:blocked:gateway_error"];
 	try {
 		const { env, deps } = buildDeps(rawEnv, overrides);
 		const report = evaluateActivationReadiness(env, deps);
@@ -226,11 +234,27 @@ export function handleStatus(rawEnv, overrides = {}) {
 				200,
 				requestId,
 			);
+		gates = report.gates
+			.filter((g) => g.status !== "PASS")
+			.map(
+				(g) =>
+					g.id +
+					":" +
+					g.status.toLowerCase() +
+					":" +
+					String(g.reason).split(":")[0],
+			);
+		if (report.ready && !deps.store) gates = ["budget_store:missing:store_not_wired"];
 	} catch {
-		// fall through to locked
+		// fall through to locked with the runtime diagnostic code
 	}
 	return json(
-		{ cloud: "locked", angel: "locked", reason: "activation_pending" },
+		{
+			cloud: "locked",
+			angel: "locked",
+			reason: "activation_pending",
+			gates,
+		},
 		200,
 		requestId,
 	);

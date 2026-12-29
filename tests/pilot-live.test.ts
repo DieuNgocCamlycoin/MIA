@@ -96,12 +96,68 @@ test("status is ready only with the full pilot env, locked otherwise", async () 
 		previewEnv({ ANGEL_AI_API_KEY: undefined }),
 	]) {
 		const res = await handleStatus(env);
-		expect(await res.json()).toEqual({
-			cloud: "locked",
-			angel: "locked",
-			reason: "activation_pending",
-		});
+		const body = await res.json();
+		expect(body.cloud).toBe("locked");
+		expect(body.angel).toBe("locked");
+		expect(body.reason).toBe("activation_pending");
+		// Safe diagnostic gate codes only: no values, no secret material.
+		expect(Array.isArray(body.gates)).toBe(true);
+		expect(body.gates.length).toBeGreaterThan(0);
+		for (const code of body.gates)
+			expect(code).toMatch(/^[a-z_]+:(missing|blocked):[a-z_]+$/);
+		expect(JSON.stringify(body)).not.toContain("test-only-key");
 	}
+	// The failing gate is named so a locked pilot is diagnosable live.
+	const stopped = await (
+		await handleStatus(previewEnv({ MIA_EMERGENCY_STOP: "true" }))
+	).json();
+	expect(stopped.gates).toContain("emergency_stop:blocked:switch_engaged");
+});
+
+test("exact live Preview env values are ready, stray whitespace trimmed", async () => {
+	// Values as read from the Cloudflare Preview env 2026-12-29 (fake
+	// secret, real shapes): sb_publishable_ key, 20-char project ref,
+	// legacy vars, no pricing rates, no ASSETS binding.
+	const exact = {
+		ANGEL_AI_ACCESS_CONFIRMED: "true",
+		ANGEL_AI_API_KEY: "ak_fake_diagnostic_key_123456",
+		ANGEL_AI_CONTRACT: "angel-chat-sse-v1",
+		MIA_ANGEL_FREE_TIER_TURNS_PER_DAY: "1000",
+		MIA_AUTH_PROJECT_URL: "https://yihylnovezzfutboqyah.supabase.co",
+		MIA_AUTH_PUBLISHABLE_KEY: "sb_publishable_" + "aB3_-".repeat(7),
+		MIA_CLOUD_AI_ENABLED: "true",
+		MIA_EMERGENCY_STOP: "false",
+		MIA_PILOT_DAILY_TURN_CAP: "100",
+		MIA_PILOT_GLOBAL_DAILY_MICROS: "1000000",
+		MIA_PILOT_GLOBAL_MONTHLY_MICROS: "5000000",
+		MIA_PILOT_USER_DAILY_MICROS: "1000000",
+		MIA_PILOT_USER_MONTHLY_MICROS: "5000000",
+		MIA_PILOT_MODE: "preview-simple",
+		MIA_PILOT_USER_ID: pilotId,
+		MIA_PRICING_SOURCE: "owner-reported-free-tier",
+		MIA_PRICING_VERIFIED_AT: "2026-12-29",
+		MIA_SELECTED_PROVIDER: "angel",
+		VITE_MIA_CLOUD_CHAT: "enabled",
+		MIA_PILOT_UID: pilotId,
+		MIA_PUBLIC_KEY: "sb_publishable_" + "aB3_-".repeat(7),
+		NODE_VERSION: "24",
+		VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_" + "aB3_-".repeat(7),
+	};
+	expect(await (await handleStatus(exact)).json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
+	// Regression: dashboard paste whitespace around copied values
+	// (allowlist UUID, publishable key, switches) must not lock pilot.
+	const padded = Object.fromEntries(
+		Object.entries(exact).map(([k, v]) => [k, " " + v + "\n"]),
+	);
+	expect(await (await handleStatus(padded)).json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
 });
 
 test("chat without sign-in is blocked before any Angel call", async () => {
