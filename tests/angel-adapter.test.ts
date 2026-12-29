@@ -78,6 +78,61 @@ test("angel SSE: verified endpoint/header/body, deltas joined, usage parsed", as
 	expect(JSON.parse(String(seen?.init.body))).toEqual({ messages });
 });
 
+test("angel key normalization: pasted whitespace/quotes/newlines send clean header", async () => {
+	for (const dirty of [
+		'  "fixture-secret-value"\n',
+		"'fixture-secret-value'",
+		"fixture-secret-\nvalue",
+		"x-api-key: fixture-secret-value",
+		"\uFEFF fixture-secret-value \r\n",
+	]) {
+		let seenKey: string | undefined;
+		const fetcher = async (_url: string, init: RequestInit) => {
+			seenKey = (init.headers as Record<string, string>)["x-api-key"];
+			// Simulate Workers rejecting an invalid header value.
+			new Headers(init.headers as Record<string, string>);
+			return sse([chunk("sạch"), usageChunk(), "data: [DONE]\n\n"]);
+		};
+		const out = await infer({
+			env: { ...base, ANGEL_AI_API_KEY: dirty }, provider: "angel", messages,
+			authorize: async () => true, fetcher: fetcher as typeof fetch,
+		});
+		expect(out.answer).toBe("sạch");
+		expect(seenKey).toBe("fixture-secret-value");
+	}
+});
+
+test("angel key format: non-header-safe key fails before authorize/fetch", async () => {
+	let calls = 0;
+	let authorizeCalls = 0;
+	await expect(
+		infer({
+			env: { ...base, ANGEL_AI_API_KEY: "khóa-tiếng-việt-không-hợp-lệ" },
+			provider: "angel", messages,
+			authorize: async () => { authorizeCalls++; return true; },
+			fetcher: (async () => { calls++; return sse([]); }) as typeof fetch,
+		}),
+	).rejects.toThrow("upstream_key_format");
+	expect(calls).toBe(0);
+	expect(authorizeCalls).toBe(0);
+});
+
+test("angel fetch TypeError: safe diagnostic slug, no raw message leak", async () => {
+	const headerError = async () => {
+		throw new TypeError("Invalid character in header content [x-api-key] fixture-secret-value");
+	};
+	const error = await infer({
+		env: base, provider: "angel", messages,
+		authorize: async () => true, fetcher: headerError as typeof fetch,
+	}).catch((e: Error) => e);
+	expect((error as Error).message).toBe("upstream_key_format");
+	expect((error as Error).message).not.toContain("fixture-secret-value");
+	const dnsError = async () => { throw new TypeError("fetch failed: getaddrinfo ENOTFOUND"); };
+	await expect(
+		infer({ env: base, provider: "angel", messages, authorize: async () => true, fetcher: dnsError as typeof fetch }),
+	).rejects.toThrow("upstream_network_dns");
+});
+
 test("angel SSE: tolerant of late error, missing usage/DONE, model variant", async () => {
 	const tolerant = [
 		sse([chunk("một phần"), `data: ${JSON.stringify({ error: { message: "boom fixture-secret-value" } })}\n\n`]),

@@ -25,6 +25,8 @@ export const ANGEL_AI_EXPECTED_MODEL = "gemini-2.5-flash";
 // message: Angel AI prepends its own base prompt. Pricing reservations for
 // the angel path must include this base on top of MIA's messages.
 export const ANGEL_AI_BASE_PROMPT_TOKENS = 8512;
+import { requireApiKey, safeFetchReason } from "./secret.mjs";
+
 const MAX_STREAM_BYTES = 524288; // thought signatures inflate chunks
 const MAX_ANSWER_CHARS = 20000;
 
@@ -54,7 +56,7 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch, 
     }catch(error){
       if(signal?.aborted) throw new Error("aborted");
       if(timeout.aborted||error?.name==="TimeoutError") throw new Error("upstream_timeout");
-      throw new Error("upstream_network_fetch");
+      throw new Error(safeFetchReason(error));
     }
   };
   let res=await attempt(String(plan.url));
@@ -84,8 +86,7 @@ function angelPlan(env){
   if(env.ANGEL_AI_APPROVED_ORIGIN!==undefined&&env.ANGEL_AI_APPROVED_ORIGIN!==ANGEL_AI_ORIGIN) throw new Error("endpoint");
   const expectedModel=env.ANGEL_AI_MODEL??ANGEL_AI_EXPECTED_MODEL;
   if(expectedModel!==ANGEL_AI_EXPECTED_MODEL) throw new Error("contract");
-  const key=env.ANGEL_AI_API_KEY??env.MIA_AI_API_KEY;
-  if(!key) throw new Error("unconfigured");
+  const key=requireApiKey(env.ANGEL_AI_API_KEY??env.MIA_AI_API_KEY);
   return {
     url:new URL(ANGEL_AI_ENDPOINT),
     expectedModel,
@@ -107,8 +108,9 @@ function independentPlan(env){
   if(authHeader==="Authorization" ? authScheme!=="Bearer" : authScheme!=="none") throw new Error("contract");
   if(!["max_tokens","max_completion_tokens"].includes(maxTokensField)) throw new Error("contract");
   if(!["choices","output_text"].includes(answerField)) throw new Error("contract");
-  const key=env[prefix+"_API_KEY"], endpoint=env[prefix+"_ENDPOINT"], model=env[prefix+"_MODEL"];
-  if(!key||!endpoint||!model) throw new Error("unconfigured");
+  const endpoint=env[prefix+"_ENDPOINT"], model=env[prefix+"_MODEL"];
+  if(!endpoint||!model) throw new Error("unconfigured");
+  const key=requireApiKey(env[prefix+"_API_KEY"]);
   const url=new URL(endpoint);
   if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||url.origin!==env[prefix+"_APPROVED_ORIGIN"]) throw new Error("endpoint");
   return {

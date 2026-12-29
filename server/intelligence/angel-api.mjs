@@ -15,6 +15,7 @@
 // logs, or return values. All functions take an injectable fetcher so
 // tests run fully mocked; no live call happens without a caller.
 import { validateKnowledgeItem } from "./ingestion.mjs";
+import { requireApiKey } from "./secret.mjs";
 
 export const ANGEL_API_ORIGIN =
 	"https://zghvgxwdpsapvuvvdgjl.supabase.co/functions/v1";
@@ -29,9 +30,10 @@ export const ANGEL_API_ENDPOINTS = {
 const MAX_RESPONSE_BYTES = 512_000;
 
 function apiKey(env) {
-	const key = env?.ANGEL_AI_API_KEY ?? env?.MIA_AI_API_KEY;
-	if (typeof key !== "string" || key.length < 8) throw Error("angel_key_missing");
-	return key;
+	return requireApiKey(env?.ANGEL_AI_API_KEY ?? env?.MIA_AI_API_KEY, {
+		missing: "angel_key_missing",
+		format: "upstream_key_format",
+	});
 }
 
 async function callAngel(env, endpoint, body, fetcher, timeoutMs = 25_000) {
