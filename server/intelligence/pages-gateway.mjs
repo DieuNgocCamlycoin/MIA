@@ -92,6 +92,16 @@ export function pilotEnv(rawEnv = {}) {
 	for (const name of Object.keys(rawEnv))
 		if (name.startsWith("VITE_") && typeof rawEnv[name] === "string")
 			env[name] = rawEnv[name].trim();
+	// Angel secret alias: canonical name ANGEL_AI_API_KEY; if the Preview
+	// secret was stored as MIA_AI_API_KEY, normalize it so every consumer
+	// (validator, provider, angel-api) reads the contract name. Missing
+	// both leaves the provider_secret gate MISSING (fail-closed).
+	if (
+		env.MIA_SELECTED_PROVIDER === "angel" &&
+		!env.ANGEL_AI_API_KEY &&
+		env.MIA_AI_API_KEY
+	)
+		env.ANGEL_AI_API_KEY = env.MIA_AI_API_KEY;
 	if (
 		env.MIA_SELECTED_PROVIDER === "angel" &&
 		env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY !== undefined

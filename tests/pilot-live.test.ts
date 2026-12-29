@@ -262,3 +262,46 @@ test("exact Preview env incl legacy vars, no ASSETS: ready + fallback grounding"
 			/^https:\/\/preview\.example\/knowledge\/[A-Za-z0-9-]+\.json$/,
 		);
 });
+
+test("Angel secret name ANGEL_AI_API_KEY opens gate; missing both locks", async () => {
+	// Canonical contract name (Preview secret manager) => ready.
+	expect(await (await handleStatus(previewEnv())).json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
+	// Alias MIA_AI_API_KEY alone also opens the gate and is the key sent.
+	const aliasEnv = previewEnv({
+		ANGEL_AI_API_KEY: undefined,
+		MIA_AI_API_KEY: "alias-test-key",
+	});
+	expect(await (await handleStatus(aliasEnv)).json()).toEqual({
+		cloud: "enabled",
+		angel: "enabled",
+		reason: "ready",
+	});
+	let seenKey: string | null = null;
+	const res = await handleChat(request("x".repeat(32)), aliasEnv, {
+		authFetch: async () =>
+			Response.json({ id: pilotId, role: "authenticated" }),
+		modelFetch: async (
+			_url: unknown,
+			init: { headers: Record<string, string> },
+		) => {
+			seenKey = init.headers["x-api-key"];
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(200);
+	expect(seenKey).toBe("alias-test-key");
+	// Missing both names => locked, exactly the provider_secret gate.
+	const locked = await (
+		await handleStatus(
+			previewEnv({ ANGEL_AI_API_KEY: undefined, MIA_AI_API_KEY: undefined }),
+		)
+	).json();
+	expect(locked.cloud).toBe("locked");
+	expect(locked.gates).toEqual([
+		"provider_secret:missing:secret_not_configured",
+	]);
+});

@@ -29,7 +29,7 @@ export const ANGEL_API_ENDPOINTS = {
 const MAX_RESPONSE_BYTES = 512_000;
 
 function apiKey(env) {
-	const key = env?.ANGEL_AI_API_KEY;
+	const key = env?.ANGEL_AI_API_KEY ?? env?.MIA_AI_API_KEY;
 	if (typeof key !== "string" || key.length < 8) throw Error("angel_key_missing");
 	return key;
 }

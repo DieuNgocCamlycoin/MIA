@@ -66,7 +66,7 @@ function angelPlan(env){
   if(env.ANGEL_AI_APPROVED_ORIGIN!==undefined&&env.ANGEL_AI_APPROVED_ORIGIN!==ANGEL_AI_ORIGIN) throw new Error("endpoint");
   const expectedModel=env.ANGEL_AI_MODEL??ANGEL_AI_EXPECTED_MODEL;
   if(expectedModel!==ANGEL_AI_EXPECTED_MODEL) throw new Error("contract");
-  const key=env.ANGEL_AI_API_KEY;
+  const key=env.ANGEL_AI_API_KEY??env.MIA_AI_API_KEY;
   if(!key) throw new Error("unconfigured");
   return {
     url:new URL(ANGEL_AI_ENDPOINT),

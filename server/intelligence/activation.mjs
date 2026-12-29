@@ -254,7 +254,14 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	);
 
 	// Presence and rough type only. The value itself is never reported.
-	const secret = providerOk ? env[prefix + "_API_KEY"] : undefined;
+	// Angel contract secret name is ANGEL_AI_API_KEY (the name set in the
+	// Preview secret manager); MIA_AI_API_KEY is accepted as an alias for
+	// the Angel path so a key stored under either name opens the gate.
+	// Missing both stays MISSING/fail-closed.
+	const secret = providerOk
+		? (env[prefix + "_API_KEY"] ??
+			(provider === "angel" ? env.MIA_AI_API_KEY : undefined))
+		: undefined;
 	gates.push(
 		!providerOk
 			? missing("provider_secret", "provider_not_selected")
