@@ -16,6 +16,7 @@ export function createPreviewCounter({
 	userMonthlyMicros,
 	dailyTurnCap = 100,
 	identityDailyTurnCap = null,
+	guestDailyTurnCap = null,
 	now = () => new Date(),
 } = {}) {
 	const caps = [globalDailyMicros, globalMonthlyMicros, userDailyMicros, userMonthlyMicros];
@@ -26,6 +27,8 @@ export function createPreviewCounter({
 	if (!caps.every((v) => Number.isSafeInteger(v) && v > 0) || !Number.isSafeInteger(dailyTurnCap) || dailyTurnCap <= 0 || dailyTurnCap > 900)
 		throw new Error("counter_caps");
 	if (identityDailyTurnCap !== null && (!Number.isSafeInteger(identityDailyTurnCap) || identityDailyTurnCap <= 0 || identityDailyTurnCap > 100))
+		throw new Error("counter_caps");
+	if (guestDailyTurnCap !== null && (!Number.isSafeInteger(guestDailyTurnCap) || guestDailyTurnCap <= 0 || guestDailyTurnCap > (identityDailyTurnCap ?? 100)))
 		throw new Error("counter_caps");
 	const reservations = new Map(); // requestId -> {userId, micros, state, day, month}
 	const dayKey = (d) => d.toISOString().slice(0, 10);
@@ -45,7 +48,7 @@ export function createPreviewCounter({
 		return { globalDay, globalMonth, userDay, userMonth };
 	}
 	return {
-		async reserveAtomic({ userId, requestId, reservation }) {
+		async reserveAtomic({ userId, requestId, reservation, anonymous = false }) {
 			if (!userId || !requestId || !Number.isSafeInteger(reservation) || reservation <= 0)
 				return { approved: false };
 			if (reservations.has(requestId)) return { approved: false }; // no replay
@@ -53,10 +56,11 @@ export function createPreviewCounter({
 			const day = dayKey(at), month = monthKey(at);
 			const used = committed(userId, day, month);
 			const turnsToday = [...reservations.values()].filter((r) => r.day === day).length;
-			if (turnsToday >= dailyTurnCap) return { approved: false };
-			if (identityDailyTurnCap !== null) {
+			if (turnsToday >= dailyTurnCap) return { approved: false, reason: "global" };
+			const identityCap = anonymous && guestDailyTurnCap !== null ? guestDailyTurnCap : identityDailyTurnCap;
+			if (identityCap !== null) {
 				const mine = [...reservations.values()].filter((r) => r.day === day && r.userId === userId).length;
-				if (mine >= identityDailyTurnCap) return { approved: false };
+				if (mine >= identityCap) return { approved: false, reason: anonymous ? "guest" : "identity" };
 			}
 			if (
 				used.globalDay + reservation > globalDailyMicros ||
@@ -70,7 +74,7 @@ export function createPreviewCounter({
 			return {
 				approved: true, requestId, reservedMicros: reservation,
 				remainingGlobalTurns: Math.max(0, dailyTurnCap - turnsToday - 1),
-				remainingIdentityTurns: identityDailyTurnCap === null ? null : Math.max(0, identityDailyTurnCap - mineAfter),
+				remainingIdentityTurns: identityCap === null ? null : Math.max(0, identityCap - mineAfter),
 			};
 		},
 		async markUncertain(requestId) {

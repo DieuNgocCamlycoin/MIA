@@ -59,6 +59,7 @@ const KNOWN_ENV = new Set([
 	"MIA_PUBLIC_EXPERIENCE",
 	"MIA_PUBLIC_DAILY_TURN_CAP",
 	"MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP",
+	"MIA_PUBLIC_GUEST_DAILY_TURN_CAP",
 	"MIA_PUBLIC_REQUIRE_LOGIN",
 	"ANGEL_AI_API_KEY",
 	"ANGEL_AI_ENDPOINT",
@@ -146,6 +147,7 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	const publicExperience = env.MIA_PUBLIC_EXPERIENCE === "true";
 	const publicCap = positiveInt(env.MIA_PUBLIC_DAILY_TURN_CAP);
 	const identityCap = positiveInt(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP);
+	const guestCap = env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP === undefined ? 20 : positiveInt(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP);
 	gates.push(
 		env.MIA_PUBLIC_EXPERIENCE === undefined || env.MIA_PUBLIC_EXPERIENCE === "false"
 			? pass("public_experience", "off_single_account_pilot")
@@ -157,7 +159,9 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 						? blocked("public_experience", "public_cap_above_brake")
 						: identityCap === null || identityCap > 100
 							? blocked("public_experience", "identity_cap_above_brake")
-							: pass("public_experience", "controlled_public_brakes"),
+							: guestCap === null || guestCap > identityCap
+								? blocked("public_experience", "guest_cap_above_account")
+								: pass("public_experience", "controlled_public_brakes"),
 	);
 
 	// Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API

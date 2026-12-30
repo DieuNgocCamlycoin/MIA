@@ -26,6 +26,7 @@ Bật bằng env (mặc định tắt, pilot một tài khoản giữ nguyên kh
 MIA_PUBLIC_EXPERIENCE=true
 MIA_PUBLIC_DAILY_TURN_CAP=900
 MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=100
+MIA_PUBLIC_GUEST_DAILY_TURN_CAP=20
 MIA_PUBLIC_REQUIRE_LOGIN=false
 MIA_PILOT_GLOBAL_DAILY_MICROS=2000000
 MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
@@ -33,10 +34,15 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
 
 - **Phanh thân thiện (bé Ngọc góp ý 30/12/2026)**: trần toàn cục
   900 lượt/ngày trong hạn mức Angel AI miễn phí 1.000 lượt/ngày, chừa
-  100 lượt dự phòng. Mỗi người 100 lượt/ngày, nhịp chống spam mềm
+  100 lượt dự phòng. Khách chưa đăng ký 20 lượt sâu/ngày để trải
+  nghiệm, tài khoản miễn phí 100 lượt/ngày, nhịp chống spam mềm
   20 lượt/10 phút chỉ chặn máy tự động, trò chuyện bình thường không
   bị cụt hứng. Gần chạm trần MIA báo nhẹ còn khoảng bao nhiêu lượt;
   chạm trần thật MIA hẹn ngày mai ấm áp, vẫn chào hỏi/biết ơn/đọc sách.
+  Khách gần hết lượt MIA nhắc nhẹ còn mấy lượt; hết lượt khách MIA mời
+  đăng ký tài khoản miễn phí dễ thương để nói chuyện nhiều hơn và đồng
+  bộ lịch sử, không báo lỗi, không ép. Máy chủ phân biệt khách/tài khoản
+  qua JWT đã xác thực; không có JWT hợp lệ thì tính khách.
 - **Giảm tiêu hao**: câu chào/cảm ơn/tạm biệt đơn giản MIA tự trả lời
   không tốn lượt Angel. Câu hỏi chung giống hệt đã trả lời trong ngày
   dùng bộ nhớ đệm cùng ngày, khóa băm SHA-256 không lưu câu hỏi gốc,

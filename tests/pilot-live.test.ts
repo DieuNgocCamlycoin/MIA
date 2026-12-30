@@ -526,3 +526,43 @@ test("production regression: many public turns with history never exhaust quota 
 	}
 	expect(modelCalls).toBe(30);
 });
+
+test("guest limit 20-style brake invites free account, account keeps talking", async () => {
+	let modelCalls = 0;
+	const env = publicEnv({ MIA_PUBLIC_GUEST_DAILY_TURN_CAP: "2" });
+	const make = (question: string, token?: string) =>
+		new Request("https://preview.example/api/intelligence/chat", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.20", ...(token ? { Authorization: "Bearer " + token } : {}) },
+			body: JSON.stringify({ question, language: "vi", task: 0, consent: true, history: [{ q: "Mình đang học biết ơn", a: "MIA đồng hành cùng bạn." }] }),
+		});
+	const guestDeps = {
+		authFetch: async () => new Response(null, { status: 401 }),
+		modelFetch: async () => { modelCalls++; return angelSse(); },
+	};
+	const first = await handleChat(make("MIA dạy mình bài học biết ơn thứ nhất nha"), env, guestDeps);
+	expect(first.status).toBe(200);
+	expect((await first.json()).notice).toContain("còn khoảng 1 lượt");
+	const second = await handleChat(make("MIA dạy mình bài học biết ơn thứ hai nha"), env, guestDeps);
+	expect(second.status).toBe(200);
+	const third = await handleChat(make("MIA dạy mình bài học biết ơn thứ ba nha"), env, guestDeps);
+	expect(third.status).toBe(429);
+	expect(await third.json()).toMatchObject({ error: "quota_guest", reason: "quota_guest" });
+	expect(modelCalls).toBe(2);
+	const greet = await handleChat(new Request("https://preview.example/api/intelligence/chat", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.20" },
+		body: JSON.stringify({ question: "Cảm ơn MIA", language: "vi", task: 0, consent: true }),
+	}), env, guestDeps);
+	expect(greet.status).toBe(200);
+	expect(modelCalls).toBe(2);
+	const account = await handleChat(make("MIA dạy mình bài học biết ơn thứ ba nha", "x".repeat(32)), env, {
+		authFetch: async () => Response.json({ id: otherId, role: "authenticated", aud: "authenticated" }),
+		modelFetch: async () => { modelCalls++; return angelSse(); },
+	});
+	expect(account.status).toBe(200);
+	expect(modelCalls).toBe(3);
+	const badGuestCap = await (await handleStatus(publicEnv({ MIA_PUBLIC_GUEST_DAILY_TURN_CAP: "101" }))).json();
+	expect(badGuestCap.cloud).toBe("locked");
+	expect(badGuestCap.gates).toContain("public_experience:blocked:guest_cap_above_account");
+});

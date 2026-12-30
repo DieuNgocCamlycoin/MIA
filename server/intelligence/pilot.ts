@@ -10,7 +10,7 @@ export type PilotDeps = {
  checkPermission:(input:{userId:string;provider:string})=>Promise<boolean>;
  priceBound:(input:{provider:string;messages:{role:string;content:string}[];maxOutputTokens:number})=>Promise<{inputTokenUpperBound:number;maxOutputTokens:number;inputMicrosPerMillion:number;outputMicrosPerMillion:number}|null>;
  store:{
-  reserveAtomic:(request:{userId:string;requestId:string;provider:string;reservation:number})=>Promise<{approved:boolean;requestId?:string;reservedMicros?:number}>;
+  reserveAtomic:(request:{userId:string;requestId:string;provider:string;reservation:number;anonymous?:boolean})=>Promise<{approved:boolean;requestId?:string;reservedMicros?:number;reason?:string;remainingIdentityTurns?:number|null;remainingGlobalTurns?:number|null}>;
   markUncertain?:(requestId:string)=>Promise<boolean>;
   reconcile?:(requestId:string,actualMicros:number)=>Promise<unknown>;
  };
@@ -105,11 +105,11 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
     // full money reservations and caps.
     const freePublic=publicExperience&&provider==="angel"&&Number(env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY)>0;
     const reservation=freePublic?1:reservationAmount(pricing);
-    const reservationResult=await authorizeReservationDetailed(deps.store,{userId:user.id,requestId,provider,reservation});
-    reserved=reservationResult!==null;
+    const reservationResult=await authorizeReservationDetailed(deps.store,{userId:user.id,requestId,provider,reservation,anonymous:(user as {anonymous?:boolean}).anonymous===true} as never) as {approved?:boolean;reason?:string;remainingIdentityTurns?:number|null;remainingGlobalTurns?:number|null}|null;
+    reserved=reservationResult?.approved===true;
     if(reservationResult){remainingIdentity=typeof reservationResult.remainingIdentityTurns==="number"?reservationResult.remainingIdentityTurns:null;remainingGlobal=typeof reservationResult.remainingGlobalTurns==="number"?reservationResult.remainingGlobalTurns:null;}
     // Public turn/budget brake reached: say so honestly, never blame the account.
-    if(!reserved)throw fail("quota_daily");
+    if(!reserved)throw fail(reservationResult?.reason==="guest"?"quota_guest":"quota_daily");
     // Keep reservation on revocation or ambiguous outcome, reconcile separately.
     return await deps.checkPermission({userId:user.id,provider})===true;
    }});
@@ -144,12 +144,17 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
    if(answerCache.size>=200)answerCache.clear();
    answerCache.set(key,{day:today,answer});
   }
-  const lowIdentity=remainingIdentity!==null&&remainingIdentity<=10;
+  const guest=(user as {anonymous?:boolean}).anonymous===true;
+  const lowIdentity=remainingIdentity!==null&&remainingIdentity<=(guest?5:10);
   const lowGlobal=remainingGlobal!==null&&remainingGlobal<=50;
   const notice=lowIdentity||lowGlobal
-   ?(input.language==="en"
-     ?"MIA still has about "+Math.min(remainingIdentity??9999,remainingGlobal??9999)+" deep-chat turn(s) left today; greetings, thanks and reading together stay open anytime."
-     :"Hôm nay MIA còn khoảng "+Math.min(remainingIdentity??9999,remainingGlobal??9999)+" lượt trò chuyện sâu nữa; chào hỏi, biết ơn và đọc sách cùng nhau vẫn luôn mở nha.")
+   ?(guest&&lowIdentity
+     ?(input.language==="en"
+       ?"You have about "+remainingIdentity+" guest deep-chat turn(s) left today. A free account gives you 100 turns a day and synced history, whenever you feel ready; greetings and thanks stay open anytime."
+       :"Bạn còn khoảng "+remainingIdentity+" lượt trò chuyện sâu dành cho khách hôm nay. Đăng ký tài khoản miễn phí là mình có 100 lượt mỗi ngày và lịch sử đồng bộ nha, khi nào bạn sẵn sàng thôi; chào hỏi và biết ơn vẫn luôn mở.")
+     :(input.language==="en"
+       ?"MIA still has about "+Math.min(remainingIdentity??9999,remainingGlobal??9999)+" deep-chat turn(s) left today; greetings, thanks and reading together stay open anytime."
+       :"Hôm nay MIA còn khoảng "+Math.min(remainingIdentity??9999,remainingGlobal??9999)+" lượt trò chuyện sâu nữa; chào hỏi, biết ơn và đọc sách cùng nhau vẫn luôn mở nha."))
    :undefined;
   return {answer,references:grounded.references,requestId,correlationId,usage:result.usage,...(notice?{notice}:{})};
  }catch(error){
