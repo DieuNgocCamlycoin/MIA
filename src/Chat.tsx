@@ -135,6 +135,7 @@ export function Chat({ en }: { en: boolean }) {
 	const turns = thread.turns;
 	const [owner, account] = useState("");
 	const [syncState, setSyncState] = useState<HistorySyncState>("guest");
+	const [guestLimit, setGuestLimit] = useState(false);
 	useEffect(() => {
 		if (!cloud && !cloudChat) return;
 		let active = true,
@@ -455,6 +456,7 @@ export function Chat({ en }: { en: boolean }) {
 					return;
 				}
 				const code = error instanceof Error ? error.message : "cloud_error";
+				if (code === "quota_guest") setGuestLimit(true);
 				const retryAfterSeconds = (error as { retryAfterSeconds?: number })?.retryAfterSeconds ?? 0;
 				const waitMinutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
 				show({
@@ -465,6 +467,8 @@ export function Chat({ en }: { en: boolean }) {
 							? t("MIA đang chờ mở trò chuyện trực tiếp ở bản này. Nàng thử lại sau ít phút giúp MIA nha.", "MIA is waiting for direct chat to open in this build. Please try again in a few minutes.")
 							: code === "quota_rate"
 								? t("MIA đang nghỉ nhịp một chút để không vượt hạn mức dùng chung. Nàng chờ khoảng " + waitMinutes + " phút rồi nhắn lại giúp MIA nha.", "MIA is pacing herself so the shared allowance is not exceeded. Please wait about " + waitMinutes + " minute(s) and message again.")
+								: code === "quota_guest"
+								? t("Bạn đã dùng hết 20 lượt trò chuyện sâu dành cho khách hôm nay rồi. MIA thương mời bạn đăng ký tài khoản miễn phí để mình nói chuyện nhiều hơn, tới 100 lượt mỗi ngày, lịch sử cũng đồng bộ theo bạn. Không vội đâu nha, chào hỏi và biết ơn vẫn luôn mở.", "You have used today's 20 guest deep-chat turns. MIA warmly invites you to create a free account so we can talk more, up to 100 turns a day, with history synced for you. No rush at all; greetings and thanks stay open.")
 								: code === "quota_daily" || code === "quota"
 									? t("Hôm nay phần trò chuyện sâu của MIA đã dùng hết lượt dùng chung rồi, MIA hẹn bạn ngày mai nha. Trong lúc chờ, mình vẫn chào nhau, biết ơn và đọc Sách Urantia cùng nhau được nè.", "MIA's deep-chat turns for today are used up; let us continue tomorrow. Meanwhile we can still greet each other, give thanks, and read the Urantia Book together.")
 									: code === "consent_required"
@@ -871,6 +875,14 @@ export function Chat({ en }: { en: boolean }) {
 						)}{" "}
 						<a className="btn primary" href={en ? "/en/login/" : "/login/"}>
 							{t("Đăng nhập để trò chuyện với MIA", "Sign in to chat with MIA")}
+						</a>
+					</p>
+				)}
+				{guestLimit && !owner && (
+					<p className="miaCloudLogin">
+						{t("Muốn nói chuyện với MIA nhiều hơn hôm nay?", "Want to talk with MIA more today?")}{" "}
+						<a className="btn primary" href={en ? "/en/login/" : "/login/"}>
+							{t("Đăng ký tài khoản miễn phí", "Create a free account")}
 						</a>
 					</p>
 				)}

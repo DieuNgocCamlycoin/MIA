@@ -18,7 +18,7 @@ export function canReserve({dayLimit,monthLimit,dayCommitted,monthCommitted,rese
 export async function authorizeReservationDetailed(store,request){
  if(!store||typeof store.reserveAtomic!=="function")return null;
  if(!request||typeof request.userId!=="string"||!request.userId||typeof request.requestId!=="string"||!request.requestId||!integer(request.reservation)||request.reservation===0)return null;
- try{const result=await store.reserveAtomic(request);return result?.approved===true&&result.requestId===request.requestId&&result.reservedMicros===request.reservation?result:null;}catch{return null;}
+ try{const result=await store.reserveAtomic(request);if(result?.approved===false)return result;return result?.approved===true&&result.requestId===request.requestId&&result.reservedMicros===request.reservation?result:null;}catch{return null;}
 }
 export async function authorizeReservation(store,request){
  return (await authorizeReservationDetailed(store,request))!==null;

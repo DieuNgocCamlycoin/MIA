@@ -201,4 +201,7 @@ test("welcome explains guest and free account without forcing sign-up", async ({
 	await expect(tiers).toContainText("lịch sử tự lưu trên máy này");
 	await expect(tiers).toContainText("Tài khoản miễn phí");
 	await expect(tiers).toContainText("không ép đăng ký");
+	await expect(tiers).toContainText("20 lượt sâu mỗi ngày");
+	await expect(tiers).toContainText("100 lượt sâu mỗi ngày");
+	await expect(tiers.getByRole("link", { name: "Đăng ký tài khoản miễn phí" })).toBeVisible();
 });

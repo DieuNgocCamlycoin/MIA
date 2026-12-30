@@ -53,6 +53,7 @@ const KNOWN_ENV = [
 	"MIA_PUBLIC_EXPERIENCE",
 	"MIA_PUBLIC_DAILY_TURN_CAP",
 	"MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP",
+	"MIA_PUBLIC_GUEST_DAILY_TURN_CAP",
 	"MIA_PUBLIC_REQUIRE_LOGIN",
 	"ANGEL_AI_API_KEY",
 	"ANGEL_AI_ENDPOINT",
@@ -140,6 +141,7 @@ function brakes(env) {
 		env.MIA_PUBLIC_EXPERIENCE,
 		env.MIA_PUBLIC_DAILY_TURN_CAP,
 		env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP,
+		env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP,
 	].join("|");
 	if (!counterState || counterState.signature !== signature) {
 		try {
@@ -152,6 +154,7 @@ function brakes(env) {
 					userMonthlyMicros: Number(env.MIA_PILOT_USER_MONTHLY_MICROS),
 					dailyTurnCap: Number(publicExperience ? (env.MIA_PUBLIC_DAILY_TURN_CAP ?? 900) : (env.MIA_PILOT_DAILY_TURN_CAP ?? 100)),
 					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 100) : null,
+					guestDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP ?? 20) : null,
 				}),
 			};
 		} catch {
@@ -309,6 +312,7 @@ const ERROR_STATUS = {
 	quota: [429, "quota"],
 	quota_rate: [429, "quota_rate"],
 	quota_daily: [429, "quota_daily"],
+	quota_guest: [429, "quota_guest"],
 	consent_required: [403, "consent_required"],
 	input: [400, "invalid_request"],
 	origin: [403, "invalid_request"],
