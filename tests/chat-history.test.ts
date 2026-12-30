@@ -45,3 +45,24 @@ describe("MIA chat history persistence", () => {
 		expect(validThread({ id: "bad id!", name: "x", turns: [] })).toBeNull();
 	});
 });
+
+import { rowToThread, threadToRow } from "../src/chat-history";
+
+describe("MIA account history sync mapping", () => {
+	test("round-trips a thread through its server row", () => {
+		const row = threadToRow(thread, "owner-1");
+		expect(row?.owner_id).toBe("owner-1");
+		const back = rowToThread(row, "owner-1");
+		expect(back?.id).toBe("thread-1");
+		expect(back?.turns[0].a).toBe("Chào bé Ngọc");
+		expect(back?.updatedAt).toBe(2000);
+	});
+
+	test("rejects rows belonging to another account or malformed rows", () => {
+		const row = threadToRow(thread, "owner-1");
+		expect(rowToThread(row, "owner-2")).toBeNull();
+		expect(rowToThread({ ...row, turns: "nope" }, "owner-1")).toBeNull();
+		expect(threadToRow({ ...thread, turns: [] }, "owner-1")).toBeNull();
+		expect(threadToRow(thread, "")).toBeNull();
+	});
+});

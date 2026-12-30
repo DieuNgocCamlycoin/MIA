@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { connect } from "./Account";
 import { validateKey } from "./backend";
 import type { Citation } from "./knowledge";
+import { rowToThread, threadToRow, type StoredThread } from "./chat-history";
 const key = validateKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 export const cloud = Boolean(
 	key && import.meta.env.VITE_MIA_CLOUD === "enabled",
@@ -476,4 +477,64 @@ function Admin({ db, uid }: { db: SupabaseClient; uid: string }) {
 			</details>
 		</>
 	);
+}
+
+// Account history sync (free accounts). Returns null when the server table
+// is not enabled yet, so the UI reports sync as pending instead of promising
+// cross-device history that is not live.
+export async function pullAccountHistory<Turn extends { q: string; a: string }>(
+	owner: string,
+): Promise<StoredThread<Turn>[] | null> {
+	if (!key || !owner) return null;
+	try {
+		const db = await connect(key);
+		const { data, error } = await db
+			.from("mia_chat_threads")
+			.select("id,owner_id,name,turns,created_at,updated_at")
+			.eq("owner_id", owner)
+			.order("updated_at", { ascending: false })
+			.limit(200)
+			.abortSignal(AbortSignal.timeout(8000));
+		if (error) return null;
+		return (data ?? [])
+			.map((row) => rowToThread<Turn>(row, owner))
+			.filter((x): x is StoredThread<Turn> => !!x && x.turns.length > 0);
+	} catch {
+		return null;
+	}
+}
+export async function pushAccountHistory<Turn extends { q: string; a: string }>(
+	threads: StoredThread<Turn>[],
+	owner: string,
+): Promise<boolean> {
+	if (!key || !owner) return false;
+	const rows = threads
+		.map((thread) => threadToRow(thread, owner))
+		.filter((row) => !!row);
+	if (!rows.length) return true;
+	try {
+		const db = await connect(key);
+		const { error } = await db
+			.from("mia_chat_threads")
+			.upsert(rows, { onConflict: "owner_id,id" })
+			.abortSignal(AbortSignal.timeout(8000));
+		return !error;
+	} catch {
+		return false;
+	}
+}
+export async function deleteAccountHistory(id: string, owner: string): Promise<boolean> {
+	if (!key || !owner) return false;
+	try {
+		const db = await connect(key);
+		const { error } = await db
+			.from("mia_chat_threads")
+			.delete()
+			.eq("owner_id", owner)
+			.eq("id", id)
+			.abortSignal(AbortSignal.timeout(8000));
+		return !error;
+	} catch {
+		return false;
+	}
 }

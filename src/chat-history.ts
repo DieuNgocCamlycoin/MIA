@@ -134,3 +134,50 @@ export function parseHistoryImport<Turn extends HistoryTurn = HistoryTurn>(
 	if (!threads.length) throw new Error("history_empty");
 	return sortThreads(threads);
 }
+
+export type HistoryRow = {
+	id: string;
+	owner_id: string;
+	name: string;
+	turns: unknown;
+	created_at: string;
+	updated_at: string;
+};
+
+// Account history sync mapping. Rows are validated with the same rules as
+// local history, so a malformed server row can never break the chat screen.
+export function threadToRow<Turn extends HistoryTurn>(
+	thread: StoredThread<Turn>,
+	ownerId: string,
+): HistoryRow | null {
+	if (!ownerId || !thread.turns.length) return null;
+	const valid = validThread<Turn>({ ...thread, ownerId });
+	if (!valid) return null;
+	return {
+		id: valid.id,
+		owner_id: ownerId,
+		name: valid.name || valid.turns[0].q.slice(0, 48),
+		turns: valid.turns,
+		created_at: new Date(valid.createdAt ?? valid.updatedAt ?? Date.now()).toISOString(),
+		updated_at: new Date(valid.updatedAt ?? Date.now()).toISOString(),
+	};
+}
+
+export function rowToThread<Turn extends HistoryTurn = HistoryTurn>(
+	row: unknown,
+	ownerId: string,
+): StoredThread<Turn> | null {
+	if (!row || typeof row !== "object" || !ownerId) return null;
+	const raw = row as Record<string, unknown>;
+	if (raw.owner_id !== ownerId) return null;
+	const created = Date.parse(String(raw.created_at ?? ""));
+	const updated = Date.parse(String(raw.updated_at ?? ""));
+	return validThread<Turn>({
+		id: raw.id,
+		name: raw.name,
+		turns: raw.turns,
+		ownerId,
+		createdAt: Number.isFinite(created) ? created : undefined,
+		updatedAt: Number.isFinite(updated) ? updated : undefined,
+	});
+}

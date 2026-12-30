@@ -20,3 +20,12 @@ Mỗi địa chỉ Preview như `abc123.mia999.pages.dev` và `xyz789.mia999.pag
 3. MIA nhập toàn bộ, mở lại cuộc gần nhất để chat tiếp ngay.
 
 Tệp xuất chứa nội dung hội thoại của người dùng, cần giữ riêng tư như một bản sao lưu cá nhân.
+
+## Khách và tài khoản miễn phí (bé Ngọc chốt 30/12/2026)
+
+Mô hình ChatGPT điều chỉnh cho MIA, không ép đăng ký:
+
+- **Khách chưa đăng ký:** trò chuyện ngay, nhiều cuộc trò chuyện, lịch sử tự lưu trên máy/trình duyệt đó, MIA nhớ tên và cách gọi thân thiết trong cuộc trò chuyện.
+- **Tài khoản miễn phí:** lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ, ghi chú bộ nhớ tự thêm (sửa/xóa được), và đồng bộ lịch sử giữa các thiết bị khi bảng `mia_chat_threads` trên Supabase được bật.
+
+Trạng thái thật: mã đồng bộ lịch sử tài khoản đã nối (kéo về, hợp nhất bản mới nhất, đẩy lên, xóa đồng bộ, RLS chỉ chủ tài khoản). Migration `supabase/migrations/20261230153000_mia_chat_threads.sql` cần được áp trên Supabase production thì đồng bộ mới sống; trước lúc đó giao diện ghi rõ "đồng bộ đang chờ bật trên máy chủ, lịch sử vẫn lưu trên máy này", không hứa đồng bộ chưa thật. Đăng ký tài khoản hoàn toàn miễn phí, trải nghiệm trước đăng ký sau cũng được.
