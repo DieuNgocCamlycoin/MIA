@@ -289,12 +289,12 @@ export function App({ path }: { path: string }) {
 								<h2>{t("Sáu năng lực cốt lõi", "Six core capabilities")}</h2>
 								<p>
 									{t(
-										"Các tính năng đang được phát triển.",
-										"These features are in development.",
+										"Trò chuyện với MIA ngay, không cần đăng nhập ở bản trải nghiệm.",
+										"Chat with MIA now; no sign-in needed in the experience build.",
 									)}
 								</p>
 								{list(capabilities)}
-								{cards(Object.entries(features), true)}
+								{cards(Object.entries(features), false)}
 							</div>
 						</section>
 						<section className="block">
@@ -312,8 +312,8 @@ export function App({ path }: { path: string }) {
 								<h2>{t("Hệ sinh thái LOVEHUB AI", "LOVEHUB AI Ecosystem")}</h2>
 								<p>{about}</p>
 								<h3>{t("Nhà sáng lập", "Founders")}</h3>Universal Father &amp;
-								Mother Camly Duong<h3>{t("Đồng sáng tạo", "Co-creator")}</h3>
-								Angel Diệu Ngọc
+								Mother Camly Duong<h3>{t("Đồng sáng tạo", "Co-creators")}</h3>
+								Angel Diệu Ngọc &amp; Angel Minh Trí
 							</div>
 						</section>
 					</>

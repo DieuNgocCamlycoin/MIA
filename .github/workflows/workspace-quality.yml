@@ -1,9 +1,9 @@
 name: Workspace quality gate
 on:
   push:
-    branches: [feat/mia-chat-pearl-workspace]
+    branches: [feat/mia-chat-pearl-workspace, feat/mia-intelligence-core-v1]
   pull_request:
-    branches: [main]
+    branches: [main, feat/mia-funding-2027-foundation]
 permissions:
   contents: read
 jobs:

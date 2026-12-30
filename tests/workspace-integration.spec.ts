@@ -62,3 +62,39 @@ test("mobile group picker filters missions without overflowing",async({page})=>{
  await expect(page.locator(".missionGroupToggle")).toHaveAttribute("aria-expanded","false");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("Chat reflects locked gateway without sending question to cloud",async({page})=>{
+ let posts=0;
+ await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"locked",angel:"locked",reason:"activation_pending"}}));
+ await page.route("**/api/intelligence/chat",route=>{posts++;return route.fulfill({status:503,json:{error:"activation_pending"}})});
+ await page.goto("/en/chat/");
+ await expect(page.locator(".miaGatewayStatus")).toHaveCount(0);
+ await expect(page.locator(".miaLeanIdeas button")).toHaveCount(4);
+ await expect(page.getByRole("button",{name:"Tools & modes"})).toHaveCount(0);
+ await expect(page.locator(".miaQuickActions")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:/on-device AI/i})).toHaveCount(0);
+ await expect(page.locator("body")).not.toContainText("Hugging Face");
+ await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
+ await page.getByRole("button",{name:"Send",exact:true}).click();
+ await expect(page.locator(".exchange")).toHaveCount(1);
+ expect(posts).toBe(0);
+});
+
+test("enabled gateway without cloud-chat build flag still sends nothing",async({page})=>{
+ let posts=0;
+ await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"enabled",angel:"locked",reason:"ready"}}));
+ await page.route("**/api/intelligence/chat",route=>{posts++;return route.fulfill({status:503,json:{error:"activation_pending"}})});
+ await page.goto("/en/chat/");
+ await expect(page.locator(".miaGatewayStatus")).toHaveCount(0);
+ await page.getByRole("textbox",{name:"Message"}).fill("Who is MIA?");
+ await page.getByRole("button",{name:"Send",exact:true}).click();
+ await expect(page.locator(".exchange")).toHaveCount(1);
+ expect(posts).toBe(0);
+});
+test("mobile chat composer fits without horizontal overflow",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route("**/api/intelligence/status",route=>route.fulfill({json:{cloud:"locked",angel:"locked",reason:"activation_pending"}}));
+ await page.goto("/chat/");
+ await expect(page.locator(".compose textarea")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

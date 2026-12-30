@@ -40,11 +40,26 @@ export async function published(q: string): Promise<Citation[]> {
 	}));
 }
 export async function watchUser(change: (id: string) => void) {
-	if (!cloud || !key) return;
+	if ((!cloud && !cloudChat) || !key) return;
 	const db = await connect(key);
 	return db.auth.onAuthStateChange((_, session) =>
 		change(session?.user.id ?? ""),
 	).data.subscription;
+}
+// Cloud chat stays off unless this deployment is explicitly built for it AND
+// the gateway reports enabled AND the user consents in the composer. It only
+// needs the publishable key for sign-in; it must NOT depend on VITE_MIA_CLOUD
+// (the separate cloud-data flag), or a pilot built with only
+// VITE_MIA_CLOUD_CHAT=enabled silently falls back to knowledge lookup.
+export const cloudChat = Boolean(
+	key && import.meta.env.VITE_MIA_CLOUD_CHAT === "enabled",
+);
+export async function cloudAccessToken(): Promise<string> {
+	if (!key || !cloudChat) return "";
+	const db = await connect(key);
+	const { data, error } = await db.auth.getSession();
+	if (error || !data.session?.user.id) return "";
+	return data.session.access_token ?? "";
 }
 export async function memories(owner: string) {
 	if (!key || !cloud) return "";

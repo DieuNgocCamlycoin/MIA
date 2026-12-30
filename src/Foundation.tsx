@@ -59,7 +59,55 @@ export function Foundations({ en }: { en: boolean }) {
 		</section>
 	);
 }
-export function Sources({ refs }: { refs: Citation[] }) {
+export function Sources({
+	refs,
+	compact = false,
+	en = false,
+}: {
+	refs: Citation[];
+	compact?: boolean;
+	en?: boolean;
+}) {
+	if (!refs.length) return null;
+	const links = (r: Citation) => (
+		<>
+			{/^\/knowledge\/[0-9a-f]{64}\/#p\d+$/.test(r.url) && (
+				<a href={r.url} target="_blank" rel="noreferrer">
+					{en ? "View source ↗" : "Xem đoạn nguồn ↗"}
+				</a>
+			)}
+			{/^\/lesson\/\?id=[a-f0-9-]{36}$/.test(r.url) && (
+				<a href={r.url} target="_blank" rel="noreferrer">
+					{en ? "Lesson ↗" : "Bài học ↗"}
+				</a>
+			)}
+			{r.origin?.startsWith("https://urantia.fun.rich/") && (
+				<a href={r.origin} target="_blank" rel="noreferrer">
+					Urantia.fun.rich ↗
+				</a>
+			)}
+		</>
+	);
+	if (compact) {
+		return (
+			<details className="reference referenceCompact">
+				<summary>
+					{en ? "References" : "Nguồn tham khảo"} · {refs.length}
+				</summary>
+				<div className="referenceList">
+					{refs.map((r, i) => (
+						<article className="referenceItem" key={r.url}>
+							<strong>
+								[{i + 1}] {r.title} · {r.lang.toUpperCase()}
+							</strong>
+							<blockquote lang={r.lang}>{r.excerpt}</blockquote>
+							<div className="referenceLinks">{links(r)}</div>
+						</article>
+					))}
+				</div>
+			</details>
+		);
+	}
 	return (
 		<>
 			{refs.map((r, i) => (
@@ -68,21 +116,7 @@ export function Sources({ refs }: { refs: Citation[] }) {
 						[{i + 1}] {r.title} · {r.lang.toUpperCase()}
 					</summary>
 					<blockquote lang={r.lang}>{r.excerpt}</blockquote>
-					{/^\/knowledge\/[0-9a-f]{64}\/#p\d+$/.test(r.url) && (
-						<a href={r.url} target="_blank" rel="noreferrer">
-							Xem đoạn nguồn · Source ↗{" "}
-						</a>
-					)}
-					{/^\/lesson\/\?id=[a-f0-9-]{36}$/.test(r.url) && (
-						<a href={r.url} target="_blank" rel="noreferrer">
-							Bài học ↗
-						</a>
-					)}{" "}
-					{r.origin?.startsWith("https://urantia.fun.rich/") && (
-						<a href={r.origin} target="_blank" rel="noreferrer">
-							Urantia.fun.rich ↗
-						</a>
-					)}
+					{links(r)}
 				</details>
 			))}
 		</>
@@ -195,7 +229,7 @@ export function Wisdom({ en }: { en: boolean }) {
 			</form>
 			<div role="status">{note}</div>
 			<a
-				href={`${en ? "/en" : ""}/chat/?book=${english ? "en" : "vi"}${ref ? `&ref=${ref}` : ""}`}
+				href={`${en ? "/en" : ""}/chat/?mode=research&book=${english ? "en" : "vi"}${ref ? `&ref=${ref}` : ""}`}
 			>
 				{t("Nghiên cứu cùng MIA", "Research with MIA")} →
 			</a>
