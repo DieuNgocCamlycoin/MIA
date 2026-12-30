@@ -711,3 +711,13 @@ button:hover {
 	height: auto;
 	padding: 12px 15px;
 }
+
+.miaAccessTiers{margin:14px auto;max-width:720px;text-align:left}
+.miaAccessIntro{margin:0 0 10px}
+.miaAccessGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.miaAccessGrid article{border:1px solid #eadab9;border-radius:16px;padding:12px 14px;background:linear-gradient(160deg,#fff 60%,#fff9e8)}
+.miaAccessGrid h3{margin:0 0 8px;font-size:16px}
+.miaAccessGrid ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.miaAccessNote{margin:10px 0 0}
+.miaAccessTiers.compact{max-width:640px;font-size:14px}
+@media(max-width:640px){.miaAccessGrid{grid-template-columns:minmax(0,1fr)}}

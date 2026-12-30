@@ -191,3 +191,14 @@ test("history auto-saves, restores after reload, reopens old chat and imports ac
 	await page.reload();
 	await expect(page.locator(".exchange")).toContainText("Câu ở bản cũ");
 });
+
+test("welcome explains guest and free account without forcing sign-up", async ({ page }) => {
+	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { cloud: "enabled", angel: "enabled", reason: "ready", experience: "public", requiresLogin: false } }));
+	await page.goto("/chat/");
+	const tiers = page.locator(".miaAccessTiers");
+	await expect(tiers).toContainText("không cần đăng ký");
+	await expect(tiers).toContainText("Khách chưa đăng ký");
+	await expect(tiers).toContainText("lịch sử tự lưu trên máy này");
+	await expect(tiers).toContainText("Tài khoản miễn phí");
+	await expect(tiers).toContainText("không ép đăng ký");
+});

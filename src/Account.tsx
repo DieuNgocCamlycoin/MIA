@@ -2,6 +2,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { projectUrl, validateKey } from "./backend";
+import { AccessTiers } from "./AccessTiers";
 const key = validateKey(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 let pending: Promise<SupabaseClient> | undefined;
 export function connect(publicKey: string) {
@@ -502,6 +503,7 @@ export function Account({ en }: { en: boolean }) {
 	return (
 		<div className="account">
 			<h2>{title}</h2>
+			{!user && <AccessTiers en={en} />}
 			{user && (
 				<div className="identity">
 					{user.email}

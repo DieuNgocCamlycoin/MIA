@@ -2,7 +2,8 @@ import {readIntelligenceStatus,gatewayEnabled,type IntelligenceStatus} from "./i
 import { saveArtifact } from "./artifacts";
 import { sensitive } from "./privacy";
 import { Sources } from "./Foundation";
-import { cloud, cloudChat, cloudAccessToken, published, watchUser } from "./Cloud";
+import { cloud, cloudChat, cloudAccessToken, deleteAccountHistory, published, pullAccountHistory, pushAccountHistory, watchUser } from "./Cloud";
+import { AccessTiers, type HistorySyncState } from "./AccessTiers";
 import { requestCloudAnswer } from "./cloud-chat";
 import { jobs } from "../governance/local";
 import { useEffect, useRef, useState } from "react";
@@ -133,6 +134,7 @@ export function Chat({ en }: { en: boolean }) {
 	const stop = useRef(false);
 	const turns = thread.turns;
 	const [owner, account] = useState("");
+	const [syncState, setSyncState] = useState<HistorySyncState>("guest");
 	useEffect(() => {
 		if (!cloud && !cloudChat) return;
 		let active = true,
@@ -192,6 +194,30 @@ export function Chat({ en }: { en: boolean }) {
 		set(target ?? blank());
 		setRestoredOwner(owner);
 	}, [historyLoaded, owner, restoredOwner, saved]);
+	// Free-account history sync: pull server threads, merge newest-wins with
+	// this device, push the merged set back. If the server table is not
+	// enabled yet, sync stays "pending" and history remains on this device.
+	useEffect(() => {
+		if (!historyLoaded) return;
+		if (!owner) { setSyncState("guest"); return; }
+		let active = true;
+		setSyncState("checking");
+		void pullAccountHistory<Turn>(owner).then(async (remote) => {
+			if (!active) return;
+			if (!remote) { setSyncState("pending"); return; }
+			const mine = saved.filter((x) => (x.ownerId ?? "") === owner);
+			const merged = mergeThreads(mine, remote);
+			for (const item of merged) {
+				try { localStorage.setItem(prefix + item.id, JSON.stringify(item)); } catch {}
+			}
+			saveList((old) => mergeThreads(old.filter((x) => (x.ownerId ?? "") !== owner), merged));
+			const ok = await pushAccountHistory(merged, owner);
+			if (active) setSyncState(ok ? "synced" : "pending");
+		});
+		return () => { active = false; };
+		// saved intentionally read once per owner change
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [historyLoaded, owner]);
 	// Auto-save every conversation, including direct Angel answers, on this
 	// origin. History stays in this browser unless the user exports it.
 	useEffect(() => {
@@ -206,6 +232,7 @@ export function Chat({ en }: { en: boolean }) {
 				localStorage.setItem(activePrefix + (owner || "anon"), item.id);
 				persistedSignature.current = signature;
 				saveList((old) => mergeThreads(old, [item]));
+				if (owner) void pushAccountHistory([item], owner).then((ok) => setSyncState(ok ? "synced" : "pending"));
 				const url = new URL(location.href);
 				url.searchParams.set("thread", item.id);
 				history.replaceState(null, "", url.pathname + url.search + url.hash);
@@ -271,6 +298,7 @@ export function Chat({ en }: { en: boolean }) {
 			localStorage.removeItem(prefix + x.id);
 			if (localStorage.getItem(activePrefix + (owner || "anon")) === x.id) localStorage.removeItem(activePrefix + (owner || "anon"));
 			saveList(saved.filter((s) => s.id !== x.id));
+			if (owner) void deleteAccountHistory(x.id, owner);
 			if (thread.id === x.id) set(blank());
 			say("");
 		} catch {
@@ -667,6 +695,7 @@ export function Chat({ en }: { en: boolean }) {
 								"Chat with MIA as a companion: learn, create, plan and turn knowledge into action.",
 							)}
 						</p>
+						<AccessTiers en={en} sync={owner ? syncState : "guest"} compact />
 						<div className="ideas miaLeanIdeas">
 							{ideas.map(([Icon, title]) => (
 								<button type="button" key={title} onClick={() => send(title)}>
@@ -911,7 +940,11 @@ export function Chat({ en }: { en: boolean }) {
 					</div>
 					{panel === "history" && <>
 					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
-					<p className="miaHistoryCaption">{t("MIA tự lưu mọi cuộc trò chuyện trên tên miền này và mở lại cuộc đang nói sau nâng cấp. Tên miền ổn định nhất là mia.fun.rich; bản Preview khác tên miền thì xuất lịch sử ở bản cũ rồi nhập ở bản mới.", "MIA auto-saves every conversation on this domain and reopens the current one after upgrades. The stable domain is mia.fun.rich; for a Preview on another domain, export history from the old build and import it into the new one.")}</p>
+					<p className="miaHistoryCaption">{owner
+						? syncState === "synced"
+							? t("Tài khoản miễn phí: lịch sử đang đồng bộ với tài khoản của bạn, đăng nhập máy khác là chat tiếp được. MIA cũng tự lưu trên máy này và mở lại cuộc đang nói sau nâng cấp.", "Free account: history is syncing with your account; sign in on another device to continue. MIA also auto-saves on this device and reopens the current chat after upgrades.")
+							: t("Tài khoản miễn phí: đồng bộ lịch sử đang chờ bật trên máy chủ, lúc này lịch sử tự lưu trên máy này và mở lại cuộc đang nói sau nâng cấp. Tên miền ổn định nhất là mia.fun.rich.", "Free account: history sync is waiting to be enabled on the server; for now history auto-saves on this device and reopens the current chat after upgrades. The stable domain is mia.fun.rich.")
+						: t("Khách chưa đăng ký: MIA tự lưu mọi cuộc trò chuyện trên máy này và mở lại cuộc đang nói sau nâng cấp, không cần tài khoản. Tên miền ổn định nhất là mia.fun.rich; bản Preview khác tên miền thì xuất lịch sử ở bản cũ rồi nhập ở bản mới.", "Guest: MIA auto-saves every conversation on this device and reopens the current one after upgrades, no account needed. The stable domain is mia.fun.rich; for a Preview on another domain, export history from the old build and import it into the new one.")}</p>
 					<div className="miaHistoryTools">
 						<button type="button" disabled={busy} onClick={exportAllHistory}><Download />{t("Xuất lịch sử", "Export history")}</button>
 						<button type="button" disabled={busy} onClick={() => importInput.current?.click()}><Upload />{t("Nhập lịch sử", "Import history")}</button>
