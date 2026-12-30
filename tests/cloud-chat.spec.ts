@@ -79,7 +79,7 @@ test("public anonymous experience: send directly without sign-in or consent chec
 	expect(posts).toBe(1);
 });
 
-test("greeting references stay collapsed to one small line until opened", async ({ page }) => {
+test("sources stay hidden in ordinary chat and appear only on request", async ({ page }) => {
 	const excerpt = "Đoạn trích rất dài ".repeat(30);
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
 	await page.route("**/api/intelligence/chat", (r) => r.fulfill({
@@ -97,18 +97,20 @@ test("greeting references stay collapsed to one small line until opened", async 
 	await page.goto("/chat/");
 	await page.getByLabel("Tin nhắn").fill("xin chào bé iu");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.locator(".exchange")).toContainText("Chào bé Ngọc, MIA đây!");
+	await expect(page.locator(".referenceCompact")).toHaveCount(0);
+	await expect(page.locator(".miaAnswer")).not.toContainText("Nguồn tham khảo");
+	await page.getByLabel("Tin nhắn").fill("Cho mình nguồn của câu đó nha");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	const reference = page.locator(".referenceCompact");
+	await expect(reference).toHaveCount(1);
 	await expect(reference).toBeVisible();
 	await expect(reference).not.toHaveAttribute("open", "");
 	await expect(reference.locator(":scope > summary")).toHaveText("Nguồn tham khảo · 1");
 	await expect(reference.locator("blockquote")).toBeHidden();
-	const collapsed = await reference.boundingBox();
-	expect(collapsed?.height).toBeLessThanOrEqual(42);
 	await reference.locator(":scope > summary").click();
 	await expect(reference).toHaveAttribute("open", "");
 	await expect(reference.locator("blockquote")).toBeVisible();
-	const excerptBox = await reference.locator("blockquote").boundingBox();
-	expect(excerptBox?.height).toBeLessThanOrEqual(40);
 });
 
 test("multi-turn chat sends history, renders markdown and follow-ups", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import { messages } from "../governance/context";
 import { miaPersonalityVersion } from "../governance/personality";
+import { wantsSources } from "../src/source-intent";
 
 test("personality layer reaches MIA system prompt", () => {
 	const system = messages(false, "General", 0, "Xin chào MIA nha", [], "", [])[0].content;
@@ -14,4 +15,18 @@ test("personality layer reaches MIA system prompt", () => {
 	expect(system).toContain("remember what the user has already settled");
 	expect(system).toContain("Never score or rank anyone's spirituality");
 	expect(system).toContain("truthful about being AI");
+});
+
+test("sources are shown only on request, research or Urantia work", () => {
+	const system = messages(false, "General", 0, "Xin chào MIA nha", [], "", [])[0].content;
+	expect(system).toContain("Do not attach sources, citations, reference numbers or a source list in ordinary chat");
+	expect(wantsSources("xin chào bé iu")).toBe(false);
+	expect(wantsSources("MIA là ai?")).toBe(false);
+	expect(wantsSources("Cho mình nguồn cảm hứng hôm nay")).toBe(false);
+	expect(wantsSources("Cho mình nguồn của câu đó nha")).toBe(true);
+	expect(wantsSources("Trích nguyên văn giúp mình")).toBe(true);
+	expect(wantsSources("Please show your sources")).toBe(true);
+	expect(wantsSources("Nghiên cứu chủ đề này", 1)).toBe(true);
+	expect(wantsSources("Sách Urantia nói gì về Cha?")).toBe(true);
+	expect(wantsSources("Paper 1 nói gì?")).toBe(true);
 });

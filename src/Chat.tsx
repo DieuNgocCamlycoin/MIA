@@ -39,12 +39,14 @@ import {
 import Markdown from "react-markdown";
 import { content } from "./data";
 import { lookup, normalize, type Citation } from "./knowledge";
+import { wantsSources } from "./source-intent";
 import "./chat.css";
 
 type Turn = {
 	personal?: boolean;
 	deliverable?: number;
 	refs?: Citation[];
+	showRefs?: boolean;
 	jobId?: number;
 	started?: number;
 	result?: "done" | "failed" | "blocked" | "stopped" | "working";
@@ -236,7 +238,7 @@ export function Chat({ en }: { en: boolean }) {
 					turns
 						.map(
 							(x) =>
-								`${t("Bạn", "You")}\n${x.q}\n\nMIA\n${x.a}${x.refs?.map((r) => `\n${r.title} · https://mia.fun.rich${r.url}\n${r.excerpt}`).join("\n") ?? ""}${x.source ? `\nhttps://mia.fun.rich/${en ? "en/" : ""}${x.source}/` : ""}`,
+								`${t("Bạn", "You")}\n${x.q}\n\nMIA\n${x.a}${x.showRefs ? x.refs?.map((r) => `\n${r.title} · https://mia.fun.rich${r.url}\n${r.excerpt}`).join("\n") ?? "" : ""}${x.showRefs && x.source ? `\nhttps://mia.fun.rich/${en ? "en/" : ""}${x.source}/` : ""}`,
 						)
 						.join("\n\n"),
 				],
@@ -279,6 +281,7 @@ export function Chat({ en }: { en: boolean }) {
 					...previous,
 					{
 						...turn,
+						showRefs: turn.showRefs ?? wantsSources(q, task),
 						jobId: task,
 						started,
 						result: turn.result ?? (turn.deliverable ? "done" : "working"),
@@ -329,6 +332,7 @@ export function Chat({ en }: { en: boolean }) {
 							q,
 							a: result.answer,
 							refs: result.references,
+							showRefs: wantsSources(q, task),
 							jobId: task,
 							started,
 							result: "done" as const,
@@ -617,12 +621,12 @@ export function Chat({ en }: { en: boolean }) {
 											{x.a}
 										</Markdown>
 										)}
-										{x.source && Object.hasOwn(labels, x.source) && (
+										{x.showRefs && x.source && Object.hasOwn(labels, x.source) && (
 											<a href={`${(en ? "/en/" : "/") + x.source}/`}>
 												{t("Nguồn", "Source")} · {labels[x.source]}
 											</a>
 										)}
-										{x.refs && <Sources refs={x.refs} compact en={en} />}
+										{x.showRefs && x.refs && <Sources refs={x.refs} compact en={en} />}
 										{x.deliverable && jobs[x.deliverable] && (
 											<div>
 												<strong>

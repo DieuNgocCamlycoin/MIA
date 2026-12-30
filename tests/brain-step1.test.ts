@@ -14,8 +14,8 @@ test("source policy: natural answers, cite on request or verbatim", () => {
 	const system = messages(false, "General", 0, "Cha là ai?", [], "", [])[0].content;
 	expect(system).toContain("196 Urantia papers");
 	expect(system).toContain("Angel AI learns each day");
-	expect(system).toContain("Sources are not mandatory in every answer");
-	expect(system).toContain("when the user asks for it");
+	expect(system).toContain("Do not attach sources, citations, reference numbers or a source list in ordinary chat");
+	expect(system).toContain("when the user asks for a source, citation or verification");
 	expect(system).toContain("quoting verbatim");
 	expect(system).toContain("never invent a source");
 });
