@@ -567,5 +567,76 @@ export const missionGroups = [
         "outputEn": "Transparent models without guaranteed returns"
       }
     ]
-  }
+  },
+{
+  "id": 9,
+  "name": "FUN 2027 – Resource Development",
+  "vi": "Phát triển nguồn lực FUN 2027",
+  "missions": [
+    {
+      "id": 65,
+      "name": "Global Grants",
+      "goal": "Tìm tài trợ toàn cầu từ nguồn chính thức",
+      "output": "Hồ sơ cơ hội, điều kiện, hạn nộp và nguồn",
+      "goalEn": "Research global grants from official sources",
+      "outputEn": "Opportunity records, eligibility, deadlines and sources"
+    },
+    {
+      "id": 66,
+      "name": "Foundations & Philanthropy",
+      "goal": "Nghiên cứu quỹ từ thiện và nhà tài trợ",
+      "output": "Danh sách quỹ phù hợp có bằng chứng",
+      "goalEn": "Research foundations and philanthropy",
+      "outputEn": "Evidence-backed foundation shortlist"
+    },
+    {
+      "id": 67,
+      "name": "Corporate Sponsorship",
+      "goal": "Nghiên cứu chương trình bảo trợ doanh nghiệp",
+      "output": "Đề xuất hợp tác để duyệt",
+      "goalEn": "Research corporate sponsorship programs",
+      "outputEn": "Partnership proposals for review"
+    },
+    {
+      "id": 68,
+      "name": "Technology Credits",
+      "goal": "Tìm tín dụng AI, Cloud, GPU và hosting",
+      "output": "Cơ hội đã xác minh, điều kiện và hạn nộp",
+      "goalEn": "Discover AI, cloud, GPU and hosting credits",
+      "outputEn": "Verified opportunities, eligibility and deadlines"
+    },
+    {
+      "id": 69,
+      "name": "Innovation Challenges",
+      "goal": "Tìm cuộc thi và chương trình đổi mới",
+      "output": "Danh sách chương trình và yêu cầu dự thi",
+      "goalEn": "Research innovation challenges",
+      "outputEn": "Programs and entry requirements"
+    },
+    {
+      "id": 70,
+      "name": "Strategic Partnerships",
+      "goal": "Nghiên cứu tổ chức và đối tác chiến lược",
+      "output": "Danh sách đối tác và đề xuất hợp tác",
+      "goalEn": "Research strategic partner organizations",
+      "outputEn": "Partner shortlist and draft proposals"
+    },
+    {
+      "id": 71,
+      "name": "Gift Economy Resources",
+      "goal": "Nghiên cứu đóng góp tự nguyện và nguồn lực phi tài chính",
+      "output": "Đề xuất đóng góp minh bạch, không cam kết",
+      "goalEn": "Research voluntary and nonfinancial contributions",
+      "outputEn": "Transparent contribution proposals, no commitments"
+    },
+    {
+      "id": 72,
+      "name": "Proposal & Impact Planning",
+      "goal": "Đối chiếu dự án, soạn hồ sơ và tiêu chí tác động",
+      "output": "Bản thảo hồ sơ, ngân sách và bằng chứng để duyệt",
+      "goalEn": "Match projects, draft proposals and impact criteria",
+      "outputEn": "Draft proposal, budget and evidence for approval"
+    }
+  ]
+}
 ];

@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, writeFile, rm } from "node:fs/promises";
 import { bucket, terms } from "../src/knowledge.ts";
 const names = new Map(
 	Object.entries({
+		"fun-funding-mission-2027-vi.md": "FUN Funding Mission & Operation System 2027",
 		"fun-ai-agent-constitution-en.md": "FUN AI Agent Constitution",
 		"fun-ai-agent-constitution-vi.md": "Hiến pháp FUN AI Agent",
 		"fun-kingdom-manifesto.txt": "FUN Kingdom Manifesto",

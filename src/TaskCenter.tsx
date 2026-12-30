@@ -29,7 +29,7 @@ export function TaskCenter({ en }: { en: boolean }) {
 	const [filter,setFilter]=useState("");
 	const [storageReady,setStorageReady]=useState(false);
 	const storageKey="mia:task-drafts:1";
-	useEffect(()=>{try{const raw=JSON.parse(sessionStorage.getItem(storageKey)||"[]");if(Array.isArray(raw))setDrafts(raw.slice(0,50).filter(x=>x&&typeof x.id==="string"&&typeof x.project==="string"&&x.project.length<=100&&typeof x.goal==="string"&&x.goal.length<=4000&&typeof x.output==="string"&&x.output.length<=500&&["research","writing","planning","learning"].includes(x.kind)&&Number.isInteger(x.missionId)&&x.missionId>=0&&x.missionId<=64&&!sensitive(x.project+" "+x.goal+" "+x.output)));setStorageReady(true)}catch{}},[]);
+	useEffect(()=>{try{const raw=JSON.parse(sessionStorage.getItem(storageKey)||"[]");if(Array.isArray(raw))setDrafts(raw.slice(0,50).filter(x=>x&&typeof x.id==="string"&&typeof x.project==="string"&&x.project.length<=100&&typeof x.goal==="string"&&x.goal.length<=4000&&typeof x.output==="string"&&x.output.length<=500&&["research","writing","planning","learning"].includes(x.kind)&&Number.isInteger(x.missionId)&&(x.missionId===0||missionGroups.some(g=>g.missions.some(m=>m.id===x.missionId)))&&!sensitive(x.project+" "+x.goal+" "+x.output)));setStorageReady(true)}catch{}},[]);
 	const [missionId, setMissionId] = useState(0);
 	const mission = missionGroups.flatMap(g=>g.missions).find(m=>m.id===missionId);
 	useEffect(()=>{ const raw=new URLSearchParams(location.search).get("mission"); if(!raw || !/^\d{1,2}$/.test(raw))return; const m=missionGroups.flatMap(g=>g.missions).find(m=>m.id===Number(raw)); if(!m)return; setMissionId(m.id); setGoal(en?m.goalEn:m.goal); setOutput(en?m.outputEn:m.output); },[en]);

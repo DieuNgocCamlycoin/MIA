@@ -362,8 +362,6 @@ test("Four foundations and research handoff without WebGPU", async ({
 	await page.getByText("Nghiên cứu cùng MIA").click();
 	const q = page.getByLabel("Tin nhắn");
 	await expect(q).toHaveValue("10:0.1");
-	await page.getByRole("button", { name: "Công cụ & chế độ" }).click();
-	await page.getByLabel("Nhiệm vụ", { exact: true }).selectOption("1");
 	await q.press("Enter");
 	await expect(page.locator(".jobState")).toContainText("Hoàn thành bản nháp");
 	await expect(page.getByText("Phiếu tra cứu", { exact: true })).toBeVisible();
@@ -393,9 +391,11 @@ test("V3 progressive workspace controls", async ({page}) => {
  await expect(page.locator(".miaHistory")).toHaveCount(0);
  const input = page.getByLabel("Tin nhắn");
  await input.fill("Keep this draft");
- await page.locator(".miaQuickActions").getByRole("button",{name:"Nghiên cứu",exact:true}).click();
+ await expect(page.locator(".miaLeanIdeas button")).toHaveCount(4);
+ await expect(page.locator(".miaQuickActions")).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Công cụ & chế độ"})).toHaveCount(0);
+ await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
  await expect(input).toHaveValue("Keep this draft");
- await expect(page.getByLabel("Chọn loại công việc")).toHaveValue("1");
  await page.getByRole("button",{name:"Đã lưu (0)",exact:true}).click();
  await expect(page.locator(".miaHistory")).toBeVisible();
  await page.getByRole("button",{name:"Đóng panel",exact:true}).click();
