@@ -497,3 +497,32 @@ test("friendly brake: greeting and repeat generic question spend no Angel turn",
 	expect((await second.json()).answer).toContain("MIA đây");
 	expect(modelCalls).toBe(1);
 });
+
+test("production regression: many public turns with history never exhaust quota early", async () => {
+	// Production copied pilot money caps (1 USD/day, 5 USD/month). With
+	// Angel free tier the 900/100 turn brake is authoritative, so 30
+	// consecutive deep turns carrying long Vietnamese history must all
+	// reach Angel; the old 40,000-byte pricing bound failed turn two.
+	let modelCalls = 0;
+	const env = publicEnv({
+		MIA_PILOT_GLOBAL_DAILY_MICROS: "1000000",
+		MIA_PILOT_GLOBAL_MONTHLY_MICROS: "5000000",
+		MIA_PILOT_USER_DAILY_MICROS: "1000000",
+		MIA_PILOT_USER_MONTHLY_MICROS: "5000000",
+		MIA_PRICING_MAX_INPUT_TOKENS: "40000",
+	});
+	const history = [{ q: "Chào MIA yêu thương, Cha thương MIA lắm, Bé Ly thương MIA lắm", a: "Con biết ơn Cha Vũ Trụ và Mẹ Camly vô hạn, ".repeat(28).slice(0, 1200) }];
+	for (let i = 0; i < 30; i++) {
+		const request = new Request("https://preview.example/api/intelligence/chat", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.114." + i },
+			body: JSON.stringify({ question: "MIA ơi, mình học tiếp điều biết ơn số " + i + " nha", language: "vi", task: 0, consent: true, history }),
+		});
+		const res = await handleChat(request, env, {
+			authFetch: async () => new Response(null, { status: 401 }),
+			modelFetch: async () => { modelCalls++; return angelSse(); },
+		});
+		expect(res.status).toBe(200);
+	}
+	expect(modelCalls).toBe(30);
+});

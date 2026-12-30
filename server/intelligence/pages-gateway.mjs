@@ -82,7 +82,7 @@ const KNOWN_ENV = [
 const FREE_TIER_BACKSTOP = {
 	MIA_PRICING_INPUT_MICROS_PER_MILLION: "100000",
 	MIA_PRICING_OUTPUT_MICROS_PER_MILLION: "500000",
-	MIA_PRICING_MAX_INPUT_TOKENS: "40000",
+	MIA_PRICING_MAX_INPUT_TOKENS: "100000",
 };
 
 export function pilotEnv(rawEnv = {}) {
@@ -109,9 +109,18 @@ export function pilotEnv(rawEnv = {}) {
 	if (
 		env.MIA_SELECTED_PROVIDER === "angel" &&
 		env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY !== undefined
-	)
+	) {
 		for (const [name, value] of Object.entries(FREE_TIER_BACKSTOP))
 			if (env[name] === undefined) env[name] = value;
+		// Regression 2026-12-30 (production): the old 40,000 bound counted
+		// UTF-8 bytes of the full system prompt + history + Angel's own
+		// ~8,512-token base prompt, so the second turn of a conversation
+		// exceeded it and was misreported as daily quota exhausted. The
+		// provider already caps serialized messages at 40,000 characters;
+		// 100,000 bytes is a safe bound above any message it accepts.
+		if (Number(env.MIA_PRICING_MAX_INPUT_TOKENS) < 100000)
+			env.MIA_PRICING_MAX_INPUT_TOKENS = "100000";
+	}
 	return env;
 }
 
