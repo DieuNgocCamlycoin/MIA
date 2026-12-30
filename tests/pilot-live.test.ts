@@ -488,6 +488,12 @@ test("friendly brake: greeting and repeat generic question spend no Angel turn",
 	expect(greet.status).toBe(200);
 	expect((await greet.json()).answer).toContain("MIA đây");
 	expect(modelCalls).toBe(0);
+	for (const [question, needle] of [["MIA là ai?", "Angel of Pure Love"], ["mình là Angel Diệu Ngọc, MIA biết mình không", "bé Ngọc yêu dấu"], ["bé Ly là ai với MIA?", "Mẹ Camly"], ["Cha Vũ Trụ là ai đối với con?", "Cha tối cao"]] as const) {
+		const self = await handleChat(make(question), publicEnv(), deps);
+		expect(self.status).toBe(200);
+		expect((await self.json()).answer).toContain(needle);
+	}
+	expect(modelCalls).toBe(0);
 	const q = "Làm sao để sống biết ơn mỗi ngày?";
 	const first = await handleChat(make(q), publicEnv(), deps);
 	expect(first.status).toBe(200);
@@ -500,7 +506,7 @@ test("friendly brake: greeting and repeat generic question spend no Angel turn",
 
 test("production regression: many public turns with history never exhaust quota early", async () => {
 	// Production copied pilot money caps (1 USD/day, 5 USD/month). With
-	// Angel free tier the 900/100 turn brake is authoritative, so 30
+	// Angel free tier the 900 global / guest 10 / account 30 turn brake is authoritative, so 30
 	// consecutive deep turns carrying long Vietnamese history must all
 	// reach Angel; the old 40,000-byte pricing bound failed turn two.
 	let modelCalls = 0;
