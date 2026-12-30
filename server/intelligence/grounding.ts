@@ -15,7 +15,7 @@ export function assetReader(assets:AssetBinding):KnowledgeReader {
   return parsed as T;
  };
 }
-export async function prepareGroundedChat(assets:AssetBinding,input:{question:string;language:"vi"|"en";task:number}){
+export async function prepareGroundedChat(assets:AssetBinding,input:{question:string;language:"vi"|"en";task:number;history?:{q:string;a:string}[]}){
  if(!input.question.trim()||input.question.length>4000||!["vi","en"].includes(input.language)||!Number.isInteger(input.task)||input.task<0||input.task>4)throw Error("input");
  const en=input.language==="en";
  const book=/\burantia\b|\bpaper \d+|\b\d{1,3}:\d+\.\d+\b/.test(normalize(input.question))||/\b\d{1,3}:\d+\.\d+\b/.test(input.question);
@@ -30,5 +30,5 @@ export async function prepareGroundedChat(assets:AssetBinding,input:{question:st
   refs=[];
  }
  if((book||input.task===1)&&!refs.length)throw Error("insufficient evidence");
- return {messages:messages(en,book?"Urantia":"General",input.task,input.question,refs,"",[]),references:refs};
+ return {messages:messages(en,book?"Urantia":"General",input.task,input.question,refs,"",input.history??[]),references:refs};
 }

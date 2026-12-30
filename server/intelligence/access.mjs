@@ -47,10 +47,19 @@ export async function readChatInput(request){
  if(request.headers.get("Origin")!==new URL(request.url).origin)throw Error("origin");
  const reader=request.body?.getReader();if(!reader)throw Error("input");
  const decoder=new TextDecoder("utf-8",{fatal:true});let size=0,text="";
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384)throw Error("input");text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32768)throw Error("input");text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
  let data; try{data=JSON.parse(text);}catch{throw Error("input");}
- if(!data||typeof data!=="object"||Array.isArray(data)||Object.keys(data).some(k=>!["question","language","task","consent"].includes(k)))throw Error("input");
+ if(!data||typeof data!=="object"||Array.isArray(data)||Object.keys(data).some(k=>!["question","language","task","consent","history"].includes(k)))throw Error("input");
  if(typeof data.question!=="string"||!data.question.trim()||data.question.length>4000||!["vi","en"].includes(data.language)||!Number.isInteger(data.task)||data.task<0||data.task>4)throw Error("input");
  if(data.consent!==undefined&&typeof data.consent!=="boolean")throw Error("input");
- return {question:data.question.trim(),language:data.language,task:data.task,consent:data.consent===true};
+ const history=data.history??[];
+ if(!Array.isArray(history)||history.length>6)throw Error("input");
+ let historyChars=0;
+ for(const turn of history){
+  if(!turn||typeof turn!=="object"||Array.isArray(turn)||Object.keys(turn).some(k=>!["q","a"].includes(k)))throw Error("input");
+  if(typeof turn.q!=="string"||typeof turn.a!=="string"||!turn.q.trim()||!turn.a.trim()||turn.q.length>600||turn.a.length>1200)throw Error("input");
+  historyChars+=turn.q.length+turn.a.length;
+ }
+ if(historyChars>8000)throw Error("input");
+ return {question:data.question.trim(),language:data.language,task:data.task,consent:data.consent===true,history:history.map(x=>({q:x.q.trim(),a:x.a.trim()}))};
 }

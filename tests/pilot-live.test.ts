@@ -444,3 +444,29 @@ test("network failure reports fetch stage code", async () => {
 	expect(res.status).toBe(502);
 	expect(await res.json()).toEqual({ error: "cloud_error", reason: "upstream_network_fetch" });
 });
+
+test("recent conversation history reaches Angel as prior turns", async () => {
+	let sent: { messages: { role: string; content: string }[] } | undefined;
+	const request = new Request("https://preview.example/api/intelligence/chat", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.10" },
+		body: JSON.stringify({
+			question: "Vậy mình học tiếp câu đó nha",
+			language: "vi",
+			task: 0,
+			consent: true,
+			history: [{ q: "Dạy mình chào bằng tiếng Anh", a: "Hello means xin chào." }],
+		}),
+	});
+	const res = await handleChat(request, publicEnv(), {
+		authFetch: async () => new Response(null, { status: 401 }),
+		modelFetch: async (_url: string, init: { body: string }) => {
+			sent = JSON.parse(init.body);
+			return angelSse();
+		},
+	});
+	expect(res.status).toBe(200);
+	expect(sent?.messages.some((m) => m.role === "user" && m.content.includes("Dạy mình chào"))).toBe(true);
+	expect(sent?.messages.some((m) => m.role === "assistant" && m.content.includes("Hello means"))).toBe(true);
+	expect(sent?.messages[0].content).toContain("never ask which language");
+});

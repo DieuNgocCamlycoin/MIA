@@ -78,3 +78,52 @@ test("public anonymous experience: send directly without sign-in or consent chec
 	await expect(page.locator(".exchange")).toContainText("Chào bạn, MIA đây!");
 	expect(posts).toBe(1);
 });
+
+test("multi-turn chat sends history, renders markdown and follow-ups", async ({ page }) => {
+	const bodies: Record<string, unknown>[] = [];
+	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
+	await page.route("**/api/intelligence/chat", (r) => {
+		bodies.push(r.request().postDataJSON());
+		return r.fulfill({ json: { answer: "**Chào bé Ngọc**\n\n- MIA nhớ ngữ cảnh\n- MIA trả lời đẹp", references: [], requestId: "123e4567-e89b-42d3-a456-426614174000" } });
+	});
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("Dạy mình chào bằng tiếng Anh");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.locator(".miaAnswer strong")).toContainText("Chào bé Ngọc");
+	await expect(page.locator(".miaAnswer li")).toHaveCount(2);
+	await page.getByLabel("Tin nhắn").fill("Vậy mình học tiếp nha");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.locator(".exchange")).toHaveCount(2);
+	expect(bodies[1].history).toEqual([
+		{ q: "Dạy mình chào bằng tiếng Anh", a: "**Chào bé Ngọc**\n\n- MIA nhớ ngữ cảnh\n- MIA trả lời đẹp" },
+	]);
+	await page.getByRole("button", { name: "Cho mình một ví dụ thực tế" }).click();
+	await expect(page.locator(".exchange")).toHaveCount(3);
+	expect(bodies[2].question).toBe("Cho mình một ví dụ thực tế");
+});
+
+test("queue: send 3 more messages while MIA is thinking, none lost", async ({ page }) => {
+	const bodies: Record<string, unknown>[] = [];
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => { release = resolve; });
+	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
+	await page.route("**/api/intelligence/chat", async (r) => {
+		bodies.push(r.request().postDataJSON());
+		if (bodies.length === 1) await gate;
+		return r.fulfill({ json: { answer: "MIA trả lời " + bodies.length, references: [], requestId: "123e4567-e89b-42d3-a456-426614174000" } });
+	});
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("Câu đầu tiên");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	for (const text of ["Tin chờ một", "Tin chờ hai", "Tin chờ ba"]) {
+		await page.getByLabel("Tin nhắn").fill(text);
+		await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	}
+	await expect(page.locator(".miaQueue")).toContainText("Đang chờ MIA đọc");
+	await expect(page.locator(".miaQueueItem")).toHaveCount(3);
+	release();
+	await expect(page.locator(".exchange")).toHaveCount(2);
+	expect(bodies).toHaveLength(2);
+	expect(bodies[1].question).toBe("Tin chờ một\nTin chờ hai\nTin chờ ba");
+	await expect(page.locator(".miaQueue")).toHaveCount(0);
+});

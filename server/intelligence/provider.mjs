@@ -36,7 +36,7 @@ export async function infer({env, provider, messages, authorize, fetcher=fetch, 
   const angel=provider==="angel";
   // Owner confirmed 28/12/2026: no P2 gate; she holds Angel AI API access.
   if (angel && env.ANGEL_AI_ACCESS_CONFIRMED !== "true") throw new Error("disabled");
-  if (!Array.isArray(messages)||messages.length>9||JSON.stringify(messages).length>40000) throw new Error("input");
+  if (!Array.isArray(messages)||messages.length>15||JSON.stringify(messages).length>40000) throw new Error("input");
   if(signal?.aborted) throw new Error("aborted");
   const plan=angel?angelPlan(env):independentPlan(env);
   if(typeof authorize!=="function"||!await authorize({provider,maxOutputTokens:512})) throw new Error("authorization");

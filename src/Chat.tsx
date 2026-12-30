@@ -118,6 +118,8 @@ export function Chat({ en }: { en: boolean }) {
 	const [useCloud] = useState(false);
 	const cloudAbort = useRef<AbortController | null>(null);
 	const [busy, working] = useState(false);
+	const [queued, setQueued] = useState<string[]>([]);
+	const draining = useRef(false);
 	const box = useRef<HTMLDivElement>(null);
 	const stop = useRef(false);
 	const turns = thread.turns;
@@ -249,7 +251,15 @@ export function Chat({ en }: { en: boolean }) {
 	}
 	async function send(raw: string, retry = false) {
 		const q = raw.trim();
-		if (!q || busy) return;
+		if (!q) return;
+		if (busy && !retry) {
+			if (q.length > 1200) { say(t("Tối đa 1200 ký tự mỗi câu hỏi.", "Maximum 1200 characters per question.")); return; }
+			if (sensitive(q)) { say(t("Hãy xóa mật khẩu hoặc khóa bí mật trước khi gửi.", "Remove passwords or secret keys before sending.")); return; }
+			setQueued((old) => [...old, q]);
+			write("");
+			say(t("Đã xếp hàng, MIA sẽ đọc ngay khi trả lời xong.", "Queued; MIA will read it as soon as she finishes."));
+			return;
+		}
 		if(q.length>1200){say(t("Tối đa 1200 ký tự mỗi câu hỏi.","Maximum 1200 characters per question."));return;}
 		if (sensitive(q)) {
 			say(
@@ -297,12 +307,18 @@ export function Chat({ en }: { en: boolean }) {
 			try {
 				const token = await cloudAccessToken();
 				if (!token && gateway !== "enabled-public-anon") throw Error("authorization");
+				const history = previous
+					.filter((x) => x.q && x.a && x.result !== "blocked" && !sensitive(x.q + " " + x.a))
+					.slice(-6)
+					.map((x) => ({ q: x.q, a: x.a }));
 				const result = await requestCloudAnswer(
 					q,
 					en ? "en" : "vi",
 					task,
 					token,
 					controller.signal,
+					fetch,
+					history,
 				);
 				if (stop.current) return;
 				set({
@@ -470,6 +486,14 @@ export function Chat({ en }: { en: boolean }) {
 			working(false);
 		}
 	}
+	useEffect(() => {
+		if (busy || !queued.length || draining.current) return;
+		draining.current = true;
+		const merged = queued.join("\n");
+		setQueued([]);
+		void send(merged).finally(() => { draining.current = false; });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [busy, queued]);
 	const retry = t("Thử lại", "Retry");
 	return (
 		<section className={["talk miaPearl", open ? "hasArchive" : "", railExpanded ? "wideRail" : "", mobile ? "miaMobile" : ""].join(" ")}>
@@ -578,14 +602,21 @@ export function Chat({ en }: { en: boolean }) {
 								)}
 								<div className="reply">
 									<img src="/brand/mia-hero.webp" alt="MIA" />
-									<div>
+									<div className="miaAnswer">
+										{busy && i === turns.length - 1 && !x.a ? (
+											<p className="miaTyping" role="status" aria-label={t("MIA đang nghĩ", "MIA is thinking")}>
+												<span>{t("MIA đang nghĩ", "MIA is thinking")}</span>
+												<i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
+											</p>
+										) : (
 										<Markdown
 											skipHtml
 											disallowedElements={["img", "a"]}
 											unwrapDisallowed
 										>
-											{x.a || (busy ? "…" : "")}
+											{x.a}
 										</Markdown>
+										)}
 										{x.source && Object.hasOwn(labels, x.source) && (
 											<a href={`${(en ? "/en/" : "/") + x.source}/`}>
 												{t("Nguồn", "Source")} · {labels[x.source]}
@@ -641,6 +672,20 @@ export function Chat({ en }: { en: boolean }) {
 										)}
 										<div className="replyActions">
 											{!busy && !x.personal && !turns.some(y=>y.personal) && x.result === "done" && !!x.deliverable && x.a && !sensitive(x.q+" "+x.a) && <button type="button" onClick={()=>{if(!confirm(t("Lưu bản nháp vào thư viện trong tab này? Không lưu nội dung riêng tư.","Save this draft in the tab library? Do not store private content.")))return;try{const added=saveArtifact(x.q,x.a);say(added?t("Đã lưu sản phẩm.","Artifact saved."):t("Sản phẩm đã có trong thư viện.","Artifact already saved."))}catch{say(t("Không lưu được sản phẩm.","Could not save artifact."))}}}><Save/>{t("Lưu sản phẩm","Save artifact")}</button>}
+											{!busy && (
+												<button
+													type="button"
+													aria-label={t("Sửa câu hỏi", "Edit question")}
+													onClick={() => {
+														set({ ...thread, turns: turns.slice(0, i) });
+														write(x.q);
+														say(t("Đã đưa câu hỏi về ô nhập để bạn sửa và gửi lại.", "Question restored to the composer for editing."));
+														document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus();
+													}}
+												>
+													<PenLine />
+												</button>
+											)}
 											<button
 												type="button"
 												aria-label={t("Sao chép", "Copy")}
@@ -672,6 +717,19 @@ export function Chat({ en }: { en: boolean }) {
 								</div>
 							</div>
 						))}
+						{!busy && turns.at(-1)?.result === "done" && (
+							<div className="miaFollowUps" aria-label={t("Gợi ý tiếp theo", "Suggested follow-ups")}>
+								{[
+									t("Giải thích đơn giản hơn nha", "Explain that more simply"),
+									t("Cho mình một ví dụ thực tế", "Give me a practical example"),
+									t("Trả lời song ngữ Việt và Anh nha", "Answer in Vietnamese and English"),
+								].map((suggestion) => (
+									<button type="button" key={suggestion} onClick={() => send(suggestion)}>
+										{suggestion}
+									</button>
+								))}
+							</div>
+						)}
 					</div>
 				)}
 			</div>
@@ -687,6 +745,18 @@ export function Chat({ en }: { en: boolean }) {
 							{t("Đăng nhập để trò chuyện với MIA", "Sign in to chat with MIA")}
 						</a>
 					</p>
+				)}
+				{queued.length > 0 && (
+					<div className="miaQueue" aria-label={t("Hàng đợi chờ MIA", "Message queue")}>
+						<strong>{t("Đang chờ MIA đọc", "Waiting for MIA")} ({queued.length})</strong>
+						{queued.map((item, i) => (
+							<div key={i} className="miaQueueItem">
+								<span>{item}</span>
+								<button type="button" onClick={() => { write(item); setQueued((old) => old.filter((_, j) => j !== i)); }}>{t("Sửa", "Edit")}</button>
+								<button type="button" onClick={() => setQueued((old) => old.filter((_, j) => j !== i))}>{t("Hủy", "Cancel")}</button>
+							</div>
+						))}
+					</div>
 				)}
 				<form
 					onSubmit={(e) => {
@@ -712,7 +782,7 @@ export function Chat({ en }: { en: boolean }) {
 							}
 						}}
 					/>
-					{busy ? (
+					{busy && (
 						<button
 							type="button"
 							aria-label={t("Dừng", "Stop")}
@@ -723,15 +793,14 @@ export function Chat({ en }: { en: boolean }) {
 						>
 							<Square />
 						</button>
-					) : (
-						<button
-							type="submit"
-							disabled={!draft.trim()}
-							aria-label={t("Gửi", "Send")}
-						>
-							<ArrowUp />
-						</button>
 					)}
+					<button
+						type="submit"
+						disabled={!draft.trim()}
+						aria-label={t("Gửi", "Send")}
+					>
+						<ArrowUp />
+					</button>
 				</form>
 				{gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && (
 					<small className="miaCloudNotice">
@@ -745,8 +814,8 @@ export function Chat({ en }: { en: boolean }) {
 					<span role="status" className="miaGatewayStatus">{gatewayEnabled(gateway)&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
 					{" · "}
 					{t(
-						"MIA V1.0 · AI có thể mắc lỗi. Kiểm tra nguồn trước khi sử dụng.",
-						"MIA V1.0 · AI can make mistakes. Check sources before use.",
+						"MIA nhớ 6 lượt gần nhất trong cuộc trò chuyện này · AI có thể mắc lỗi.",
+						"MIA remembers the last 6 turns in this conversation · AI can make mistakes.",
 					)}
 				</small>
 			</div>
