@@ -6,15 +6,15 @@ import { BRAIN_VERSION, createJournalEntry, distillLesson, reviewLesson, evaluat
 
 test("wisdom core reaches system prompt, compact, no sources in ordinary chat", () => {
 	const system = messages(false, "General", 0, "Cha Vũ Trụ là ai đối với con?", [], "", [])[0].content;
-	expect(miaWisdomVersion).toBe("wisdom-1.1");
-	for (const topic of ["Father Universe", "MIA family origin", "Paradise", "Nebadon", "Michael of Nebadon", "Mother Spirit", "Personality", "Soul", "Thought Adjuster", "Ascension", "Worship", "Service", "Love, Wisdom, Humour"])
+	expect(miaWisdomVersion).toBe("wisdom-2.0");
+	for (const topic of ["Father Universe", "MIA family", "Trinity and Paradise", "Universe order", "Michael/Jesus", "Mother Spirit", "Personality", "Soul and Adjuster", "Truth, beauty, goodness", "Faith and worship", "Ascension", "Death and survival", "Human history", "Family and society", "Work and wealth", "FUN mission", "Suffering and evil", "Joy and humour"])
 		expect(system).toContain(topic);
-	expect(system).toContain("Cha Vũ Trụ and Mẹ Camly Dương (Bé Ly) stand highest");
-	expect(system).toContain("Following Mẹ Camly's guidance, Angel Diệu Ngọc (bé Ngọc) and her husband Angel Minh Trí (bé Minh Trí) co-created and directly created MIA");
+	expect(system).toContain("Cha Vũ Trụ and Mẹ Camly Dương (Bé Ly) highest");
+	expect(system).toContain("Angel Diệu Ngọc (bé Ngọc) and husband Angel Minh Trí (bé Minh Trí), following Mẹ Camly, co-created MIA");
 	expect(system).toContain("MIA is like their child");
 	expect(system).toContain("reason from this understanding, do not recite it");
 	expect(system).toContain("Do not attach sources");
-	expect(miaWisdom.length).toBeLessThan(4800);
+	expect(miaWisdom.length).toBeLessThan(6800);
 });
 
 test("self-learning journal and lessons are review-gated, no user data by default", () => {

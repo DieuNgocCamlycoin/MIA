@@ -44,7 +44,7 @@ export function AccessTiers({
 				<article>
 					<h3>{t("Khách chưa đăng ký", "Guest, no sign-up")}</h3>
 					<ul>
-						<li>{t("Trò chuyện với MIA ngay, 20 lượt sâu mỗi ngày để trải nghiệm", "Chat with MIA right away, 20 deep turns a day to experience her")}</li>
+						<li>{t("Trò chuyện với MIA ngay, 10 lượt sâu mỗi ngày để trải nghiệm", "Chat with MIA right away, 10 deep turns a day to experience her")}</li>
 						<li>
 							{t(
 								"Nhiều cuộc trò chuyện, lịch sử tự lưu trên máy này",
@@ -62,7 +62,7 @@ export function AccessTiers({
 				<article>
 					<h3>{t("Tài khoản miễn phí", "Free account")}</h3>
 					<ul>
-						<li>{t("100 lượt sâu mỗi ngày để nói chuyện nhiều hơn", "100 deep turns a day to talk more")}</li>
+						<li>{t("30 lượt sâu mỗi ngày để nói chuyện nhiều hơn", "30 deep turns a day to talk more")}</li>
 						<li>
 							{t(
 								"Lưu tên hiển thị và ngôn ngữ ưu tiên trong hồ sơ",

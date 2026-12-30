@@ -147,7 +147,7 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	const publicExperience = env.MIA_PUBLIC_EXPERIENCE === "true";
 	const publicCap = positiveInt(env.MIA_PUBLIC_DAILY_TURN_CAP);
 	const identityCap = positiveInt(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP);
-	const guestCap = env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP === undefined ? 20 : positiveInt(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP);
+	const guestCap = env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP === undefined ? 10 : positiveInt(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP);
 	gates.push(
 		env.MIA_PUBLIC_EXPERIENCE === undefined || env.MIA_PUBLIC_EXPERIENCE === "false"
 			? pass("public_experience", "off_single_account_pilot")
@@ -377,7 +377,7 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 	else if (capValues.some((v) => v === null))
 		budgetGate = missing("budget_caps", "caps_not_declared");
 	else if (publicExperience && provider === "angel" && positiveInt(env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY) !== null)
-		// Free-tier public: turn brake (900/100) is authoritative, money
+		// Free-tier public: turn brake (900 global, guest 10, account 30) is authoritative, money
 		// caps are nominal backstop only and must not block early.
 		budgetGate = caps.globalDaily > caps.globalMonthly || caps.userDaily > caps.userMonthly || caps.userDaily > caps.globalDaily || caps.userMonthly > caps.globalMonthly ? blocked("budget_caps", "caps_inconsistent") : pass("budget_caps", "angel_free_turn_brake_authoritative");
 	else if (caps.globalMonthly > (publicExperience ? 10_000_000 : PILOT_MONTHLY_CEILING_MICROS))

@@ -25,8 +25,8 @@ Bật bằng env (mặc định tắt, pilot một tài khoản giữ nguyên kh
 ```
 MIA_PUBLIC_EXPERIENCE=true
 MIA_PUBLIC_DAILY_TURN_CAP=900
-MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=100
-MIA_PUBLIC_GUEST_DAILY_TURN_CAP=20
+MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=30
+MIA_PUBLIC_GUEST_DAILY_TURN_CAP=10
 MIA_PUBLIC_REQUIRE_LOGIN=false
 MIA_PILOT_GLOBAL_DAILY_MICROS=2000000
 MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
@@ -34,8 +34,9 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
 
 - **Phanh thân thiện (bé Ngọc góp ý 30/12/2026)**: trần toàn cục
   900 lượt/ngày trong hạn mức Angel AI miễn phí 1.000 lượt/ngày, chừa
-  100 lượt dự phòng. Khách chưa đăng ký 20 lượt sâu/ngày để trải
-  nghiệm, tài khoản miễn phí 100 lượt/ngày, nhịp chống spam mềm
+  100 lượt dự phòng. Khách chưa đăng ký 10 lượt sâu/ngày để trải
+  nghiệm, tài khoản miễn phí 30 lượt/ngày, để khoảng 30–90 người/ngày
+  cùng được trải nghiệm trong trần toàn cục 900, nhịp chống spam mềm
   20 lượt/10 phút chỉ chặn máy tự động, trò chuyện bình thường không
   bị cụt hứng. Gần chạm trần MIA báo nhẹ còn khoảng bao nhiêu lượt;
   chạm trần thật MIA hẹn ngày mai ấm áp, vẫn chào hỏi/biết ơn/đọc sách.
@@ -59,7 +60,7 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
   nội dung nhạy cảm phía client, đúng một lần gọi upstream không retry mù,
   nút dừng khẩn cấp `MIA_EMERGENCY_STOP=true` khóa ngay mọi chế độ.
 - **Trần tiền dự phòng**: Angel AI miễn phí 1.000 lượt/ngày nên phanh
-  lượt 900/100 là phanh chính; đặt chỗ tiền chỉ danh nghĩa 1 micro/lượt,
+  lượt 900 toàn cục, khách 10, tài khoản 30 là phanh chính; đặt chỗ tiền chỉ danh nghĩa 1 micro/lượt,
   trần tiền pilot chép sang production (1 USD/ngày, 5 USD/tháng) không
   bao giờ chặn sớm. Env production nên PATCH
   `MIA_PILOT_GLOBAL_DAILY_MICROS=2000000`,

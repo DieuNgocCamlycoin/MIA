@@ -153,8 +153,8 @@ function brakes(env) {
 					userDailyMicros: Number(env.MIA_PILOT_USER_DAILY_MICROS),
 					userMonthlyMicros: Number(env.MIA_PILOT_USER_MONTHLY_MICROS),
 					dailyTurnCap: Number(publicExperience ? (env.MIA_PUBLIC_DAILY_TURN_CAP ?? 900) : (env.MIA_PILOT_DAILY_TURN_CAP ?? 100)),
-					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 100) : null,
-					guestDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP ?? 20) : null,
+					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 30) : null,
+					guestDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_GUEST_DAILY_TURN_CAP ?? 10) : null,
 				}),
 			};
 		} catch {
