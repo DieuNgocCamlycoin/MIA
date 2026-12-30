@@ -116,7 +116,6 @@ export function Chat({ en }: { en: boolean }) {
 		if (ref && /^\d{1,3}:\d+\.\d+$/.test(ref)) write(ref);
 	}, []);
 	const [useCloud] = useState(false);
-	const [cloudConsent, consentCloud] = useState(false);
 	const cloudAbort = useRef<AbortController | null>(null);
 	const [busy, working] = useState(false);
 	const box = useRef<HTMLDivElement>(null);
@@ -132,7 +131,6 @@ export function Chat({ en }: { en: boolean }) {
 			if (last) {
 				stop.current = true;
 				cloudAbort.current?.abort();
-				consentCloud(false);
 				set((old) => (old.turns.some((x) => x.personal) ? blank() : old));
 			}
 			last = id;
@@ -279,23 +277,18 @@ export function Chat({ en }: { en: boolean }) {
 				],
 			});
 		const anonPublic = gateway === "enabled-public-anon";
-		if (gatewayEnabled(gateway) && cloudChat && ((!owner && !anonPublic) || !cloudConsent)) {
+		if (gatewayEnabled(gateway) && cloudChat && !owner && !anonPublic) {
 			say(
-				!owner && !anonPublic
-					? t(
-							"AI Cloud Angel đã sẵn sàng. Hãy đăng nhập rồi tick đồng ý để MIA trả lời trực tiếp.",
-							"Angel Cloud AI is ready. Sign in and tick consent so MIA can answer directly.",
-						)
-					: t(
-							"Hãy tick ô đồng ý phía trên để gửi câu hỏi cho AI Cloud Angel.",
-							"Tick the consent box above to send your question to Angel Cloud AI.",
-						),
+				t(
+					"AI Cloud Angel đã sẵn sàng. Hãy đăng nhập để MIA trả lời trực tiếp.",
+					"Angel Cloud AI is ready. Sign in so MIA can answer directly.",
+				),
 			);
 			return;
 		}
 		if (!retry) write("");
 		say("");
-		if (gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && cloudConsent) {
+		if (gatewayEnabled(gateway) && cloudChat && (owner || anonPublic)) {
 			working(true);
 			stop.current = false;
 			const controller = new AbortController();
@@ -695,20 +688,6 @@ export function Chat({ en }: { en: boolean }) {
 						</a>
 					</p>
 				)}
-				{gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && (
-					<label className="miaCloudConsent">
-						<input
-							type="checkbox"
-							checked={cloudConsent}
-							disabled={busy}
-							onChange={(e) => consentCloud(e.target.checked)}
-						/>{" "}
-						{t(
-							"Đồng ý gửi câu hỏi hiện tại lên máy chủ AI Cloud để MIA trả lời (không gửi ghi chú hay lịch sử cũ)",
-							"Consent to send the current question to the Cloud AI server (notes and old history are not sent)",
-						)}
-					</label>
-				)}
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
@@ -754,6 +733,14 @@ export function Chat({ en }: { en: boolean }) {
 						</button>
 					)}
 				</form>
+				{gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && (
+					<small className="miaCloudNotice">
+						{t(
+							"Bấm gửi là đồng ý gửi câu hỏi hiện tại cho AI Cloud Angel để MIA trả lời.",
+							"Pressing send consents to sending the current question to Angel Cloud AI for MIA to answer.",
+						)}
+					</small>
+				)}
 				<small className="miaLeanStatus">
 					<span role="status" className="miaGatewayStatus">{gatewayEnabled(gateway)&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
 					{" · "}

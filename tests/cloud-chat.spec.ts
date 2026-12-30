@@ -18,11 +18,12 @@ test("ready gateway without sign-in shows login prompt and does not fall back to
 	expect(posts).toBe(0);
 });
 
-test("ready gateway with sign-in and consent sends to cloud", async ({ page }) => {
+test("ready gateway with sign-in sends to cloud without a consent checkbox", async ({ page }) => {
 	let posts = 0;
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: ready }));
 	await page.route("**/api/intelligence/chat", (r) => {
 		posts++;
+		expect(r.request().postDataJSON().consent).toBe(true);
 		return r.fulfill({ json: { answer: "Chào bé Ngọc, MIA đây!", references: [], requestId: "123e4567-e89b-42d3-a456-426614174000" } });
 	});
 	await page.addInitScript(() => {
@@ -38,11 +39,9 @@ test("ready gateway with sign-in and consent sends to cloud", async ({ page }) =
 	});
 	await page.goto("/chat/");
 	await expect(page.locator(".miaGatewayStatus")).toContainText("AI Cloud Angel đã sẵn sàng");
+	await expect(page.getByRole("checkbox")).toHaveCount(0);
+	await expect(page.locator(".miaCloudNotice")).toContainText("Bấm gửi là đồng ý");
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
-	await page.getByRole("button", { name: "Gửi", exact: true }).click();
-	await expect(page.getByRole("status").first()).toContainText("tick ô đồng ý");
-	expect(posts).toBe(0);
-	await page.getByRole("checkbox").check();
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toContainText("Chào bé Ngọc, MIA đây!");
 	expect(posts).toBe(1);
@@ -60,7 +59,7 @@ test("locked gateway still uses knowledge lookup", async ({ page }) => {
 	expect(posts).toBe(0);
 });
 
-test("public anonymous experience: consent then cloud answer without sign-in", async ({ page }) => {
+test("public anonymous experience: send directly without sign-in or consent checkbox", async ({ page }) => {
 	let posts = 0;
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
 	await page.route("**/api/intelligence/chat", (r) => {
@@ -72,11 +71,9 @@ test("public anonymous experience: consent then cloud answer without sign-in", a
 	});
 	await page.goto("/chat/");
 	await expect(page.getByRole("link", { name: "Đăng nhập để trò chuyện với MIA" })).toHaveCount(0);
+	await expect(page.getByRole("checkbox")).toHaveCount(0);
+	await expect(page.locator(".miaCloudNotice")).toContainText("Bấm gửi là đồng ý");
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
-	await page.getByRole("button", { name: "Gửi", exact: true }).click();
-	await expect(page.getByRole("status").first()).toContainText("tick ô đồng ý");
-	expect(posts).toBe(0);
-	await page.getByRole("checkbox").check();
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toContainText("Chào bạn, MIA đây!");
 	expect(posts).toBe(1);
