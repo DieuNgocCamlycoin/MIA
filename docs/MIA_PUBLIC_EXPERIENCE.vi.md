@@ -52,10 +52,16 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
 - **Chống lạm dụng**: cùng origin, giới hạn kích thước câu hỏi, kiểm tra
   nội dung nhạy cảm phía client, đúng một lần gọi upstream không retry mù,
   nút dừng khẩn cấp `MIA_EMERGENCY_STOP=true` khóa ngay mọi chế độ.
-- **Trần tiền dự phòng**: mở công khai nâng trần khai báo tối đa
-  2 USD/ngày và 10 USD/tháng (chỉ khi public bật; pilot giữ 1/5 USD).
-  Angel AI hiện miễn phí; trần này là phanh nếu sau này tính phí và cần
-  nàng duyệt khi bật.
+- **Trần tiền dự phòng**: Angel AI miễn phí 1.000 lượt/ngày nên phanh
+  lượt 900/100 là phanh chính; đặt chỗ tiền chỉ danh nghĩa 1 micro/lượt,
+  trần tiền pilot chép sang production (1 USD/ngày, 5 USD/tháng) không
+  bao giờ chặn sớm. Env production nên PATCH
+  `MIA_PILOT_GLOBAL_DAILY_MICROS=2000000`,
+  `MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000` cho đồng bộ tài liệu, và
+  nếu có `MIA_PRICING_MAX_INPUT_TOKENS` thì đặt `100000` (bản cũ 40000
+  đếm byte prompt hệ thống + lịch sử + prompt nền Angel nên lượt thứ hai
+  bị báo hết lượt, đã sửa 30/12/2026). Nếu Angel sau này tính phí, bỏ
+  khai báo free tier để khôi phục đặt chỗ tiền đầy đủ, cần nàng duyệt.
 - Bộ đếm vẫn trong bộ nhớ isolate (phanh, không phải sổ cái bền vững):
   restart mất số đếm. Hạn mức khóa Angel AI và Emergency Stop là phanh
   cứng phía sau. Mở rộng lớn hơn cần database bền vững riêng trước.

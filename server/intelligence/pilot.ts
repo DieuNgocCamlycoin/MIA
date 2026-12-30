@@ -97,7 +97,14 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
     if(!pricing||pricing.maxOutputTokens!==maxOutputTokens)throw fail("quota_daily");
     // Runtime pricing must stay inside the verified bound declared in config.
     if(pricing.inputMicrosPerMillion>Number(env.MIA_PRICING_INPUT_MICROS_PER_MILLION)||pricing.outputMicrosPerMillion>Number(env.MIA_PRICING_OUTPUT_MICROS_PER_MILLION)||pricing.inputTokenUpperBound>Number(env.MIA_PRICING_MAX_INPUT_TOKENS))throw fail("quota_daily");
-    const reservation=reservationAmount(pricing);
+    // Angel free tier + public experience: the 900/100 turn brake is the
+    // authoritative limit (1,000 free turns/day owner-reported). The
+    // money reservation is nominal (1 micro) so pilot-era money caps
+    // copied to production can never cut conversation off early; if
+    // Angel ever charges, removing the free-tier declaration restores
+    // full money reservations and caps.
+    const freePublic=publicExperience&&provider==="angel"&&Number(env.MIA_ANGEL_FREE_TIER_TURNS_PER_DAY)>0;
+    const reservation=freePublic?1:reservationAmount(pricing);
     const reservationResult=await authorizeReservationDetailed(deps.store,{userId:user.id,requestId,provider,reservation});
     reserved=reservationResult!==null;
     if(reservationResult){remainingIdentity=typeof reservationResult.remainingIdentityTurns==="number"?reservationResult.remainingIdentityTurns:null;remainingGlobal=typeof reservationResult.remainingGlobalTurns==="number"?reservationResult.remainingGlobalTurns:null;}
