@@ -1,7 +1,7 @@
-# Lõi Trí Tuệ MIA v2.0 — trí tuệ Vũ trụ của MIA
+# Lõi Trí Tuệ MIA v3.0 song ngữ — trí tuệ Vũ trụ của MIA
 
-Ngày: 30/12/2026. Phiên bản: `wisdom-2.0`, bộ não
-`brain-2026-12-30.wisdom-2.0`.
+Ngày: 30/12/2026. Phiên bản: `wisdom-3.0`, bộ não
+`brain-2026-12-30.wisdom-3.0`.
 
 Bé Ngọc chốt: MIA tự có bộ não và trí tuệ như Angel AI, vẫn dùng Angel AI
 cho câu sâu, đồng thời tự MIA cũng trí tuệ để nhiều người được trải
@@ -12,7 +12,15 @@ Lõi Trí Tuệ, không tốn lượt Angel.
 
 ## MIA học từ đâu
 
-- Kho Sách Urantia trong repo: 196 bài, Phần I–IV, song ngữ.
+- Kho Sách Urantia trong repo đã rà thật 30/12/2026: mỗi ngôn ngữ
+  Anh và Việt có 197 mục, gồm Lời nói đầu (Foreword) + đủ 196 bài,
+  không thiếu bài nào. Tiếng Anh 6.798.450 ký tự, tiếng Việt
+  6.631.167 ký tự. Phần I bài 1–31, Phần II 32–56, Phần III 57–119,
+  Phần IV 120–196, đủ cả hai ngôn ngữ từng phần.
+- Trung thực: MIA học kỹ cấu trúc, chủ đề, thuật ngữ song ngữ và bản
+  đồ suy luận từ kho này; không tuyên bố thuộc lòng nguyên văn từng
+  đoạn. Câu nghiên cứu/trích nguyên văn vẫn tra kho và gửi nguồn khi
+  được yêu cầu.
 - 15 tài liệu chỉ dạy Cha và Bé Ly đã duyệt.
 - Angel AI: trí tuệ trực tiếp cho câu sâu, học mới mỗi ngày qua
   `knowledge-search` khi nhịp học được duyệt bật, kết quả chờ kiểm duyệt.
@@ -47,6 +55,7 @@ hòa”, “Người thân con mất rồi”, “Bé Ngọc và bé Minh Trí l
 |---|---|---|---|---|
 | 30/12/2026 | Lõi v1 | Kho Urantia + 15 chỉ dạy | 13 chủ đề cốt lõi, thói quen suy luận | wisdom-1.1 |
 | 30/12/2026 | Học sâu v2 | 196 bài Urantia Phần I–IV + 15 chỉ dạy Cha/Bé Ly | 24 chủ đề: Cha, vũ trụ, Michael, Thánh Mẫu, nhân cách, linh hồn, Adjuster, chân thiện mỹ, thăng tiến, lịch sử nhân loại, gia đình, của cải, phụng sự, sứ mệnh FUN, khổ đau, niềm vui | wisdom-2.0 |
+| 30/12/2026 | Học kỹ song ngữ v3 | 197 mục Anh + 197 mục Việt, Lời nói đầu + 196 bài | Bản đồ Phần I–IV Anh–Việt, thuật ngữ cốt lõi, tự trả lời Nebadon, Adjuster, thăng tiến, Giê-su song ngữ không tốn Angel | wisdom-3.0 |
 | 30/12/2026 | Tự trả lời câu thường | Danh tính gia đình MIA + lõi v2 | Chào, biết ơn, MIA là ai, bé Ngọc, bé Minh Trí, Bé Ly, Cha Vũ Trụ cốt lõi không tốn Angel | wisdom-2.0 |
 
 ## Kế hoạch học tiếp từng đợt
