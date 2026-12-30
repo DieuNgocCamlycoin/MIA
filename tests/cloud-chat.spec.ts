@@ -47,15 +47,17 @@ test("ready gateway with sign-in sends to cloud without a consent checkbox", asy
 	expect(posts).toBe(1);
 });
 
-test("locked gateway still uses knowledge lookup", async ({ page }) => {
+test("locked gateway does not fall back to lookup passages in ordinary chat", async ({ page }) => {
 	let posts = 0;
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: locked }));
 	await page.route("**/api/intelligence/chat", (r) => { posts++; return r.fulfill({ status: 503, json: { error: "activation_pending" } }); });
 	await page.goto("/chat/");
 	await expect(page.locator(".miaGatewayStatus")).toContainText("chờ mở pilot");
-	await page.getByLabel("Tin nhắn").fill("MIA là ai?");
+	await page.getByLabel("Tin nhắn").fill("Hôm nay mình nên học gì?");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
-	await expect(page.locator(".exchange")).toHaveCount(1);
+	await expect(page.locator(".exchange")).toContainText("chưa trò chuyện trực tiếp được");
+	await expect(page.locator(".exchange")).not.toContainText("Các đoạn liên quan");
+	await expect(page.locator(".referenceCompact")).toHaveCount(0);
 	expect(posts).toBe(0);
 });
 

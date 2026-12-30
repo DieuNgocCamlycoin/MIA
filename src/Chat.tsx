@@ -99,7 +99,7 @@ export function Chat({ en }: { en: boolean }) {
 	const [sections, setSections] = useState({ wisdom: true, ecosystem: false, system: false });
 	const [mobile, setMobile] = useState(false);
 	useEffect(() => { const media = window.matchMedia("(max-width: 900px)"); const sync = () => { setMobile(media.matches); setRailExpanded(!media.matches); }; sync(); media.addEventListener("change", sync); return () => media.removeEventListener("change", sync); }, []);
-	const [panel, setPanel] = useState<"history" | "tasks" | "sources" | "outputs" | "capabilities">("history");
+	const [panel, setPanel] = useState<"history" | "tasks" | "outputs" | "capabilities">("history");
 	const [localeQuery, setLocaleQuery] = useState("");
 	useEffect(() => { const current = new URLSearchParams(location.search); const safe = new URLSearchParams(); for (const key of ["book", "ref"]) { const value = current.get(key); if (value && (key === "book" ? /^(vi|en)$/.test(value) : /^\d{1,3}:\d+\.\d+$/.test(value))) safe.set(key, value); } setLocaleQuery(safe.size ? "?" + safe.toString() : ""); }, []);
 	const [draft, write] = useState("");
@@ -389,6 +389,19 @@ export function Chat({ en }: { en: boolean }) {
 			show(preset);
 			return;
 		}
+		// Ordinary chat is conversation, never a lookup fallback. Retrieval
+		// is an internal tool for research/source requests only (plan 30/12).
+		if (!task && !wantsSources(q, task)) {
+			show(preset ?? {
+				q,
+				result: "blocked",
+				a: t(
+					"MIA chưa trò chuyện trực tiếp được ở bản này. Nàng thử lại sau ít phút giúp MIA nha.",
+					"MIA cannot chat directly in this build yet. Please try again in a few minutes.",
+				),
+			});
+			return;
+		}
 		working(true);
 		stop.current = false;
 		let a = "",
@@ -444,8 +457,8 @@ export function Chat({ en }: { en: boolean }) {
 					a +=
 						"\n\n" +
 						t(
-							"Trò chuyện sáng tạo dùng AI Cloud Angel khi pilot mở; hiện MIA tra cứu tri thức và AI Cloud đang chờ cấp quyền.",
-							"Creative chat uses Angel Cloud AI once the pilot opens; MIA currently offers knowledge lookup while Cloud AI awaits activation.",
+							"Nhiệm vụ này cần MIA trò chuyện trực tiếp; bản này chưa mở đường chat đó.",
+							"This task needs MIA to chat directly; this build has not opened that path yet.",
 						);
 				show({ q, a, refs, result: "blocked" });
 				return;
@@ -531,7 +544,7 @@ export function Chat({ en }: { en: boolean }) {
 			</div></aside>
 			<div className="miaChatCanvas">
 			<div className="talkBar">
-				<span className="miaChatStatus">{gatewayEnabled(gateway) && cloudChat ? t("MIA · AI Cloud Angel", "MIA · Angel Cloud AI") : t("Tra cứu tri thức", "Knowledge lookup")}</span>
+				<span className="miaChatStatus">{gatewayEnabled(gateway) && cloudChat ? t("MIA · AI Cloud Angel", "MIA · Angel Cloud AI") : t("MIA", "MIA")}</span>
 				<button
 					type="button"
 					aria-expanded={open}
@@ -568,8 +581,8 @@ export function Chat({ en }: { en: boolean }) {
 						<h1>{t("Chào bạn, MIA đây!", "Hello, I’m MIA!")}</h1>
 						<p>
 							{t(
-								"Hỏi MIA hoặc tra cứu thư viện tri thức. Trò chuyện AI Cloud Angel mở khi pilot được cấp quyền.",
-								"Ask MIA or search the knowledge library. Angel Cloud AI chat opens when the pilot is activated.",
+								"Trò chuyện với MIA như một người bạn đồng hành: học tập, sáng tạo, lập kế hoạch và chuyển hóa tri thức thành hành động.",
+								"Chat with MIA as a companion: learn, create, plan and turn knowledge into action.",
 							)}
 						</p>
 						<div className="ideas miaLeanIdeas">
@@ -828,7 +841,7 @@ export function Chat({ en }: { en: boolean }) {
 				<aside className="archive miaHistory" aria-label="MIA Smart Panel">
 					<div className="miaHistoryHead"><h2>MIA Smart Panel</h2><button type="button" onClick={() => toggle(false)} aria-label={t("Đóng panel", "Close panel")}><X /></button></div>
 					<div className="miaPanelTabs" aria-label={t("Nội dung panel", "Panel content")}>
-					{(["history", "tasks", "sources", "outputs", "capabilities"] as const).map((tab) => <button key={tab} type="button" aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === "history" ? t("Lịch sử", "History") : tab === "tasks" ? t("Nhiệm vụ", "Tasks") : tab === "sources" ? t("Nguồn", "Sources") : tab === "outputs" ? t("Sản phẩm", "Outputs") : t("Năng lực", "Capabilities")}</button>)}
+					{(["history", "tasks", "outputs", "capabilities"] as const).map((tab) => <button key={tab} type="button" aria-pressed={panel === tab} onClick={() => setPanel(tab)}>{tab === "history" ? t("Lịch sử", "History") : tab === "tasks" ? t("Nhiệm vụ", "Tasks") : tab === "outputs" ? t("Sản phẩm", "Outputs") : t("Năng lực", "Capabilities")}</button>)}
 					</div>
 					{panel === "history" && <>
 					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
@@ -860,9 +873,8 @@ export function Chat({ en }: { en: boolean }) {
 					))}
 					</>}
 					{panel === "tasks" && <section className="miaPanelContent"><p>{t("Nhiệm vụ trong hội thoại hiện tại", "Tasks in this conversation")}</p>{turns.filter((x) => !!x.jobId && x.result).length ? turns.filter((x) => !!x.jobId && x.result).map((x, i) => <article key={String(i) + x.q}><strong>{x.q}</strong><p>{x.result === "done" ? t("Bản nháp hoàn thành", "Draft complete") : x.result === "working" ? t("Đang thực hiện", "Working") : x.result === "stopped" ? t("Đã dừng", "Stopped") : x.result === "blocked" ? t("Bị chặn", "Blocked") : t("Thất bại", "Failed")}</p></article>) : <p>{t("Chưa có nhiệm vụ trong phiên này.", "No tasks in this session.")}</p>}<p>{t("Chưa hỗ trợ chạy nền.", "Background execution is not available.")}</p></section>}
-					{panel === "sources" && <section className="miaPanelContent"><p>{t("Nguồn trong câu trả lời mới nhất", "Sources in latest answer")}</p>{turns.at(-1)?.refs?.length ? <Sources refs={turns.at(-1)?.refs ?? []} /> : <p>{t("Chưa có trích dẫn.", "No citations yet.")}</p>}</section>}
 					{panel === "outputs" && <section className="miaPanelContent"><p>{t("Bản nháp từ hội thoại này. Không tự động lưu hoặc chia sẻ.", "Drafts from this conversation. Not automatically saved or shared.")}</p>{turns.filter((x) => x.result === "done" && x.a).map((x, i) => <article key={String(i) + x.q}><strong>{x.q}</strong><p>{x.a.slice(0, 150)}{x.a.length > 150 ? "…" : ""}</p><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(x.a); say(t("Đã sao chép.", "Copied.")); } catch { say(t("Không sao chép được.", "Copy failed.")); } }}>{t("Sao chép bản nháp", "Copy draft")}</button></article>)}{!turns.some((x) => x.result === "done" && x.a) && <p>{t("Chưa có bản nháp nhiệm vụ.", "No task drafts yet.")}</p>}</section>}
-					{panel === "capabilities" && <section className="miaPanelContent"><p>{t("Năng lực hiện tại: tra cứu tri thức và nghiên cứu có nguồn; trò chuyện AI Cloud Angel mở khi pilot được cấp quyền.", "Current capabilities: knowledge lookup and sourced research; Angel Cloud AI chat opens when the pilot is activated.")}</p><p>{t("Đội ngũ Agent độc lập, dự án lưu cloud, công cụ bên ngoài và media đang trong lộ trình, chưa hoạt động.", "Independent agents, cloud projects, external tools and media are planned, not active.")}</p><a href={en ? "/en/master-plan/" : "/master-plan/"}>{t("Đọc Master Plan", "Read Master Plan")} ↗</a></section>}
+					{panel === "capabilities" && <section className="miaPanelContent"><p>{t("Năng lực hiện tại: trò chuyện trực tiếp, nhớ ngữ cảnh, học tập, sáng tạo và lập kế hoạch; nghiên cứu Urantia kèm nguồn khi bạn yêu cầu.", "Current capabilities: direct chat with context, learning, creation and planning; sourced Urantia research when you ask for it.")}</p><p>{t("Đội ngũ Agent độc lập, dự án lưu cloud, công cụ bên ngoài và media đang trong lộ trình, chưa hoạt động.", "Independent agents, cloud projects, external tools and media are planned, not active.")}</p><a href={en ? "/en/master-plan/" : "/master-plan/"}>{t("Đọc Master Plan", "Read Master Plan")} ↗</a></section>}
 					
 				</aside>
 			)}

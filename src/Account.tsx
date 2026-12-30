@@ -103,8 +103,8 @@ export function Account({ en }: { en: boolean }) {
 	const [limited, limit] = useState(false);
 	const mailMode = mode === "forgot" || mode === "confirm" || mode === "signup";
 	const verified = t(
-		"Đã xác minh email. Bạn có thể lưu hồ sơ và ghi chú cá nhân; trò chuyện tra cứu không cần tài khoản, AI Cloud vẫn đang chờ kích hoạt.",
-		"Email verified. You can save your profile and personal notes; lookup chat needs no account, and Cloud AI is still pending activation.",
+		"Đã xác minh email. Bạn có thể lưu hồ sơ và ghi chú cá nhân; trò chuyện với MIA không cần tài khoản ở bản trải nghiệm.",
+		"Email verified. You can save your profile and personal notes; chatting with MIA needs no account in the experience build.",
 	);
 	const missingVerifier = t(
 		"Liên kết đã hết hạn hoặc được mở ở trình duyệt khác. Hãy thử đăng nhập nếu vừa xác minh email. Để đặt lại mật khẩu, yêu cầu thư mới rồi mở trong cùng trình duyệt.",

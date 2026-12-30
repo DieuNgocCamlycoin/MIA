@@ -1,5 +1,7 @@
 # Nghiên cứu nhà cung cấp độc lập cho pilot MIA (Gói D-prep)
 
+> **Đã bỏ khỏi kế hoạch (30/12/2026):** bé Ngọc chốt Angel AI. Tài liệu này chỉ còn là ghi chú lịch sử, không phải hướng đi của MIA. Xem `MIA_PLAN_MOI.vi.md`.
+
 Kiểm tra giá ngày **28/12/2026** trên trang giá chính thức của từng nhà cung
 cấp. Đây là chuẩn bị dự phòng. Contract ANGEL AI đã xác minh 29/12/2026
 (`angel-chat-sse-v1`); bé Ngọc báo 29/12/2026 Angel AI miễn phí 1.000

@@ -101,8 +101,8 @@ export function content(en: boolean) {
 			disclosure,
 			[],
 			t(
-				"MIA Chat tra cứu tri thức; trò chuyện AI Cloud Angel mở khi pilot được cấp quyền. AI có thể trả lời sai.",
-				"MIA Chat offers knowledge lookup; Angel Cloud AI chat opens when the pilot is activated. Responses may be inaccurate.",
+				"MIA trò chuyện trực tiếp và đồng hành học tập, sáng tạo, lập kế hoạch. AI có thể trả lời sai.",
+				"MIA chats directly and companions learning, creation and planning. Responses may be inaccurate.",
 			),
 		],
 		privacy: [

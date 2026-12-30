@@ -289,8 +289,8 @@ export function App({ path }: { path: string }) {
 								<h2>{t("Sáu năng lực cốt lõi", "Six core capabilities")}</h2>
 								<p>
 									{t(
-										"Tra cứu tri thức dùng ngay; trò chuyện AI Cloud Angel mở khi pilot được cấp quyền.",
-										"Knowledge lookup works now; Angel Cloud AI chat opens when the pilot is activated.",
+										"Trò chuyện với MIA ngay, không cần đăng nhập ở bản trải nghiệm.",
+										"Chat with MIA now; no sign-in needed in the experience build.",
 									)}
 								</p>
 								{list(capabilities)}
