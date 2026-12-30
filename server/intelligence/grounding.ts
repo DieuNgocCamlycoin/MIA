@@ -1,4 +1,5 @@
 import {lookup,normalize,type KnowledgeReader} from "../../src/knowledge";
+import {wantsSources} from "../../src/source-intent";
 import {messages} from "../../governance/context";
 type AssetBinding={fetch(request:Request):Promise<Response>};
 export function assetReader(assets:AssetBinding):KnowledgeReader {
@@ -19,8 +20,12 @@ export async function prepareGroundedChat(assets:AssetBinding,input:{question:st
  if(!input.question.trim()||input.question.length>4000||!["vi","en"].includes(input.language)||!Number.isInteger(input.task)||input.task<0||input.task>4)throw Error("input");
  const en=input.language==="en";
  const book=/\burantia\b|\bpaper \d+|\b\d{1,3}:\d+\.\d+\b/.test(normalize(input.question))||/\b\d{1,3}:\d+\.\d+\b/.test(input.question);
+ // Source audit 2026-12-30: Master Điều 11 requires verifiable citations
+ // for Urantia research, not ordinary chat. Bé Ngọc chốt sources only on
+ // request, so ordinary chat neither retrieves nor attaches references.
+ const needsSources=wantsSources(input.question,input.task);
  let refs:Awaited<ReturnType<typeof lookup>>=[];
- try{refs=(await lookup(input.question,en,book,assetReader(assets))).slice(0,2)}
+ try{if(needsSources)refs=(await lookup(input.question,en,book,assetReader(assets))).slice(0,2)}
  catch(error){
   // A same-origin knowledge fetch hiccup (404/HTML fallback/timeout on the
   // Preview origin) must not kill an ordinary greeting: general chat

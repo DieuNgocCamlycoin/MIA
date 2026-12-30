@@ -266,7 +266,8 @@ test("exact Preview env incl legacy vars, no ASSETS: ready + fallback grounding"
 	});
 	expect(res.status).toBe(200);
 	expect(modelCalls).toBe(1);
-	expect(fetched.length).toBeGreaterThan(0);
+	// Ordinary chat attaches no sources (source audit 2026-12-30).
+	expect(fetched.length).toBe(0);
 	for (const url of fetched)
 		expect(url).toMatch(
 			/^https:\/\/preview\.example\/knowledge\/[A-Za-z0-9-]+\.json$/,
