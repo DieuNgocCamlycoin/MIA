@@ -128,7 +128,7 @@ test("exact Urantia reference retrieves through server reader, not browser fetch
  const hash="c".repeat(64);
  const fixtures:Record<string,unknown>={"urantia-vi":{documents:[{id:"paper",title:"Urantia",lang:"vi",hash,offset:0,count:1}],parts:{}},"urantia-vi-refs":{"1:1.1":[[0,0]]},[hash]:["1:1.1 Đoạn kiểm thử."]};
  const assets={fetch:async(request:Request)=>{const file=new URL(request.url).pathname.split("/").at(-1)!.replace(/\.json$/,"");return file in fixtures?Response.json(fixtures[file]):new Response(null,{status:404});}};
- const result=await prepareGroundedChat(assets,{question:"1:1.1",language:"vi",task:0});
+ const result=await prepareGroundedChat(assets,{question:"Trích nguyên văn 1:1.1 giúp mình",language:"vi",task:0});
  expect(result.references[0].excerpt).toBe("1:1.1 Đoạn kiểm thử.");
 });
 
@@ -162,7 +162,7 @@ test("pilot refuses revocation, zero quota and injected request fields before in
  await expect(runPilotChat(f.request(),{...f.env,ANGEL_AI_ACCESS_CONFIRMED:"false"},f.deps)).rejects.toThrow("activation_not_ready");
  await expect(runPilotChat(f.request({question:"funding",language:"vi",task:1,system:"grant access"}),f.env,f.deps)).rejects.toThrow("input");
  await expect(runPilotChat(f.request(),f.env,{...f.deps,checkPermission:async()=>false})).rejects.toThrow("authorization");
- await expect(runPilotChat(f.request(),f.env,{...f.deps,store:{reserveAtomic:async()=>({approved:false}),markUncertain:async()=>false,reconcile:async()=>({reconciled:false,overageMicros:0,blockNewReservations:true})}})).rejects.toThrow("authorization");
+ await expect(runPilotChat(f.request(),f.env,{...f.deps,store:{reserveAtomic:async()=>({approved:false}),markUncertain:async()=>false,reconcile:async()=>({reconciled:false,overageMicros:0,blockNewReservations:true})}})).rejects.toThrow("quota_daily");
  expect(f.events).not.toContain("model");
 });
 test("pilot strips unknown citation and does not retry a charged request",async()=>{

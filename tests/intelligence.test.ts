@@ -184,7 +184,7 @@ test("pilot marks reservation uncertain on ambiguous model failure", async () =>
 
 test("pilot rate limit denies before grounding and reservation", async () => {
 	const f = pilotDeps({ rateLimit: denyRateLimit });
-	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("quota");
+	await expect(runPilotChat(f.request(), f.env, f.deps)).rejects.toThrow("quota_rate");
 	expect(f.events).toEqual([]);
 });
 
@@ -203,7 +203,7 @@ test("gateway status accepts only exact locked or enabled shapes", async () => {
 
 test("cloud transport maps authorization and quota without retry", async () => {
 	const token = "x".repeat(32);
-	for (const [status, code] of [[401, "authorization"], [403, "authorization"], [429, "quota"], [503, "activation_pending"]] as const) {
+	for (const [status, code] of [[401, "authentication"], [403, "authorization"], [429, "quota"], [503, "activation_pending"]] as const) {
 		let calls = 0;
 		await expect(requestCloudAnswer("Hello", "en", 0, token, new AbortController().signal,
 			async () => { calls++; return new Response(null, { status }); })).rejects.toThrow(code);

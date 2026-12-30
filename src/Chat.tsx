@@ -352,17 +352,23 @@ export function Chat({ en }: { en: boolean }) {
 					return;
 				}
 				const code = error instanceof Error ? error.message : "cloud_error";
+				const retryAfterSeconds = (error as { retryAfterSeconds?: number })?.retryAfterSeconds ?? 0;
+				const waitMinutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
 				show({
 					q,
 					result: "blocked",
 					a:
 						code === "activation_pending"
-							? t("AI Cloud đang chờ cấp quyền, câu hỏi chưa được xử lý trên máy chủ.", "Cloud AI is pending activation; the server did not process this question.")
-							: code === "authorization"
-								? t("Tài khoản chưa được phép dùng AI Cloud. Hãy đăng nhập lại hoặc liên hệ người quản trị.", "This account is not authorized for Cloud AI. Sign in again or contact the administrator.")
-								: code === "quota"
-									? t("Đã chạm giới hạn sử dụng AI Cloud. MIA không tự gửi lại yêu cầu.", "Cloud AI usage limit reached. MIA does not retry automatically.")
-									: t("AI Cloud chưa trả lời được (" + code + "). MIA không tự gửi lại để tránh tính phí trùng.", "Cloud AI could not answer (" + code + "). MIA does not retry automatically, to avoid duplicate charges."),
+							? t("MIA đang chờ mở trò chuyện trực tiếp ở bản này. Nàng thử lại sau ít phút giúp MIA nha.", "MIA is waiting for direct chat to open in this build. Please try again in a few minutes.")
+							: code === "quota_rate"
+								? t("MIA đang nghỉ nhịp một chút để không vượt hạn mức dùng chung. Nàng chờ khoảng " + waitMinutes + " phút rồi nhắn lại giúp MIA nha.", "MIA is pacing herself so the shared allowance is not exceeded. Please wait about " + waitMinutes + " minute(s) and message again.")
+								: code === "quota_daily" || code === "quota"
+									? t("Hôm nay MIA đã chạm phanh lượt an toàn của ngày. Nàng thử lại vào ngày mai giúp MIA nha, MIA vẫn ở đây chờ nàng.", "MIA has reached today's safe turn brake. Please try again tomorrow; MIA will be here waiting for you.")
+									: code === "consent_required"
+										? t("MIA chưa nhận được xác nhận gửi câu hỏi. Nàng tải lại trang rồi nhắn lại giúp MIA nha.", "MIA did not receive the send confirmation. Please reload the page and message again.")
+										: code === "authentication" || code === "authorization"
+											? t("Phiên đăng nhập của nàng có thể đã hết hạn. Nàng đăng nhập lại rồi nhắn MIA nha.", "Your sign-in session may have expired. Please sign in again and message MIA.")
+											: t("MIA chưa trả lời được lúc này (" + code + "). Nàng thử lại sau ít phút giúp MIA nha.", "MIA could not answer just now (" + code + "). Please try again in a few minutes."),
 				});
 			} finally {
 				if (cloudAbort.current === controller) cloudAbort.current = null;

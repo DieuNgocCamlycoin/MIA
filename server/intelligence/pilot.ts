@@ -17,7 +17,7 @@ export type PilotDeps = {
  assets:{fetch(request:Request):Promise<Response>};
  authFetch?:typeof fetch;
  modelFetch?:typeof fetch;
- rateLimit?:{check(key:string):boolean};
+ rateLimit?:{check(key:string):boolean;checkDetailed?:(key:string)=>{ok:boolean;retryAfterSeconds:number}};
  // Operator attestations for wiring code cannot prove (see activation.mjs).
  // Every flag must be explicitly true before any pilot request runs.
  attestations?:Record<string,boolean>;
@@ -41,10 +41,13 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
   const publicExperience=env.MIA_PUBLIC_EXPERIENCE==="true";
   // Server-side consent: public visitors must explicitly consent per
   // question; the pilot client sends the same flag from its checkbox.
-  if(publicExperience&&input.consent!==true)throw fail("authorization");
+  if(publicExperience&&input.consent!==true)throw fail("consent_required");
   const user=publicExperience?await authenticatePublic(request,env,deps.authFetch):await authenticate(request,env,deps.authFetch);
   if(!user)throw fail("authentication");
-  if(deps.rateLimit&&deps.rateLimit.check(user.id)!==true)throw fail("quota");
+  if(deps.rateLimit){
+   const gate=deps.rateLimit.checkDetailed?deps.rateLimit.checkDetailed(user.id):{ok:deps.rateLimit.check(user.id)===true,retryAfterSeconds:600};
+   if(!gate.ok)throw Object.assign(fail("quota_rate"),{retryAfterSeconds:gate.retryAfterSeconds});
+  }
   if(await deps.checkPermission({userId:user.id,provider})!==true)throw fail("authorization");
   const grounded=await prepareGroundedChat(deps.assets,input);
   const requestId=crypto.randomUUID();
@@ -55,12 +58,13 @@ export async function runPilotChat(request:Request,env:PilotEnv,deps:PilotDeps):
     if(reserved)return false;
     if(await deps.checkPermission({userId:user.id,provider})!==true)return false;
     const pricing=await deps.priceBound({provider,messages:grounded.messages,maxOutputTokens});
-    if(!pricing||pricing.maxOutputTokens!==maxOutputTokens)return false;
+    if(!pricing||pricing.maxOutputTokens!==maxOutputTokens)throw fail("quota_daily");
     // Runtime pricing must stay inside the verified bound declared in config.
-    if(pricing.inputMicrosPerMillion>Number(env.MIA_PRICING_INPUT_MICROS_PER_MILLION)||pricing.outputMicrosPerMillion>Number(env.MIA_PRICING_OUTPUT_MICROS_PER_MILLION)||pricing.inputTokenUpperBound>Number(env.MIA_PRICING_MAX_INPUT_TOKENS))return false;
+    if(pricing.inputMicrosPerMillion>Number(env.MIA_PRICING_INPUT_MICROS_PER_MILLION)||pricing.outputMicrosPerMillion>Number(env.MIA_PRICING_OUTPUT_MICROS_PER_MILLION)||pricing.inputTokenUpperBound>Number(env.MIA_PRICING_MAX_INPUT_TOKENS))throw fail("quota_daily");
     const reservation=reservationAmount(pricing);
     reserved=await authorizeReservation(deps.store,{userId:user.id,requestId,provider,reservation});
-    if(!reserved)return false;
+    // Public turn/budget brake reached: say so honestly, never blame the account.
+    if(!reserved)throw fail("quota_daily");
     // Keep reservation on revocation or ambiguous outcome, reconcile separately.
     return await deps.checkPermission({userId:user.id,provider})===true;
    }});

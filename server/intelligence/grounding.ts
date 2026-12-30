@@ -31,9 +31,9 @@ export async function prepareGroundedChat(assets:AssetBinding,input:{question:st
   // Preview origin) must not kill an ordinary greeting: general chat
   // answers from MIA/Angel knowledge with no references. Book/research
   // questions still fail closed as insufficient evidence.
-  if(book||input.task===1)throw Error("insufficient evidence");
+  if(needsSources)throw Error("insufficient evidence");
   refs=[];
  }
- if((book||input.task===1)&&!refs.length)throw Error("insufficient evidence");
- return {messages:messages(en,book?"Urantia":"General",input.task,input.question,refs,"",input.history??[]),references:refs};
+ if(needsSources&&!refs.length)throw Error("insufficient evidence");
+ return {messages:messages(en,needsSources&&book?"Urantia":"General",input.task,input.question,refs,"",input.history??[]),references:refs};
 }

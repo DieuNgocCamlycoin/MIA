@@ -298,6 +298,9 @@ const ERROR_STATUS = {
 	authentication: [401, "authorization"],
 	authorization: [403, "authorization"],
 	quota: [429, "quota"],
+	quota_rate: [429, "quota_rate"],
+	quota_daily: [429, "quota_daily"],
+	consent_required: [403, "consent_required"],
 	input: [400, "invalid_request"],
 	origin: [403, "invalid_request"],
 	"insufficient evidence": [422, "insufficient_evidence"],
@@ -334,6 +337,7 @@ export async function handleChat(request, rawEnv, overrides = {}) {
 		// Safe short reason code for the client to display (no values,
 		// no upstream body): e.g. upstream_401, upstream_timeout, response.
 		const reason = /^[a-z_]+(_\d+)?$/.test(code) ? code : "cloud_error";
-		return json({ error: mapped[1], reason }, mapped[0], requestId);
+		const retryAfterSeconds = Number.isSafeInteger(error?.retryAfterSeconds) && error.retryAfterSeconds > 0 ? error.retryAfterSeconds : undefined;
+		return json({ error: mapped[1], reason, ...(retryAfterSeconds ? { retryAfterSeconds } : {}) }, mapped[0], requestId);
 	}
 }

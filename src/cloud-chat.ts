@@ -6,9 +6,10 @@ export async function requestCloudAnswer(question:string,language:"vi"|"en",task
  if(!question.trim()||question.length>1200||sensitive(question)||!["vi","en"].includes(language)||!Number.isInteger(task)||task<0||task>4||(token!==""&&!/^[-A-Za-z0-9._]{20,8192}$/.test(token)))throw Error("invalid_request");
  const response=await fetcher("/api/intelligence/chat",{method:"POST",cache:"no-store",credentials:"same-origin",redirect:"error",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({question,language,task,consent:true,history:history.slice(-6).map(x=>({q:x.q.slice(0,600),a:x.a.slice(0,1200)}))}),signal:AbortSignal.any([signal,AbortSignal.timeout(70000)])});
  if(!response.ok){
-  let reason="cloud_error";
-  try{const body=await response.json();if(typeof body?.reason==="string"&&/^[a-z_]+(_\d+)?$/.test(body.reason))reason=body.reason;}catch{}
-  throw Error(response.status===503?"activation_pending":response.status===401||response.status===403?"authorization":response.status===429?"quota":reason);
+  let reason="cloud_error",retryAfterSeconds=0;
+  try{const body=await response.json();if(typeof body?.reason==="string"&&/^[a-z_]+(_\d+)?$/.test(body.reason))reason=body.reason;if(Number.isSafeInteger(body?.retryAfterSeconds)&&body.retryAfterSeconds>0)retryAfterSeconds=body.retryAfterSeconds;}catch{}
+  const code=response.status===503?"activation_pending":response.status===429?(reason.startsWith("quota")?reason:"quota"):response.status===401?"authentication":response.status===403?(reason==="consent_required"?"consent_required":"authorization"):reason;
+  throw Object.assign(Error(code),{retryAfterSeconds});
  }
  if(!response.headers.get("content-type")?.includes("application/json"))throw Error("cloud_error");
  const data=await response.json();
