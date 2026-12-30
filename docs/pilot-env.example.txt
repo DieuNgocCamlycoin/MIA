@@ -50,10 +50,11 @@ MIA_PRICING_SOURCE=owner-reported-free-tier
 MIA_PRICING_VERIFIED_AT=2026-12-29
 
 # Public experience (opt-in, default OFF; see docs/MIA_PUBLIC_EXPERIENCE.vi.md).
-# Only set after Owner approves opening to everyone. Global brake 500/day
-# (half the Angel free allowance), 20/day per identity, consent required
+# Only set after Owner approves opening to everyone. Friendly brake:
+# 900/day global (100 of the 1,000 Angel free turns kept in reserve),
+# 100/day per identity, soft anti-spam 20/10 minutes, consent required
 # server-side. MIA_PUBLIC_REQUIRE_LOGIN=true forces sign-in.
 # MIA_PUBLIC_EXPERIENCE=true
-# MIA_PUBLIC_DAILY_TURN_CAP=500
-# MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=20
+# MIA_PUBLIC_DAILY_TURN_CAP=900
+# MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=100
 # MIA_PUBLIC_REQUIRE_LOGIN=false

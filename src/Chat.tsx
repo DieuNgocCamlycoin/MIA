@@ -330,7 +330,7 @@ export function Chat({ en }: { en: boolean }) {
 						...previous,
 						{
 							q,
-							a: result.answer,
+							a: result.notice?result.answer+"\n\n_"+result.notice+"_":result.answer,
 							refs: result.references,
 							showRefs: wantsSources(q, task),
 							jobId: task,
@@ -363,7 +363,7 @@ export function Chat({ en }: { en: boolean }) {
 							: code === "quota_rate"
 								? t("MIA đang nghỉ nhịp một chút để không vượt hạn mức dùng chung. Nàng chờ khoảng " + waitMinutes + " phút rồi nhắn lại giúp MIA nha.", "MIA is pacing herself so the shared allowance is not exceeded. Please wait about " + waitMinutes + " minute(s) and message again.")
 								: code === "quota_daily" || code === "quota"
-									? t("Hôm nay MIA đã chạm phanh lượt an toàn của ngày. Nàng thử lại vào ngày mai giúp MIA nha, MIA vẫn ở đây chờ nàng.", "MIA has reached today's safe turn brake. Please try again tomorrow; MIA will be here waiting for you.")
+									? t("Hôm nay phần trò chuyện sâu của MIA đã dùng hết lượt dùng chung rồi, MIA hẹn bạn ngày mai nha. Trong lúc chờ, mình vẫn chào nhau, biết ơn và đọc Sách Urantia cùng nhau được nè.", "MIA's deep-chat turns for today are used up; let us continue tomorrow. Meanwhile we can still greet each other, give thanks, and read the Urantia Book together.")
 									: code === "consent_required"
 										? t("MIA chưa nhận được xác nhận gửi câu hỏi. Nàng tải lại trang rồi nhắn lại giúp MIA nha.", "MIA did not receive the send confirmation. Please reload the page and message again.")
 										: code === "authentication" || code === "authorization"

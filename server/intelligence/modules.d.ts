@@ -12,7 +12,7 @@ declare module "*/access.mjs" {
 	): Promise<{ id: string; anonymous: boolean } | null>;
 	export function readChatInput(
 		request: Request,
-	): Promise<{ question: string; language: "vi" | "en"; task: number; consent: boolean }>;
+	): Promise<{ question: string; language: "vi" | "en"; task: number; consent: boolean; history: { q: string; a: string }[] }>;
 }
 declare module "*/provider.mjs" {
 	export function infer(input: {
@@ -35,6 +35,10 @@ declare module "*/quota.mjs" {
 		store: unknown,
 		request: { userId: string; requestId: string; provider: string; reservation: number },
 	): Promise<boolean>;
+	export function authorizeReservationDetailed(
+		store: unknown,
+		request: { userId: string; requestId: string; provider: string; reservation: number },
+	): Promise<{ approved: boolean; remainingGlobalTurns?: number; remainingIdentityTurns?: number | null } | null>;
 }
 declare module "*.md?raw" {
 	const content: string;

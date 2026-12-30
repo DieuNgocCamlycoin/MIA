@@ -22,7 +22,7 @@ Nguyên tắc bé Ngọc chốt: chỉ làm theo Hiến pháp/Master System Inst
 
 ## Muse tự thêm — cần bé Ngọc quyết giữ hay bỏ
 
-1. **Phanh số liệu:** 500 lượt/ngày toàn cục, 20 lượt/người/ngày, 5 lượt/10 phút, trần tiền dự phòng. Nguồn không ghi các số này; Muse đặt để bảo vệ hạn mức. Đề xuất: giữ tạm tới khi nàng chốt số khác.
+1. **Phanh số liệu:** đã nới theo góp ý bé Ngọc 30/12/2026 thành phanh thân thiện 900 lượt/ngày toàn cục, 100 lượt/người/ngày, 20 lượt/10 phút chống spam, kèm đệm câu giống nhau và chào hỏi không tốn lượt. Trần tiền dự phòng giữ nguyên.
 2. **Nhà cung cấp dự phòng độc lập** (OpenAI/DeepSeek/Anthropic/Google) trong docs nghiên cứu. Nàng đã chốt Angel AI. Đề xuất: bỏ khỏi kế hoạch, chỉ giữ ghi chú lịch sử.
 3. **Khung học Angel mỗi ngày:** 12 chủ đề xoay vòng, 4 lượt/ngày Muse tự chọn, mặc định tắt. Đề xuất: nàng duyệt chủ đề và nhịp trước khi bật.
 4. **Lớp tính cách bổ sung** `governance/personality.ts`: Muse viết lại từ Điều 12 + chỉ thị nàng, không phải nguyên văn nguồn. Đề xuất: giữ vì nàng đã yêu cầu nâng cấp tính cách, nhưng nàng có quyền sửa/bỏ từng câu.

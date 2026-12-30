@@ -24,18 +24,24 @@ Bật bằng env (mặc định tắt, pilot một tài khoản giữ nguyên kh
 
 ```
 MIA_PUBLIC_EXPERIENCE=true
-MIA_PUBLIC_DAILY_TURN_CAP=500
-MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=20
+MIA_PUBLIC_DAILY_TURN_CAP=900
+MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP=100
 MIA_PUBLIC_REQUIRE_LOGIN=false
 MIA_PILOT_GLOBAL_DAILY_MICROS=2000000
 MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
 ```
 
-- **Trần toàn cục 500 lượt/ngày**: một nửa hạn mức Angel AI miễn phí
-  1.000 lượt/ngày (bé Ngọc báo), chừa nửa còn lại cho pilot và dự phòng.
-  Validator chặn trần trên 500 hoặc trên một nửa hạn mức miễn phí.
-- **Phanh mỗi danh tính 20 lượt/ngày** và 5 lượt/10 phút: một khách không
-  rút cạn ngày của mọi người.
+- **Phanh thân thiện (bé Ngọc góp ý 30/12/2026)**: trần toàn cục
+  900 lượt/ngày trong hạn mức Angel AI miễn phí 1.000 lượt/ngày, chừa
+  100 lượt dự phòng. Mỗi người 100 lượt/ngày, nhịp chống spam mềm
+  20 lượt/10 phút chỉ chặn máy tự động, trò chuyện bình thường không
+  bị cụt hứng. Gần chạm trần MIA báo nhẹ còn khoảng bao nhiêu lượt;
+  chạm trần thật MIA hẹn ngày mai ấm áp, vẫn chào hỏi/biết ơn/đọc sách.
+- **Giảm tiêu hao**: câu chào/cảm ơn/tạm biệt đơn giản MIA tự trả lời
+  không tốn lượt Angel. Câu hỏi chung giống hệt đã trả lời trong ngày
+  dùng bộ nhớ đệm cùng ngày, khóa băm SHA-256 không lưu câu hỏi gốc,
+  không đệm câu cá nhân/có lịch sử/có nguồn, hết ngày tự xóa, chỉ trong
+  bộ nhớ máy chủ không lưu bền.
 - **Đăng nhập tùy chọn**: khách đã đăng nhập dùng danh tính tài khoản;
   khách ẩn danh dùng mã băm SHA-256 của IP kết nối (IP thô không lưu,
   không trả về). Đặt `MIA_PUBLIC_REQUIRE_LOGIN=true` nếu muốn bắt buộc
@@ -65,7 +71,7 @@ MIA_PILOT_GLOBAL_MONTHLY_MICROS=10000000
    contract, auth, trần lượt/tiền, `VITE_MIA_CLOUD_CHAT=enabled` lúc build.
 5. Nàng duyệt bật `MIA_PUBLIC_EXPERIENCE=true` trên production.
 6. Theo dõi mỗi ngày: lượt dùng so với hạn mức 1.000, mã lỗi upstream,
-   chất lượng câu trả lời; chạm 80% trần ngày thì cân nhắc hạ trần hoặc
+   chất lượng câu trả lời; chạm gần trần ngày thì cân nhắc nâng hạn mức Angel hoặc
    tạm dừng bằng Emergency Stop.
 7. Báo cáo nàng số lượt, lỗi và phản hồi trước khi nâng trần hay mở thêm
    tính năng (tạo hình Angel AI vẫn sau cổng duyệt riêng).

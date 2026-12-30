@@ -19,12 +19,13 @@ export function createPreviewCounter({
 	now = () => new Date(),
 } = {}) {
 	const caps = [globalDailyMicros, globalMonthlyMicros, userDailyMicros, userMonthlyMicros];
-	// Pilot brake stays 100/day; the opt-in public experience may raise the
-	// global brake to at most 500/day (half the Angel free allowance), with
-	// a per-identity brake so one visitor cannot drain the day.
-	if (!caps.every((v) => Number.isSafeInteger(v) && v > 0) || !Number.isSafeInteger(dailyTurnCap) || dailyTurnCap <= 0 || dailyTurnCap > 500)
+	// Friendly brake (Owner feedback 2026-12-30): public experience may use
+	// up to 900/day of the 1,000 Angel free turns, keeping 100 in reserve,
+	// with a generous per-identity brake so normal conversation never feels
+	// cut off while one visitor still cannot drain the whole day.
+	if (!caps.every((v) => Number.isSafeInteger(v) && v > 0) || !Number.isSafeInteger(dailyTurnCap) || dailyTurnCap <= 0 || dailyTurnCap > 900)
 		throw new Error("counter_caps");
-	if (identityDailyTurnCap !== null && (!Number.isSafeInteger(identityDailyTurnCap) || identityDailyTurnCap <= 0 || identityDailyTurnCap > 50))
+	if (identityDailyTurnCap !== null && (!Number.isSafeInteger(identityDailyTurnCap) || identityDailyTurnCap <= 0 || identityDailyTurnCap > 100))
 		throw new Error("counter_caps");
 	const reservations = new Map(); // requestId -> {userId, micros, state, day, month}
 	const dayKey = (d) => d.toISOString().slice(0, 10);
@@ -65,7 +66,12 @@ export function createPreviewCounter({
 			)
 				return { approved: false };
 			reservations.set(requestId, { userId, micros: reservation, state: "reserved", day, month });
-			return { approved: true, requestId, reservedMicros: reservation };
+			const mineAfter = [...reservations.values()].filter((r) => r.day === day && r.userId === userId).length;
+			return {
+				approved: true, requestId, reservedMicros: reservation,
+				remainingGlobalTurns: Math.max(0, dailyTurnCap - turnsToday - 1),
+				remainingIdentityTurns: identityDailyTurnCap === null ? null : Math.max(0, identityDailyTurnCap - mineAfter),
+			};
 		},
 		async markUncertain(requestId) {
 			const r = reservations.get(requestId);

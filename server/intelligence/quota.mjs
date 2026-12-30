@@ -15,8 +15,11 @@ export function canReserve({dayLimit,monthLimit,dayCommitted,monthCommitted,rese
 }
 // This interface deliberately denies requests until a trusted durable store exists.
 // Reservations are not released on ambiguous provider failures; reconciliation needs evidence.
+export async function authorizeReservationDetailed(store,request){
+ if(!store||typeof store.reserveAtomic!=="function")return null;
+ if(!request||typeof request.userId!=="string"||!request.userId||typeof request.requestId!=="string"||!request.requestId||!integer(request.reservation)||request.reservation===0)return null;
+ try{const result=await store.reserveAtomic(request);return result?.approved===true&&result.requestId===request.requestId&&result.reservedMicros===request.reservation?result:null;}catch{return null;}
+}
 export async function authorizeReservation(store,request){
- if(!store||typeof store.reserveAtomic!=="function")return false;
- if(!request||typeof request.userId!=="string"||!request.userId||typeof request.requestId!=="string"||!request.requestId||!integer(request.reservation)||request.reservation===0)return false;
- try{const result=await store.reserveAtomic(request);return result?.approved===true&&result.requestId===request.requestId&&result.reservedMicros===request.reservation;}catch{return false;}
+ return (await authorizeReservationDetailed(store,request))!==null;
 }

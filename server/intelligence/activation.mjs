@@ -153,9 +153,9 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 				? blocked("public_experience", "switch_ambiguous")
 				: env.MIA_PUBLIC_REQUIRE_LOGIN !== undefined && !["true","false"].includes(env.MIA_PUBLIC_REQUIRE_LOGIN)
 					? blocked("public_experience", "require_login_ambiguous")
-					: publicCap === null || publicCap > 500
+					: publicCap === null || publicCap > 900
 						? blocked("public_experience", "public_cap_above_brake")
-						: identityCap === null || identityCap > 20
+						: identityCap === null || identityCap > 100
 							? blocked("public_experience", "identity_cap_above_brake")
 							: pass("public_experience", "controlled_public_brakes"),
 	);
@@ -414,7 +414,7 @@ export function evaluateActivationReadiness(env = {}, deps = {}) {
 			pricingGate = missing("pricing_bound", "free_tier_source_not_declared");
 		else if (!/^\d{4}-\d{2}-\d{2}$/.test(pricing.verifiedAt))
 			pricingGate = blocked("pricing_bound", "pricing_date_malformed");
-		else if (publicExperience ? (publicCap === null || publicCap * 2 > pricing.freeTurnsPerDay) : (pricing.dailyTurnCap > 100 || pricing.dailyTurnCap * 10 > pricing.freeTurnsPerDay))
+		else if (publicExperience ? (publicCap === null || publicCap > pricing.freeTurnsPerDay - 100) : (pricing.dailyTurnCap > 100 || pricing.dailyTurnCap * 10 > pricing.freeTurnsPerDay))
 			pricingGate = blocked("pricing_bound", "turn_cap_above_pilot_brake");
 		else pricingGate = pass("pricing_bound", "angel_free_tier_owner_reported");
 	} else if (

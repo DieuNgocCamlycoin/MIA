@@ -1,6 +1,6 @@
 import type {Citation} from "./knowledge";
 import {sensitive} from "./privacy";
-export type CloudAnswer={answer:string;references:Citation[];requestId:string};
+export type CloudAnswer={answer:string;references:Citation[];requestId:string;notice?:string};
 export type CloudHistoryTurn={q:string;a:string};
 export async function requestCloudAnswer(question:string,language:"vi"|"en",task:number,token:string,signal:AbortSignal,fetcher:typeof fetch=fetch,history:CloudHistoryTurn[]=[]):Promise<CloudAnswer>{
  if(!question.trim()||question.length>1200||sensitive(question)||!["vi","en"].includes(language)||!Number.isInteger(task)||task<0||task>4||(token!==""&&!/^[-A-Za-z0-9._]{20,8192}$/.test(token)))throw Error("invalid_request");
@@ -20,5 +20,5 @@ export async function requestCloudAnswer(question:string,language:"vi"|"en",task
  if(typeof c.title!=="string"||c.title.length>500||typeof c.excerpt!=="string"||c.excerpt.length>10000||!["vi","en"].includes(c.lang)||typeof c.url!=="string"||!/^\/knowledge\/[a-f0-9]{64}\/#p[1-9]\d*$/.test(c.url))throw Error("cloud_error");
  return {title:c.title,excerpt:c.excerpt,lang:c.lang,url:c.url};
  });
- return {answer:data.answer,references,requestId:data.requestId};
+ return {answer:data.answer,references,requestId:data.requestId,...(typeof data.notice==="string"&&data.notice.length<=300?{notice:data.notice}:{})};
 }

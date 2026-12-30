@@ -141,8 +141,8 @@ function brakes(env) {
 					globalMonthlyMicros: Number(env.MIA_PILOT_GLOBAL_MONTHLY_MICROS),
 					userDailyMicros: Number(env.MIA_PILOT_USER_DAILY_MICROS),
 					userMonthlyMicros: Number(env.MIA_PILOT_USER_MONTHLY_MICROS),
-					dailyTurnCap: Number(publicExperience ? (env.MIA_PUBLIC_DAILY_TURN_CAP ?? 500) : (env.MIA_PILOT_DAILY_TURN_CAP ?? 100)),
-					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 20) : null,
+					dailyTurnCap: Number(publicExperience ? (env.MIA_PUBLIC_DAILY_TURN_CAP ?? 900) : (env.MIA_PILOT_DAILY_TURN_CAP ?? 100)),
+					identityDailyTurnCap: publicExperience ? Number(env.MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP ?? 100) : null,
 				}),
 			};
 		} catch {
@@ -151,7 +151,7 @@ function brakes(env) {
 	}
 	if (!rateLimiter || rateLimiter.signature !== signature) {
 		rateLimiter = createRateLimiter({
-			limit: publicExperience ? 5 : 20,
+			limit: 20,
 			windowMs: 10 * 60 * 1000,
 		});
 		rateLimiter.signature = signature;
@@ -321,6 +321,7 @@ export async function handleChat(request, rawEnv, overrides = {}) {
 		return json(
 			{
 				answer: result.answer,
+				...(result.notice ? { notice: result.notice } : {}),
 				references: result.references,
 				requestId: result.requestId,
 			},

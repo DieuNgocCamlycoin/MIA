@@ -376,8 +376,8 @@ test("upstream failure returns safe short reason code", async () => {
 const publicEnv = (overrides: Record<string, unknown> = {}) =>
 	previewEnv({
 		MIA_PUBLIC_EXPERIENCE: "true",
-		MIA_PUBLIC_DAILY_TURN_CAP: "500",
-		MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP: "20",
+		MIA_PUBLIC_DAILY_TURN_CAP: "900",
+		MIA_PUBLIC_IDENTITY_DAILY_TURN_CAP: "100",
 		MIA_PUBLIC_REQUIRE_LOGIN: "false",
 		MIA_PILOT_GLOBAL_DAILY_MICROS: "2000000",
 		MIA_PILOT_GLOBAL_MONTHLY_MICROS: "10000000",
@@ -387,7 +387,7 @@ const publicEnv = (overrides: Record<string, unknown> = {}) =>
 test("public experience is opt-in: status reports public only when enabled", async () => {
 	const body = await (await handleStatus(publicEnv())).json();
 	expect(body).toMatchObject({ cloud: "enabled", reason: "ready", experience: "public", requiresLogin: false });
-	const capped = await (await handleStatus(publicEnv({ MIA_PUBLIC_DAILY_TURN_CAP: "501" }))).json();
+	const capped = await (await handleStatus(publicEnv({ MIA_PUBLIC_DAILY_TURN_CAP: "901" }))).json();
 	expect(capped.cloud).toBe("locked");
 	expect(capped.gates).toContain("public_experience:blocked:public_cap_above_brake");
 });
@@ -398,7 +398,7 @@ test("anonymous public visitor needs consent, then reaches mock Angel", async ()
 		new Request("https://preview.example/api/intelligence/chat", {
 			method: "POST",
 			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.9" },
-			body: JSON.stringify({ question: "Chào MIA", language: "vi", task: 0, consent }),
+			body: JSON.stringify({ question: "MIA giúp mình học biết ơn mỗi ngày thế nào?", language: "vi", task: 0, consent }),
 		});
 	const deps = {
 		authFetch: async () => new Response(null, { status: 401 }),
@@ -470,4 +470,30 @@ test("recent conversation history reaches Angel as prior turns", async () => {
 	expect(sent?.messages.some((m) => m.role === "user" && m.content.includes("Dạy mình chào"))).toBe(true);
 	expect(sent?.messages.some((m) => m.role === "assistant" && m.content.includes("Hello means"))).toBe(true);
 	expect(sent?.messages[0].content).toContain("never ask which language");
+});
+
+test("friendly brake: greeting and repeat generic question spend no Angel turn", async () => {
+	let modelCalls = 0;
+	const make = (question: string) =>
+		new Request("https://preview.example/api/intelligence/chat", {
+			method: "POST",
+			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.11" },
+			body: JSON.stringify({ question, language: "vi", task: 0, consent: true }),
+		});
+	const deps = {
+		authFetch: async () => new Response(null, { status: 401 }),
+		modelFetch: async () => { modelCalls++; return angelSse(); },
+	};
+	const greet = await handleChat(make("Chào MIA"), publicEnv(), deps);
+	expect(greet.status).toBe(200);
+	expect((await greet.json()).answer).toContain("MIA đây");
+	expect(modelCalls).toBe(0);
+	const q = "Làm sao để sống biết ơn mỗi ngày?";
+	const first = await handleChat(make(q), publicEnv(), deps);
+	expect(first.status).toBe(200);
+	expect(modelCalls).toBe(1);
+	const second = await handleChat(make(q), publicEnv(), deps);
+	expect(second.status).toBe(200);
+	expect((await second.json()).answer).toContain("MIA đây");
+	expect(modelCalls).toBe(1);
 });
