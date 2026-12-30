@@ -622,7 +622,7 @@ export function Chat({ en }: { en: boolean }) {
 												{t("Nguồn", "Source")} · {labels[x.source]}
 											</a>
 										)}
-										{x.refs && <Sources refs={x.refs} />}
+										{x.refs && <Sources refs={x.refs} compact en={en} />}
 										{x.deliverable && jobs[x.deliverable] && (
 											<div>
 												<strong>
