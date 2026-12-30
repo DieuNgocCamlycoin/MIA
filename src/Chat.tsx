@@ -35,11 +35,13 @@ import {
 	PenLine,
 	Sparkles,
 	RotateCcw,
+	Upload,
 } from "lucide-react";
 import Markdown from "react-markdown";
 import { content } from "./data";
 import { lookup, normalize, type Citation } from "./knowledge";
 import { wantsSources } from "./source-intent";
+import { exportHistory, mergeThreads, parseHistoryImport, sortThreads, validThread, type StoredThread } from "./chat-history";
 import "./chat.css";
 
 type Turn = {
@@ -55,9 +57,10 @@ type Turn = {
 	source?: string;
 	tokens?: number;
 };
-type Thread = { id: string; name: string; turns: Turn[]; ownerId?: string };
+type Thread = StoredThread<Turn>;
 const prefix = "mia:chat:1:";
-const blank = (): Thread => ({ id: "", name: "", turns: [] });
+const activePrefix = "mia:chat:active:1:";
+const blank = (): Thread => ({ id: crypto.randomUUID(), name: "", turns: [], createdAt: Date.now() });
 
 function guide(text: string, en: boolean): Turn | undefined {
 	const { t, about, vision, missions, values, pillars } = content(en);
@@ -93,6 +96,10 @@ export function Chat({ en }: { en: boolean }) {
 	const { t, labels } = content(en);
 	const [thread, set] = useState<Thread>(blank);
 	const [saved, saveList] = useState<Thread[]>([]);
+	const [historyLoaded, setHistoryLoaded] = useState(false);
+	const [restoredOwner, setRestoredOwner] = useState<string | null>(null);
+	const importInput = useRef<HTMLInputElement>(null);
+	const persistedSignature = useRef("");
 	const [open, toggle] = useState(false);
 	const [archiveQuery, setArchiveQuery] = useState("");
 	const [railExpanded, setRailExpanded] = useState(true);
@@ -160,38 +167,72 @@ export function Chat({ en }: { en: boolean }) {
 		try {
 			const items = Object.keys(localStorage)
 				.filter((k) => k.startsWith(prefix))
-				.map((k) => JSON.parse(localStorage.getItem(k) ?? "null"))
-				.filter(
-					(x) =>
-						x &&
-						typeof x.id === "string" &&
-						typeof x.name === "string" &&
-						Array.isArray(x.turns) &&
-						(x.ownerId === undefined || typeof x.ownerId === "string") &&
-						!x.turns.some((y: Turn) => y?.personal),
-				);
-			saveList(items);
+				.map((k) => {
+					try { return validThread<Turn>(JSON.parse(localStorage.getItem(k) ?? "null")); } catch { return null; }
+				})
+				.filter((x): x is Thread => !!x && x.turns.length > 0);
+			saveList(sortThreads(items));
 		} catch {
 			say(storageError);
+		} finally {
+			setHistoryLoaded(true);
 		}
 	}, [storageError]);
+	// Restore the conversation that was open before an upgrade/reload on this
+	// same origin. A different Preview subdomain is a different origin, so its
+	// localStorage is separate; export/import below moves history across.
+	useEffect(() => {
+		if (!historyLoaded || restoredOwner === owner) return;
+		const mine = saved.filter((x) => (x.ownerId ?? "") === owner);
+		const requested = new URLSearchParams(location.search).get("thread");
+		let activeId = "";
+		try { activeId = localStorage.getItem(activePrefix + (owner || "anon")) ?? ""; } catch {}
+		const target = mine.find((x) => x.id === requested) ?? mine.find((x) => x.id === activeId) ?? mine[0];
+		persistedSignature.current = target ? JSON.stringify([target.id, owner, target.name, target.turns]) : "";
+		set(target ?? blank());
+		setRestoredOwner(owner);
+	}, [historyLoaded, owner, restoredOwner, saved]);
+	// Auto-save every conversation, including direct Angel answers, on this
+	// origin. History stays in this browser unless the user exports it.
+	useEffect(() => {
+		if (!historyLoaded || restoredOwner !== owner || !thread.turns.length) return;
+		const name = thread.name || thread.turns[0].q.slice(0, 48);
+		const signature = JSON.stringify([thread.id, owner, name, thread.turns]);
+		if (signature === persistedSignature.current) return;
+		const timer = setTimeout(() => {
+			try {
+				const item: Thread = { ...thread, name, ownerId: owner || undefined, createdAt: thread.createdAt ?? Date.now(), updatedAt: Date.now() };
+				localStorage.setItem(prefix + item.id, JSON.stringify(item));
+				localStorage.setItem(activePrefix + (owner || "anon"), item.id);
+				persistedSignature.current = signature;
+				saveList((old) => mergeThreads(old, [item]));
+				const url = new URL(location.href);
+				url.searchParams.set("thread", item.id);
+				history.replaceState(null, "", url.pathname + url.search + url.hash);
+			} catch {
+				say(storageError);
+			}
+		}, 250);
+		return () => clearTimeout(timer);
+	}, [historyLoaded, owner, restoredOwner, storageError, thread]);
 	useEffect(() => {
 		if (box.current && turns.length)
 			box.current.scrollTop = box.current.scrollHeight;
 	}, [turns]);
 	function switchTo(x: Thread) {
 		if (busy) return false;
-		if (
-			turns.length &&
-			!saved.includes(thread) &&
-			!confirm(t("Bỏ nội dung chưa lưu?", "Discard unsaved messages?"))
-		)
-			return false;
+		persistedSignature.current = x.turns.length ? JSON.stringify([x.id, owner, x.name || x.turns[0].q.slice(0, 48), x.turns]) : "";
 		set(x);
 		write("");
 		say("");
 		toggle(false);
 		if (mobile) setRailExpanded(false);
+		try {
+			if (x.turns.length) localStorage.setItem(activePrefix + (owner || "anon"), x.id);
+			const url = new URL(location.href);
+			if (x.turns.length) url.searchParams.set("thread", x.id); else url.searchParams.delete("thread");
+			history.replaceState(null, "", url.pathname + url.search + url.hash);
+		} catch {}
 		return true;
 	}
 	function save(x: Thread, rename = false) {
@@ -204,17 +245,21 @@ export function Chat({ en }: { en: boolean }) {
 				: x.name;
 		if (!name) return;
 		try {
-			const item = {
+			const item: Thread = {
 				...x,
 				name: name.slice(0, 90),
 				id: x.id || crypto.randomUUID(),
 				ownerId: owner || undefined,
+				createdAt: x.createdAt ?? Date.now(),
+				updatedAt: Date.now(),
 			};
 			localStorage.setItem(prefix + item.id, JSON.stringify(item));
-			saveList([item, ...saved.filter((s) => s.id !== item.id)]);
+			localStorage.setItem(activePrefix + (owner || "anon"), item.id);
+			persistedSignature.current = JSON.stringify([item.id, owner, item.name, item.turns]);
+			saveList((old) => mergeThreads(old, [item]));
 			if (x === thread) set(item);
 			else if (thread.id === item.id) set({ ...thread, name: item.name });
-			say(t("Đã lưu trên trình duyệt này.", "Saved in this browser."));
+			say(t("Đã tự lưu lịch sử trên trình duyệt này.", "History auto-saved in this browser."));
 		} catch {
 			say(storageError);
 		}
@@ -224,11 +269,41 @@ export function Chat({ en }: { en: boolean }) {
 			return;
 		try {
 			localStorage.removeItem(prefix + x.id);
+			if (localStorage.getItem(activePrefix + (owner || "anon")) === x.id) localStorage.removeItem(activePrefix + (owner || "anon"));
 			saveList(saved.filter((s) => s.id !== x.id));
 			if (thread.id === x.id) set(blank());
 			say("");
 		} catch {
 			say(storageError);
+		}
+	}
+	function visibleHistory() {
+		const mine = saved.filter((x) => (x.ownerId ?? "") === owner);
+		return thread.turns.length && !mine.some((x) => x.id === thread.id)
+			? mergeThreads(mine, [{ ...thread, name: thread.name || thread.turns[0].q.slice(0, 48), ownerId: owner || undefined, updatedAt: thread.updatedAt ?? Date.now() }])
+			: mine;
+	}
+	function exportAllHistory() {
+		const items = visibleHistory();
+		if (!items.length) { say(t("Chưa có lịch sử để xuất.", "No history to export yet.")); return; }
+		const url = URL.createObjectURL(new Blob([exportHistory(items)], { type: "application/json;charset=utf-8" }));
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = "mia-lich-su-hoi-thoai.json";
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		say(t("Đã xuất lịch sử. Mở bản MIA khác và bấm Nhập lịch sử để chat tiếp.", "History exported. Open another MIA build and tap Import history to continue."));
+	}
+	async function importAllHistory(file: File) {
+		try {
+			const incoming = parseHistoryImport<Turn>(await file.text(), owner);
+			for (const item of incoming) localStorage.setItem(prefix + item.id, JSON.stringify(item));
+			const merged = mergeThreads(saved, incoming);
+			saveList(merged);
+			switchTo(incoming[0]);
+			say(t("Đã nhập lịch sử, MIA mở lại cuộc trò chuyện gần nhất để chat tiếp.", "History imported; MIA reopened the latest conversation to continue."));
+		} catch {
+			say(t("Không nhập được tệp lịch sử này.", "Could not import this history file."));
 		}
 	}
 	function download() {
@@ -557,17 +632,18 @@ export function Chat({ en }: { en: boolean }) {
 					onClick={() => { if (open && panel === "history") toggle(false); else { toggle(true); setPanel("history"); if (mobile) setRailExpanded(false); } }}
 				>
 					<History />
-					{t("Đã lưu", "Saved")} ({saved.length})
+					{t("Lịch sử", "History")} ({saved.filter((x) => (x.ownerId ?? "") === owner).length})
 				</button>
 				{turns.length > 0 && (
 					<>
 						<button
 							type="button"
-							disabled={busy || turns.some((x) => x.personal)}
-							onClick={() => save(thread)}
+							disabled={busy}
+							onClick={() => save(thread, true)}
+							title={t("Lịch sử tự lưu trên tên miền này; bấm để đổi tên", "History auto-saves on this domain; tap to rename")}
 						>
 							<Save />
-							{t("Lưu trên máy", "Save locally")}
+							{t("Đã tự lưu", "Auto-saved")}
 						</button>
 						<button
 							type="button"
@@ -825,22 +901,6 @@ export function Chat({ en }: { en: boolean }) {
 						<ArrowUp />
 					</button>
 				</form>
-				{gatewayEnabled(gateway) && cloudChat && (owner || gateway === "enabled-public-anon") && (
-					<small className="miaCloudNotice">
-						{t(
-							"Bấm gửi là đồng ý gửi câu hỏi hiện tại cho AI Cloud Angel để MIA trả lời.",
-							"Pressing send consents to sending the current question to Angel Cloud AI for MIA to answer.",
-						)}
-					</small>
-				)}
-				<small className="miaLeanStatus">
-					<span role="status" className="miaGatewayStatus">{gatewayEnabled(gateway)&&cloudChat?t("Kho tri thức sẵn sàng · AI Cloud Angel đã sẵn sàng","Knowledge library ready · Angel Cloud AI ready"):t("Kho tri thức sẵn sàng · AI Cloud Angel chờ mở pilot","Knowledge library ready · Angel Cloud AI awaiting pilot")}</span>
-					{" · "}
-					{t(
-						"MIA nhớ 6 lượt gần nhất trong cuộc trò chuyện này · AI có thể mắc lỗi.",
-						"MIA remembers the last 6 turns in this conversation · AI can make mistakes.",
-					)}
-				</small>
 			</div>
 			</div>
 			{open && (
@@ -851,13 +911,19 @@ export function Chat({ en }: { en: boolean }) {
 					</div>
 					{panel === "history" && <>
 					<label className="miaHistorySearch"><Search /><input value={archiveQuery} onChange={(e) => setArchiveQuery(e.target.value)} placeholder={t("Tìm hội thoại…", "Search chats…")} aria-label={t("Tìm hội thoại", "Search chats")} /></label>
-					<p className="miaHistoryCaption">{t("Hội thoại đã lưu trên thiết bị", "Chats saved on this device")}</p>
-					{!saved.length &&
+					<p className="miaHistoryCaption">{t("MIA tự lưu mọi cuộc trò chuyện trên tên miền này và mở lại cuộc đang nói sau nâng cấp. Tên miền ổn định nhất là mia.fun.rich; bản Preview khác tên miền thì xuất lịch sử ở bản cũ rồi nhập ở bản mới.", "MIA auto-saves every conversation on this domain and reopens the current one after upgrades. The stable domain is mia.fun.rich; for a Preview on another domain, export history from the old build and import it into the new one.")}</p>
+					<div className="miaHistoryTools">
+						<button type="button" disabled={busy} onClick={exportAllHistory}><Download />{t("Xuất lịch sử", "Export history")}</button>
+						<button type="button" disabled={busy} onClick={() => importInput.current?.click()}><Upload />{t("Nhập lịch sử", "Import history")}</button>
+						<input ref={importInput} type="file" accept="application/json,.json" hidden aria-label={t("Chọn tệp lịch sử", "Choose history file")} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void importAllHistory(file); }} />
+					</div>
+					{!saved.some((x) => (x.ownerId ?? "") === owner) &&
 						t("Chưa có cuộc trò chuyện nào được lưu.", "No saved chats yet.")}
 					{saved.filter((x) => (x.ownerId ?? "") === owner && x.name.toLocaleLowerCase().includes(archiveQuery.trim().toLocaleLowerCase())).map((x) => (
-						<div key={x.id}>
-							<button type="button" disabled={busy} onClick={() => switchTo(x)}>
-								{x.name}
+						<div key={x.id} className={x.id === thread.id ? "miaHistoryItem miaHistoryCurrent" : "miaHistoryItem"}>
+							<button type="button" disabled={busy} onClick={() => switchTo(x)} aria-current={x.id === thread.id ? "true" : undefined}>
+								<span>{x.name}</span>
+								<small>{x.id === thread.id ? t("Đang trò chuyện · ", "Current · ") : ""}{x.turns.length} {t("lượt", "turns")}{x.updatedAt ? " · " + new Date(x.updatedAt).toLocaleString(en ? "en-US" : "vi-VN") : ""}</small>
 							</button>
 							<button
 								type="button"

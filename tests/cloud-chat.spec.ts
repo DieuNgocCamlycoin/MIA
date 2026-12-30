@@ -9,7 +9,7 @@ test("ready gateway without sign-in shows login prompt and does not fall back to
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: ready }));
 	await page.route("**/api/intelligence/chat", (r) => { posts++; return r.fulfill({ json: {} }); });
 	await page.goto("/chat/");
-	await expect(page.locator(".miaGatewayStatus")).toContainText("AI Cloud Angel đã sẵn sàng");
+	await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
 	await expect(page.getByRole("link", { name: "Đăng nhập để trò chuyện với MIA" })).toBeVisible();
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
@@ -38,9 +38,9 @@ test("ready gateway with sign-in sends to cloud without a consent checkbox", asy
 		localStorage.setItem("sb-yihylnovezzfutboqyah-auth-token", JSON.stringify(session));
 	});
 	await page.goto("/chat/");
-	await expect(page.locator(".miaGatewayStatus")).toContainText("AI Cloud Angel đã sẵn sàng");
+	await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
 	await expect(page.getByRole("checkbox")).toHaveCount(0);
-	await expect(page.locator(".miaCloudNotice")).toContainText("Bấm gửi là đồng ý");
+	await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toContainText("Chào bé Ngọc, MIA đây!");
@@ -52,7 +52,7 @@ test("locked gateway does not fall back to lookup passages in ordinary chat", as
 	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: locked }));
 	await page.route("**/api/intelligence/chat", (r) => { posts++; return r.fulfill({ status: 503, json: { error: "activation_pending" } }); });
 	await page.goto("/chat/");
-	await expect(page.locator(".miaGatewayStatus")).toContainText("chờ mở pilot");
+	await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
 	await page.getByLabel("Tin nhắn").fill("Hôm nay mình nên học gì?");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toContainText("chưa trò chuyện trực tiếp được");
@@ -74,7 +74,7 @@ test("public anonymous experience: send directly without sign-in or consent chec
 	await page.goto("/chat/");
 	await expect(page.getByRole("link", { name: "Đăng nhập để trò chuyện với MIA" })).toHaveCount(0);
 	await expect(page.getByRole("checkbox")).toHaveCount(0);
-	await expect(page.locator(".miaCloudNotice")).toContainText("Bấm gửi là đồng ý");
+	await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
 	await page.getByLabel("Tin nhắn").fill("Chào MIA nha");
 	await page.getByRole("button", { name: "Gửi", exact: true }).click();
 	await expect(page.locator(".exchange")).toContainText("Chào bạn, MIA đây!");
@@ -162,4 +162,32 @@ test("queue: send 3 more messages while MIA is thinking, none lost", async ({ pa
 	expect(bodies).toHaveLength(2);
 	expect(bodies[1].question).toBe("Tin chờ một\nTin chờ hai\nTin chờ ba");
 	await expect(page.locator(".miaQueue")).toHaveCount(0);
+});
+
+test("history auto-saves, restores after reload, reopens old chat and imports across origins", async ({ page }) => {
+	await page.route("**/api/intelligence/status", (r) => r.fulfill({ json: { ...ready, experience: "public", requiresLogin: false } }));
+	await page.route("**/api/intelligence/chat", (r) => r.fulfill({ json: { answer: "MIA nhớ cuộc trò chuyện này nè", references: [], requestId: "123e4567-e89b-42d3-a456-426614174000" } }));
+	await page.goto("/chat/");
+	await page.getByLabel("Tin nhắn").fill("MIA nhớ mình nha");
+	await page.getByRole("button", { name: "Gửi", exact: true }).click();
+	await expect(page.locator(".exchange")).toContainText("MIA nhớ cuộc trò chuyện này nè");
+	await expect(page.getByRole("button", { name: "Đã tự lưu", exact: true })).toBeVisible();
+	await page.waitForTimeout(400);
+	await page.reload();
+	await expect(page.locator(".exchange")).toContainText("MIA nhớ mình nha");
+	await expect(page.locator(".exchange")).toContainText("MIA nhớ cuộc trò chuyện này nè");
+	await page.getByRole("button", { name: "Lịch sử (1)", exact: true }).click();
+	await expect(page.locator(".miaHistory")).toContainText("Đang trò chuyện");
+	await expect(page.getByRole("button", { name: "Xuất lịch sử", exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Trò chuyện mới", exact: true }).click();
+	await expect(page.locator(".exchange")).toHaveCount(0);
+	await page.getByRole("button", { name: "Lịch sử (1)", exact: true }).click();
+	await page.locator(".miaHistoryItem button").first().click();
+	await expect(page.locator(".exchange")).toContainText("MIA nhớ mình nha");
+	const imported = JSON.stringify({ kind: "mia-chat-history", version: 1, threads: [{ id: "imported-1", name: "Cuộc từ bản cũ", updatedAt: Date.now() + 1000, turns: [{ q: "Câu ở bản cũ", a: "MIA qua bản mới rồi", personal: true, result: "done" }] }] });
+	await page.getByRole("button", { name: "Lịch sử (1)", exact: true }).click();
+	await page.getByLabel("Chọn tệp lịch sử").setInputFiles({ name: "mia-lich-su.json", mimeType: "application/json", buffer: Buffer.from(imported) });
+	await expect(page.locator(".exchange")).toContainText("MIA qua bản mới rồi");
+	await page.reload();
+	await expect(page.locator(".exchange")).toContainText("Câu ở bản cũ");
 });

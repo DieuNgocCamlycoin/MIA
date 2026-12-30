@@ -394,7 +394,7 @@ test("V3 progressive workspace controls", async ({page}) => {
  await expect(page.locator(".miaLeanIdeas button")).toHaveCount(4);
  await expect(page.locator(".miaQuickActions")).toHaveCount(0);
  await expect(page.getByRole("button",{name:"Công cụ & chế độ"})).toHaveCount(0);
- await expect(page.locator(".miaGatewayStatus")).toContainText("Kho tri thức sẵn sàng");
+ await expect(page.locator(".miaCloudNotice, .miaLeanStatus")).toHaveCount(0);
  await expect(input).toHaveValue("Keep this draft");
  await page.getByRole("button",{name:"Đã lưu (0)",exact:true}).click();
  await expect(page.locator(".miaHistory")).toBeVisible();
