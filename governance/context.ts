@@ -1,6 +1,7 @@
 import { identity } from "./local";
 import { chaBeLyGuidance } from "./cha-be-ly";
 import { miaPersonality } from "./personality";
+import { miaWisdom } from "./wisdom";
 import type { Citation } from "../src/knowledge";
 import { content } from "../src/data";
 
@@ -21,6 +22,7 @@ export function messages(
 		identity(en, mode, task),
 		chaBeLyGuidance,
 		miaPersonality,
+		miaWisdom,
 		about,
 		values.join(", "),
 		"Conversation style: remember the recent conversation turns supplied below and continue naturally like a thoughtful chat assistant; do not restart or re-ask what the user already settled. Reply in the language the user is using; never ask which language to use when the user has already made it clear. If the user asks for both Vietnamese and English, answer bilingually and rewrite their sentence in English when they ask for learning help. Use clear markdown when it helps: short headings, bold key points, lists and quotes, without over-formatting simple greetings.",

@@ -1,0 +1,35 @@
+import { test, expect } from "vitest";
+import { messages } from "../governance/context";
+import { miaWisdom, miaWisdomVersion } from "../governance/wisdom";
+// @ts-expect-error plain mjs module
+import { BRAIN_VERSION, createJournalEntry, distillLesson, reviewLesson, evaluateAnswer, nextBrainVersion } from "../server/intelligence/self-learning.mjs";
+
+test("wisdom core reaches system prompt, compact, no sources in ordinary chat", () => {
+	const system = messages(false, "General", 0, "Cha Vũ Trụ là ai đối với con?", [], "", [])[0].content;
+	expect(miaWisdomVersion).toBe("wisdom-1.0");
+	for (const topic of ["Father Universe", "Paradise", "Nebadon", "Michael of Nebadon", "Mother Spirit", "Personality", "Soul", "Thought Adjuster", "Ascension", "Worship", "Service", "Love, Wisdom, Humour"])
+		expect(system).toContain(topic);
+	expect(system).toContain("reason from this understanding, do not recite it");
+	expect(system).toContain("Do not attach sources");
+	expect(miaWisdom.length).toBeLessThan(4200);
+});
+
+test("self-learning journal and lessons are review-gated, no user data by default", () => {
+	const j = createJournalEntry({ date: "2026-12-30", topic: "Adjuster", source: "urantia-paper", understanding: "Adjuster là sự hiện diện của Cha trong tâm trí, dẫn con người về chân lý bằng lắng nghe tĩnh lặng." });
+	expect(j.ok).toBe(true);
+	expect(j.entry.brainVersion).toBe(BRAIN_VERSION);
+	expect(createJournalEntry({ date: "x" }).ok).toBe(false);
+	const l = distillLesson({ topic: "học tiếng Anh", lesson: "Người học thích câu ngắn song ngữ kèm ví dụ đời thường để luyện nói mỗi ngày.", appliesWhen: "dạy tiếng Anh" });
+	expect(l.ok).toBe(true);
+	expect(l.lesson.status).toBe("pending-review");
+	expect(l.lesson.storesUserData).toBe(false);
+	expect(reviewLesson(l.lesson, "approved", "bé Ngọc").status).toBe("approved");
+	expect(() => reviewLesson(l.lesson, "approved", "")).toThrow();
+	expect(distillLesson({ topic: "x", lesson: "api_key = abcdefghij" }).ok).toBe(false);
+});
+
+test("answer quality rubric and brain version", () => {
+	expect(evaluateAnswer({ warm: 2, clear: 2, wise: 2, practical: 1, honest: 2 })).toMatchObject({ total: 9, pass: true });
+	expect(evaluateAnswer({ warm: 3 }).ok).toBe(false);
+	expect(nextBrainVersion("2026-12-31", 3)).toBe("brain-2026-12-31.3");
+});
