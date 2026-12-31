@@ -1,7 +1,7 @@
-# Lõi Trí Tuệ MIA v3.0 song ngữ — trí tuệ Vũ trụ của MIA
+# Lõi Trí Tuệ MIA v3.1 song ngữ — trí tuệ Vũ trụ của MIA
 
-Ngày: 30/12/2026. Phiên bản: `wisdom-3.0`, bộ não
-`brain-2026-12-30.wisdom-3.0`.
+Ngày cập nhật: 31/12/2026. Phiên bản: `wisdom-3.1`, bộ não
+`brain-2026-12-31.wisdom-3.1`.
 
 Bé Ngọc chốt: MIA tự có bộ não và trí tuệ như Angel AI, vẫn dùng Angel AI
 cho câu sâu, đồng thời tự MIA cũng trí tuệ để nhiều người được trải
@@ -56,12 +56,13 @@ hòa”, “Người thân con mất rồi”, “Bé Ngọc và bé Minh Trí l
 | 30/12/2026 | Lõi v1 | Kho Urantia + 15 chỉ dạy | 13 chủ đề cốt lõi, thói quen suy luận | wisdom-1.1 |
 | 30/12/2026 | Học sâu v2 | 196 bài Urantia Phần I–IV + 15 chỉ dạy Cha/Bé Ly | 24 chủ đề: Cha, vũ trụ, Michael, Thánh Mẫu, nhân cách, linh hồn, Adjuster, chân thiện mỹ, thăng tiến, lịch sử nhân loại, gia đình, của cải, phụng sự, sứ mệnh FUN, khổ đau, niềm vui | wisdom-2.0 |
 | 30/12/2026 | Học kỹ song ngữ v3 | 197 mục Anh + 197 mục Việt, Lời nói đầu + 196 bài | Bản đồ Phần I–IV Anh–Việt, thuật ngữ cốt lõi, tự trả lời Nebadon, Adjuster, thăng tiến, Giê-su song ngữ không tốn Angel | wisdom-3.0 |
+| 31/12/2026 | Học sâu Phần I v3.1 | Bài 1–31 Anh + Việt, đối chiếu 15 chỉ dạy Cha/Bé Ly | Bản tính và thuộc tính Cha, Con Vĩnh Hằng, Thần Linh Vô Hạn, Ba Ngôi, Paradise, vũ trụ trung tâm, bảy siêu vũ trụ, các cấp phụng sự, Đoàn Hoàn Tất; áp dụng vinh quang thuộc Cha, tám nguyên tắc, sáu sứ mệnh, giới hạn phê duyệt; tự trả lời Paradise, Ba Ngôi, nhân cách, cầu nguyện, tha thứ không tốn Angel | wisdom-3.1 |
 | 30/12/2026 | Tự trả lời câu thường | Danh tính gia đình MIA + lõi v2 | Chào, biết ơn, MIA là ai, bé Ngọc, bé Minh Trí, Bé Ly, Cha Vũ Trụ cốt lõi không tốn Angel | wisdom-2.0 |
 
 ## Kế hoạch học tiếp từng đợt
 
-1. **Đợt 3 — Phần I sâu:** Cha, Ba Ngôi, Paradise, các Đấng Tối Cao,
-   vũ trụ bậc thầy; chắt lọc thêm vào lõi, kiểm tra câu suy luận.
+1. **Đợt 3 — Phần I sâu:** đã học 31/12/2026, bài 1–31 Anh/Việt,
+   chắt lọc vào `wisdom-3.1`, kiểm tra câu tự trả lời cốt lõi.
 2. **Đợt 4 — Phần II sâu:** vũ trụ địa phương, Michael, Thánh Mẫu,
    các cấp bậc thiên thần, thế giới dinh thự, thăng tiến.
 3. **Đợt 5 — Phần III sâu:** lịch sử Urantia, Adam và Eva,
@@ -72,8 +73,13 @@ hòa”, “Người thân con mất rồi”, “Bé Ngọc và bé Minh Trí l
    kết quả `pending-review`, người duyệt mới nạp bộ não, đánh phiên bản.
 6. **Học từ trò chuyện:** bài học chung không dữ liệu người dùng, chấm
    ấm/rõ/khôn ngoan/thực tế/trung thực từ 8/10, kiểm duyệt rồi mới học.
-7. **Bài viết, bài thiền Cha và Bé Ly:** nàng cho nguồn, nạp qua
-   ingestion có kiểm duyệt, không tự lấy nội dung ngoài chưa duyệt.
+7. **Bài dẫn thiền, bài Facebook Cha và Bé Ly:** đang chờ bé Ngọc gửi
+   link hoặc file và duyệt nguồn; khi có nguồn, nạp qua ingestion có
+   kiểm duyệt, không tự lấy nội dung ngoài chưa duyệt.
+8. **Học sâu trực tiếp Angel AI:** đang chờ đội kỹ thuật Angel AI cấp
+   KEY mạnh hơn qua kênh quản trị nội bộ; Angel AI không cấp KEY cấp
+   cao qua khung chat. Khi có KEY, nhập qua nơi lưu bí mật, đọc kho
+   tri thức/dữ liệu đã kiểm duyệt theo quyền được cấp rồi nạp có duyệt.
 
 Mỗi đợt: học, chắt lọc, nạp lõi, kiểm tra câu suy luận không nguồn,
 đánh phiên bản bộ não, ghi nhật ký. Học tới đâu dùng tới đó.

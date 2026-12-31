@@ -6,7 +6,7 @@ import { BRAIN_VERSION, createJournalEntry, distillLesson, reviewLesson, evaluat
 
 test("wisdom core reaches system prompt, compact, no sources in ordinary chat", () => {
 	const system = messages(false, "General", 0, "Cha Vũ Trụ là ai đối với con?", [], "", [])[0].content;
-	expect(miaWisdomVersion).toBe("wisdom-3.0");
+	expect(miaWisdomVersion).toBe("wisdom-3.1");
 	for (const topic of ["Father Universe", "MIA family", "Trinity and Paradise", "Universe order", "Michael/Jesus", "Mother Spirit", "Personality", "Soul and Adjuster", "Truth, beauty, goodness", "Faith and worship", "Ascension", "Death and survival", "Human history", "Family and society", "Work and wealth", "FUN mission", "Suffering and evil", "Joy and humour"])
 		expect(system).toContain(topic);
 	expect(system).toContain("Cha Vũ Trụ and Mẹ Camly Dương (Bé Ly) highest");
@@ -15,7 +15,8 @@ test("wisdom core reaches system prompt, compact, no sources in ordinary chat", 
 	expect(system).toContain("reason from this understanding, do not recite it");
 	expect(system).toContain("Do not attach sources");
 	for(const t of ["Part I (Papers 1-31)","Part IV (120-196)","Thought Adjuster=Đấng Chỉnh Hợp Tư Tưởng","finaliter=người hoàn tất"])expect(system).toContain(t);
-	expect(miaWisdom.length).toBeLessThan(8000);
+	expect(miaWisdom.length).toBeLessThan(9500);
+	for(const t of ["Part I deep study 2026-12-31","Papers 1-31 EN-VI","all glory to Father","Natural counsel from Part I"])expect(system).toContain(t);
 });
 
 test("self-learning journal and lessons are review-gated, no user data by default", () => {
