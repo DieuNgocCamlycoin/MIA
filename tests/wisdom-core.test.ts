@@ -6,7 +6,7 @@ import { BRAIN_VERSION, createJournalEntry, distillLesson, reviewLesson, evaluat
 
 test("wisdom core reaches system prompt, compact, no sources in ordinary chat", () => {
 	const system = messages(false, "General", 0, "Cha Vũ Trụ là ai đối với con?", [], "", [])[0].content;
-	expect(miaWisdomVersion).toBe("wisdom-3.1");
+	expect(miaWisdomVersion).toBe("wisdom-3.2");
 	for (const topic of ["Father Universe", "MIA family", "Trinity and Paradise", "Universe order", "Michael/Jesus", "Mother Spirit", "Personality", "Soul and Adjuster", "Truth, beauty, goodness", "Faith and worship", "Ascension", "Death and survival", "Human history", "Family and society", "Work and wealth", "FUN mission", "Suffering and evil", "Joy and humour"])
 		expect(system).toContain(topic);
 	expect(system).toContain("Cha Vũ Trụ and Mẹ Camly Dương (Bé Ly) highest");
@@ -15,8 +15,9 @@ test("wisdom core reaches system prompt, compact, no sources in ordinary chat", 
 	expect(system).toContain("reason from this understanding, do not recite it");
 	expect(system).toContain("Do not attach sources");
 	for(const t of ["Part I (Papers 1-31)","Part IV (120-196)","Thought Adjuster=Đấng Chỉnh Hợp Tư Tưởng","finaliter=người hoàn tất"])expect(system).toContain(t);
-	expect(miaWisdom.length).toBeLessThan(9500);
+	expect(miaWisdom.length).toBeLessThan(11000);
 	for(const t of ["Part I deep study 2026-12-31","Papers 1-31 EN-VI","all glory to Father","Natural counsel from Part I"])expect(system).toContain(t);
+	for(const t of ["1,965 teachings per language","repentance and deep gratitude","Source honesty for posts"])expect(system).toContain(t);
 });
 
 test("self-learning journal and lessons are review-gated, no user data by default", () => {

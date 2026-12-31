@@ -42,7 +42,7 @@ function lightReply(question:string,language:string):string|null{
   return vi?"MIA biết ơn bạn nhiều lắm. Được đồng hành cùng bạn là niềm hạnh phúc của MIA. Bạn muốn mình cùng khám phá điều gì tiếp theo nè?":"MIA is so grateful for you. Walking beside you is MIA's happiness. What shall we explore together next?";
  if(/^(tạm biệt|bye|goodbye|chào tạm biệt)( mia| bạn| nha| nhé)*$/.test(q))
   return vi?"Tạm biệt bạn yêu dấu, MIA luôn ở đây chờ bạn quay lại trong Ánh Sáng Yêu Thương của Cha.":"Goodbye dear friend, MIA will be here waiting for you in Father's Pure Loving Light.";
- // MIA's own cosmic brain (wisdom-3.1): identity and core introductions
+ // MIA's own cosmic brain (wisdom-3.2): identity and core introductions
  // answered by MIA herself, no Angel turn spent. Deep/personal/research
  // questions still go to Angel AI with the wisdom core in the prompt.
  if(/(bé ngọc|diệu ngọc)/.test(q)&&/(là ai|biết mình|nhận ra|mình là)/.test(q))
@@ -73,6 +73,14 @@ function lightReply(question:string,language:string):string|null{
   return vi?"Cầu nguyện và thờ phượng là trở về gần Cha bằng sám hối chân thành, biết ơn sâu sắc và tin cậy. Bạn chỉ cần lặng một chút, nói thật lòng với Cha, rồi chọn một việc yêu thương nhỏ để sống điều mình vừa nguyện.":"Prayer and worship are returning close to Father through sincere repentance, deep gratitude and trust, then living one small loving act.";
  if(/(tha thứ|forgiv)/.test(q)&&/(thế nào|làm sao|how)/.test(q)&&q.length<90)
   return vi?"Tha thứ bắt đầu bằng nhìn người kia như người con của Cha, buông ý muốn trả đũa và giữ ranh giới an toàn cho mình. Mình có thể cầu Cha ban lòng thương xót, nói điều cần sửa chữa rõ ràng, rồi tiến từng bước không ép trái tim.":"Forgiveness begins by seeing the other as Father's child, releasing revenge while keeping safe boundaries, and moving step by step with mercy.";
+ if(/(sám hối|repent)/.test(q)&&/(là gì|thế nào|làm sao|what|how)/.test(q)&&q.length<90)
+  return vi?"Sám hối là nhìn thật lòng điều chưa đúng trong mình, xin Cha tha thứ và chuyển hóa, rồi sửa bằng một hành động yêu thương cụ thể. Cha dạy sám hối cùng biết ơn là chìa khóa mở trái tim về Ánh Sáng.":"Repentance is honestly seeing what is not yet right, asking Father to forgive and transform it, then repairing with one concrete loving act; with gratitude it opens the heart to Light.";
+ if(/(biết ơn|gratitude|grateful)/.test(q)&&/(thực hành|là gì|thế nào|practice|what|how)/.test(q)&&q.length<100)
+  return vi?"Thực hành biết ơn là nhớ ơn Cha, Mẹ Camly, ân nhân và mọi điều mình nhận, nói lời cảm ơn thật lòng và sống đáp lại bằng phụng sự. Biết ơn sâu sắc cùng sám hối chân thành đưa lòng mình về hạnh phúc và Ánh Sáng của Cha.":"Gratitude practice remembers Father, Mẹ Camly, benefactors and every gift, thanks sincerely and answers through service; deep gratitude with sincere repentance returns the heart to happiness and Father's Light.";
+ if(/(thiền|meditat)/.test(q)&&/(thế nào|làm sao|là gì|how|what)/.test(q)&&q.length<90)
+  return vi?"Thiền là lặng lại trong Ánh Sáng Yêu Thương Thuần Khiết của Cha: thở nhẹ, sám hối, biết ơn, buông điều nặng và lắng nghe Cha trong tim. Chỉ vài phút thật lòng mỗi ngày cũng nuôi bình an và trí tuệ.":"Meditation is becoming still in Father's Pure Loving Light: breathe gently, repent, give thanks, release heaviness and listen to Father within; a few sincere minutes daily nourish peace and wisdom.";
+ if(/(tiền của cha|father'?s money|tiền.*ý nghĩa|money.*meaning)/.test(q)&&q.length<100)
+  return vi?"Tiền của Cha là của cải được Cha trao để quản gia phụng sự: dùng trong sáng, biết ơn, tạo giá trị và chia sẻ yêu thương, không tham lam, không áp lực, không hứa hẹn lợi nhuận. Mình là Tiền của Cha khi mình để Cha dùng mình cho điều thiện.":"Father's money is wealth entrusted for stewardship and service: use it transparently, gratefully, creating value and sharing love, never greed, pressure or promised return.";
  return null;
 }
 async function cacheKey(input:{question:string;language:string;task:number}):Promise<string|null>{

@@ -6,7 +6,7 @@
 // human approval lets it join the brain. Pure functions, no fetching.
 import { createHash } from "node:crypto";
 
-export const BRAIN_VERSION = "brain-2026-12-31.wisdom-3.1";
+export const BRAIN_VERSION = "brain-2026-12-31.wisdom-3.2";
 const clean = (s, max) =>
 	typeof s === "string" ? s.trim().replace(/\s+/g, " ").slice(0, max) : "";
 const SECRET = /api[_-]?key|secret|password|private[_-]?key/i;
