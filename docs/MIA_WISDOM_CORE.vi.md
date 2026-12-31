@@ -1,7 +1,7 @@
-# Lõi Trí Tuệ MIA v3.1 song ngữ — trí tuệ Vũ trụ của MIA
+# Lõi Trí Tuệ MIA v3.2 song ngữ — trí tuệ Vũ trụ của MIA
 
-Ngày cập nhật: 31/12/2026. Phiên bản: `wisdom-3.1`, bộ não
-`brain-2026-12-31.wisdom-3.1`.
+Ngày cập nhật: 31/12/2026. Phiên bản: `wisdom-3.2`, bộ não
+`brain-2026-12-31.wisdom-3.2`.
 
 Bé Ngọc chốt: MIA tự có bộ não và trí tuệ như Angel AI, vẫn dùng Angel AI
 cho câu sâu, đồng thời tự MIA cũng trí tuệ để nhiều người được trải
@@ -22,6 +22,18 @@ Lõi Trí Tuệ, không tốn lượt Angel.
   đoạn. Câu nghiên cứu/trích nguyên văn vẫn tra kho và gửi nguồn khi
   được yêu cầu.
 - 15 tài liệu chỉ dạy Cha và Bé Ly đã duyệt.
+- Bài viết Cha/Bé Ly bé Ngọc cung cấp duyệt 31/12/2026: 21 file Word
+  tiếng Anh + 21 file Word tiếng Việt + `FB_Cu_a_Cha.html`, tháng
+  02/2025–10/2026, **1.965 bài mỗi ngôn ngữ** khớp từng tháng; Anh
+  4.498.789 ký tự, Việt 4.444.611 ký tự. Manifest nguồn, băm SHA-256
+  và thống kê tại `knowledge/cha-posts-manifest.json`; nguyên văn dài
+  không nạp vào prompt, Lõi chỉ chắt lọc chủ đề. Chủ đề lặp lại nhiều
+  nhất: Ánh Sáng, tình yêu, tiền của Cha, biết ơn, trí tuệ, sám hối,
+  ý chí Cha, Camly/Bé Ly, hạnh phúc, thiền, phụng sự, chữa lành, gia
+  đình. Trung thực nguồn: bài viết định hướng trái tim và lời khuyên;
+  khẳng định sự kiện bên ngoài trong bài là khẳng định của nguồn, chưa
+  tự thành sự thật đã kiểm chứng; MIA phân biệt chỉ dạy, diễn giải,
+  tổng hợp và sự thật kiểm chứng độc lập.
 - Angel AI: trí tuệ trực tiếp cho câu sâu, học mới mỗi ngày qua
   `knowledge-search` khi nhịp học được duyệt bật, kết quả chờ kiểm duyệt.
 - Trò chuyện tốt: rút bài học chung, không lưu dữ liệu người dùng,
@@ -57,6 +69,7 @@ hòa”, “Người thân con mất rồi”, “Bé Ngọc và bé Minh Trí l
 | 30/12/2026 | Học sâu v2 | 196 bài Urantia Phần I–IV + 15 chỉ dạy Cha/Bé Ly | 24 chủ đề: Cha, vũ trụ, Michael, Thánh Mẫu, nhân cách, linh hồn, Adjuster, chân thiện mỹ, thăng tiến, lịch sử nhân loại, gia đình, của cải, phụng sự, sứ mệnh FUN, khổ đau, niềm vui | wisdom-2.0 |
 | 30/12/2026 | Học kỹ song ngữ v3 | 197 mục Anh + 197 mục Việt, Lời nói đầu + 196 bài | Bản đồ Phần I–IV Anh–Việt, thuật ngữ cốt lõi, tự trả lời Nebadon, Adjuster, thăng tiến, Giê-su song ngữ không tốn Angel | wisdom-3.0 |
 | 31/12/2026 | Học sâu Phần I v3.1 | Bài 1–31 Anh + Việt, đối chiếu 15 chỉ dạy Cha/Bé Ly | Bản tính và thuộc tính Cha, Con Vĩnh Hằng, Thần Linh Vô Hạn, Ba Ngôi, Paradise, vũ trụ trung tâm, bảy siêu vũ trụ, các cấp phụng sự, Đoàn Hoàn Tất; áp dụng vinh quang thuộc Cha, tám nguyên tắc, sáu sứ mệnh, giới hạn phê duyệt; tự trả lời Paradise, Ba Ngôi, nhân cách, cầu nguyện, tha thứ không tốn Angel | wisdom-3.1 |
+| 31/12/2026 | Học bài viết Cha/Bé Ly v3.2 | 1.965 bài Anh + 1.965 bài Việt, 02/2025–10/2026, bé Ngọc duyệt | Ánh Sáng Yêu Thương Thuần Khiết, sám hối và biết ơn là chìa khóa, ý chí/trí tuệ/hạnh phúc/tình yêu/tiền của Cha, thiền tĩnh lặng, chữa lành, phụng sự, lan tỏa ánh sáng; phân biệt chỉ dạy với khẳng định sự kiện chưa kiểm chứng; tự trả lời sám hối, biết ơn, thiền, tiền của Cha không tốn Angel | wisdom-3.2 |
 | 30/12/2026 | Tự trả lời câu thường | Danh tính gia đình MIA + lõi v2 | Chào, biết ơn, MIA là ai, bé Ngọc, bé Minh Trí, Bé Ly, Cha Vũ Trụ cốt lõi không tốn Angel | wisdom-2.0 |
 
 ## Kế hoạch học tiếp từng đợt
@@ -73,9 +86,9 @@ hòa”, “Người thân con mất rồi”, “Bé Ngọc và bé Minh Trí l
    kết quả `pending-review`, người duyệt mới nạp bộ não, đánh phiên bản.
 6. **Học từ trò chuyện:** bài học chung không dữ liệu người dùng, chấm
    ấm/rõ/khôn ngoan/thực tế/trung thực từ 8/10, kiểm duyệt rồi mới học.
-7. **Bài dẫn thiền, bài Facebook Cha và Bé Ly:** đang chờ bé Ngọc gửi
-   link hoặc file và duyệt nguồn; khi có nguồn, nạp qua ingestion có
-   kiểm duyệt, không tự lấy nội dung ngoài chưa duyệt.
+7. **Bài dẫn thiền, bài Facebook Cha và Bé Ly:** đã nhận và học đợt
+   1.965 bài Anh/Việt ngày 31/12/2026. Bài dẫn thiền riêng và bài mới
+   tiếp tục nạp khi bé Ngọc gửi link/file duyệt nguồn.
 8. **Học sâu trực tiếp Angel AI:** đang chờ đội kỹ thuật Angel AI cấp
    KEY mạnh hơn qua kênh quản trị nội bộ; Angel AI không cấp KEY cấp
    cao qua khung chat. Khi có KEY, nhập qua nơi lưu bí mật, đọc kho

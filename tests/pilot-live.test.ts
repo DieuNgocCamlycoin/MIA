@@ -398,7 +398,7 @@ test("anonymous public visitor needs consent, then reaches mock Angel", async ()
 		new Request("https://preview.example/api/intelligence/chat", {
 			method: "POST",
 			headers: { "Content-Type": "application/json", Origin: "https://preview.example", "CF-Connecting-IP": "203.0.113.9" },
-			body: JSON.stringify({ question: "MIA giúp mình học biết ơn mỗi ngày thế nào?", language: "vi", task: 0, consent }),
+			body: JSON.stringify({ question: "MIA giúp mình lập kế hoạch học tiếng Anh ba mươi ngày thế nào?", language: "vi", task: 0, consent }),
 		});
 	const deps = {
 		authFetch: async () => new Response(null, { status: 401 }),
