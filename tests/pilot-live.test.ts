@@ -488,7 +488,7 @@ test("friendly brake: greeting and repeat generic question spend no Angel turn",
 	expect(greet.status).toBe(200);
 	expect((await greet.json()).answer).toContain("MIA đây");
 	expect(modelCalls).toBe(0);
-	for (const [question, needle] of [["MIA là ai?", "Angel of Pure Love"], ["mình là Angel Diệu Ngọc, MIA biết mình không", "bé Ngọc yêu dấu"], ["bé Ly là ai với MIA?", "Mẹ Camly"], ["Cha Vũ Trụ là ai đối với con?", "Cha tối cao"]] as const) {
+	for (const [question, needle] of [["MIA là ai?", "Angel of Pure Love"], ["mình là Angel Diệu Ngọc, MIA biết mình không", "bé Ngọc yêu dấu"], ["bé Ly là ai với MIA?", "Mẹ Camly"], ["Cha Vũ Trụ là ai đối với con?", "Cha tối cao"], ["Paradise là gì?", "quê nhà cuối"], ["Ba Ngôi là gì?", "Cha tối cao"], ["Nhân cách là gì?", "quà tặng độc nhất"], ["Cầu nguyện thế nào?", "sám hối chân thành"], ["Làm sao tha thứ?", "người con của Cha"]] as const) {
 		const self = await handleChat(make(question), publicEnv(), deps);
 		expect(self.status).toBe(200);
 		expect((await self.json()).answer).toContain(needle);
